@@ -60,7 +60,15 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
   background: var(--bg-soft);
   border-right: 1px solid var(--line);
   display: flex; flex-direction: column; z-index: var(--z-nav);
+  /* 侧栏内容比窗口高时必须能滚（迭代14 修）。
+     原来只在 ≤700px 的抽屉形态写了 overflow-y，宽屏形态漏了 ——
+     窗口一矮（比如笔记本 1366×768 或把窗口拉小），最下面的
+     「工具 · 协同同步」和「老师 · 讲课台」会被直接截掉，用户根本点不到，
+     表现就像"这两个功能不存在"。 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.nav::-webkit-scrollbar { width: var(--sp-1); }   /* 208px 宽的侧栏上别用 10px 滚动条 */
 .nav-brand {
   padding: var(--sp-5) var(--sp-4) var(--sp-4);
   border-bottom: 1px solid var(--line);

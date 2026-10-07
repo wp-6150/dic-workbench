@@ -455,6 +455,13 @@ code.t { /* 行内代码 */
 .nowrap { white-space: nowrap; }
 .selall { user-select: all; }              /* 长按可整段选中（迭代09 · 分享地址） */
 .lan-list { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+/* 分享地址：一机器多网卡时逐条列出，推荐的那条高亮；虚拟网卡标黄别用（迭代13） */
+.lan-item {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--bw-1) solid var(--line); border-radius: var(--r-2);
+}
+.lan-item.on { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .mt2 { margin-top: var(--sp-2); } .mt3 { margin-top: var(--sp-3); } .mt4 { margin-top: var(--sp-4); } .mt5 { margin-top: var(--sp-5); }
 .hr { height: var(--bw-1); background: var(--line); margin: var(--sp-5) 0; border: 0; }
 .link { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: var(--bw-2); }

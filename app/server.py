@@ -713,8 +713,10 @@ def api_lan():
 
     端口取 `_LISTEN_PORT`（main() 里按 --port 赋的真值），不是字面量 8770 ——
     换端口启动时，页面上的地址必须跟着换，否则同学按提示连不上。
+    `ifaces` 比 `ips` 多两件事：**网卡友好名**与**推荐标记**（见 `_lan_ifaces()`）。
     """
-    return {"ips": _lan_ips(), "port": _LISTEN_PORT}
+    items = _lan_ifaces()
+    return {"ips": [x["ip"] for x in items], "ifaces": items, "port": _LISTEN_PORT}
 
 
 @app.get("/api/export/dossier")
@@ -1501,25 +1503,129 @@ async def _404(request: Request, exc):
                         status_code=404)
 
 
-def _lan_ips():
-    """列出本机所有非回环 IPv4，供校园网同学访问"""
+# 出现这些关键字的网卡几乎不可能是"同学该用的那个"（虚拟网卡 / 热点 / VPN）。
+# 不是靠它来"判断对错"，只是用来把明显可疑的那几个标出来 —— 判据本身会降级。
+_VIRT_KEYS = ("vmware", "virtualbox", "vethernet", "hyper-v", "wsl", "loopback",
+              "tap", "tun", "bluetooth", "npcap", "zerotier", "tailscale",
+              "radmin", "nordvpn", "openvpn", "anyconnect", "clash", "wintun")
+
+
+def _iface_name_map():
+    """Windows：注册表里读 网卡 GUID → **友好名**（"WLAN" / "以太网" / "VMware Network Adapter VMnet1"）。
+
+    为什么非要有它：一台机器上常有 VMware / 虚拟网卡 / 手机热点 / VPN，
+    它们全都会出现在 IP 列表里，而**同学只看得到一个光秃秃的 IP**，最容易点的就是错的那个。
+    有友好名之后，页面上直接写「WLAN · 10.161.62.45」就没人会认错。
+
+    纯 stdlib（winreg）、只读 HKLM、不需要管理员；非 Windows 或读不到时返回空 dict，
+    功能自动降级成"只有 IP" —— 不因为拿不到名字就让分享功能失效。
+    """
+    out = {}
+    if os.name != "nt":
+        return out
+    try:
+        import winreg
+        base = (r"SYSTEM\CurrentControlSet\Control\Network"
+                r"\{4D36E972-E325-11CE-BFC1-08002BE10318}")
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as k:
+            i = 0
+            while True:
+                try:
+                    guid = winreg.EnumKey(k, i)
+                except OSError:
+                    break
+                i += 1
+                try:
+                    with winreg.OpenKey(k, guid + r"\Connection") as c:
+                        name, _ = winreg.QueryValueEx(c, "Name")
+                        out[guid.lower()] = str(name)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
+def _ip_iface_map():
+    """IP → 友好名：从 `Tcpip\\Parameters\\Interfaces\\{GUID}` 的 IPAddress / DhcpIPAddress 反查。"""
+    names = _iface_name_map()
+    out = {}
+    if not names:
+        return out
+    try:
+        import winreg
+        base = r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces"
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as k:
+            i = 0
+            while True:
+                try:
+                    guid = winreg.EnumKey(k, i)
+                except OSError:
+                    break
+                i += 1
+                try:
+                    with winreg.OpenKey(k, guid) as iface:
+                        ips: list = []
+                        for val in ("IPAddress", "DhcpIPAddress"):
+                            try:
+                                v, _ = winreg.QueryValueEx(iface, val)
+                                ips.extend(v if isinstance(v, list) else [v])
+                            except OSError:
+                                pass
+                        for ip in ips:
+                            if ip and "." in str(ip):
+                                out[str(ip)] = names.get(guid.lower(), "")
+                except OSError:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
+def _lan_ifaces() -> list:
+    """「分享给同学」用的地址清单（带网卡名与推荐标记）。
+
+    排序的用意：同学的默认动作是**点第一个**。所以必须把
+    **真正对外的那个网卡**排在最前并标 `recommended` ——
+    VMware / 热点 / VPN 这些虚拟网卡永远不会是默认路由，一律排到最后并标 `virtual`。
+
+    只取"默认路由出口"这个技巧是**不发包**的（UDP connect 只查路由表）；
+    断网时它拿不到值，此时退化成"只列地址、不标推荐"，不报错。
+    """
     import socket
-    ips = set()
+    primary = ""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("10.255.255.255", 1))   # 不发包，只取路由用的本机地址
-        ips.add(s.getsockname()[0])
+        s.connect(("10.255.255.255", 1))   # 不发包，只取"到外网走哪张网卡"
+        primary = s.getsockname()[0]
         s.close()
     except Exception:
         pass
+
+    ips = set()
+    if primary:
+        ips.add(primary)
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ip = info[4][0]
-            if not ip.startswith("127."):
-                ips.add(ip)
+            if not ip.startswith("127.") and not ip.startswith("169.254."):
+                ips.add(ip)          # 169.254.* 是"网卡没拿到 DHCP"的自动地址，给了也连不上
     except Exception:
         pass
-    return sorted(ips)
+
+    ifmap = _ip_iface_map()
+
+    def virt(ip):
+        return any(k in (ifmap.get(ip) or "").lower() for k in _VIRT_KEYS)
+
+    order = sorted(ips, key=lambda ip: (0 if ip == primary else 1, 1 if virt(ip) else 0, ip))
+    return [{"ip": ip, "iface": ifmap.get(ip, ""),
+             "recommended": ip == primary, "virtual": virt(ip)} for ip in order]
+
+
+def _lan_ips():
+    """兼容旧调用：只要 IP 字符串，顺序同 `_lan_ifaces()`"""
+    return [x["ip"] for x in _lan_ifaces()]
 
 
 def main():
@@ -1550,8 +1656,10 @@ def main():
     print("=" * 62)
     print("  DIC 课设工作台")
     print("  本机使用      http://127.0.0.1:%d" % args.port)
-    for ip in _lan_ips():
-        print(f"  分享给同学    http://{ip}:{args.port}   （同一校园网内浏览器直接打开）")
+    for it in _lan_ifaces():
+        tag = "★ 推荐" if it["recommended"] else ("  （虚拟网卡，别用）" if it["virtual"] else "")
+        name = ("%s · " % it["iface"]) if it["iface"] else ""
+        print(f"  分享给同学    http://{it['ip']}:{args.port}   {name}{tag}".rstrip())
     print("  首次被访问时 Windows 弹防火墙询问，请点「允许访问」")
     print(f"  数据库 {db.DB_PATH}")
     print("=" * 62)

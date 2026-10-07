@@ -2061,17 +2061,29 @@ function boot() {
   bind();
   route();
   load();
-  /* 局域网分享地址：有就显示在协同同步页顶部，失败静默（单机使用场景） */
+  /* 局域网分享地址：有就显示在协同同步页顶部，失败静默（单机使用场景）。
+     迭代13：只给一串裸 IP 不够用 —— 一台机器上 VMware / 手机热点 / VPN 的地址
+     跟校园网地址**长得一模一样**，同学最容易点的就是错的那个。
+     所以按"是不是默认路由出口"排好序、标出推荐与虚拟网卡；复制按钮**只复制推荐的那个**
+     （往群里发一个地址就够了，发一串反而让人不知道该点哪个）。 */
   API.get('/api/lan').then(d => {
-    if (!d.ips || !d.ips.length) return;
-    const urls = d.ips.map(ip => `http://${ip}:${d.port}`);
+    const items = (d.ifaces && d.ifaces.length)
+      ? d.ifaces
+      : (d.ips || []).map(ip => ({ ip, iface: '', recommended: false, virtual: false }));
+    if (!items.length) return;
+    const u = (ip) => `http://${ip}:${d.port}`;
+    const best = items.find(x => x.recommended) || items[0];
     $('#lan-share').style.display = '';
-    /* 做成真链接（手机上点一下就打开），旁边一枚按钮负责复制 —— 见迭代09 · UX-09-02。
-       手机上没人愿意一个字符一个字符手抄 IP。 */
-    $('#lan-urls').innerHTML = urls
-      .map(u => `<a class="link mono selall" href="${esc(u)}">${esc(u)}</a>`)
-      .join('<span class="muted"> 或 </span>');
-    $('#lan-copy').onclick = () => copyText(urls.join(' '), $('#lan-copy'));
+    /* 做成真链接（手机上点一下就打开）—— 迭代09 · UX-09-02：手机上没人愿意手抄 IP。 */
+    $('#lan-urls').innerHTML = items.map(x => {
+      const tag = x.recommended ? '<span class="badge ok">推荐</span>'
+        : (x.virtual ? '<span class="badge warn">虚拟网卡 · 同学连不上</span>' : '');
+      const name = x.iface ? `<span class="tiny muted">${esc(x.iface)}</span>` : '';
+      return `<span class="lan-item${x.recommended ? ' on' : ''}">`
+        + `<a class="link mono selall" href="${esc(u(x.ip))}">${esc(u(x.ip))}</a>`
+        + name + tag + '</span>';
+    }).join('');
+    $('#lan-copy').onclick = () => copyText(u(best.ip), $('#lan-copy'));
   }).catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', boot);

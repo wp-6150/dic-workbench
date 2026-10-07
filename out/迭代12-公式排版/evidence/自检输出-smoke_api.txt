@@ -23,7 +23,7 @@ DIC 课设工作台 · 端到端自检
   [PASS] ELEM_BY_Q 指向的每条要素都真的属于该问的池子
   [PASS] test_learn 的好答案每问都写成分点（否则会挂结构门）
 
-[启动] python app/server.py --port 56642  (DIC_DB_PATH=scripts/_smoke_tmp/dic.db)
+[启动] python app/server.py --port 51045  (DIC_DB_PATH=scripts/_smoke_tmp/dic.db)
 
 [运行时] 真服务真请求
   [PASS] 服务起来了（/api/health 200）

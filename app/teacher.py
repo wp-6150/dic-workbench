@@ -39,12 +39,38 @@ STOPWORDS = {
 }
 # 术语里不该出现的字（出现即判定不是术语）
 BAD_CHARS = '的了吗呢吧啊。，、；：？！“”‘’（）()《》【】「」 \t\r\n=+/\\<>|*#`~^$%@&'
-# 术语不该以这些字开头（代词、连词、虚词）
+# 术语不该以这些字开头（代词、连词、虚词）。
+# 「对」原先也在这张表里，迭代17 实测它误杀了真术语「对极几何」——
+# 「对」不像这/那/它/我 那样是封闭代词类，它还能构成「对极几何 / 对极约束 / 对称性」，
+# 故从表中移出；它开头的句子碎片（"对于图像…"）仍会被 FREE_BAD_CHARS 的「于」挡住。
 BAD_HEADS = ('这', '那', '它', '我', '你', '他', '她', '们', '此', '其', '本',
-             '如', '若', '则', '但', '而', '并', '且', '因', '所', '把', '被', '对')
+             '如', '若', '则', '但', '而', '并', '且', '因', '所', '把', '被')
 # 术语不该以这些字结尾（动词、助词）
 BAD_TAILS = ('的', '了', '是', '在', '和', '与', '或', '把', '被', '让', '使', '为',
              '能', '会', '要', '可', '需', '有', '无', '不', '很', '更', '最')
+
+# --------------------------------------------------------------------------
+# 句子里"猜"出来的候选（定义句 / 英文括注）额外要过的一道门
+# --------------------------------------------------------------------------
+# 为什么要分两档：**标题是作者亲手写的小节名，本身就是"这是术语"的最强证据**；
+# 而定义句、英文括注是从**句子片段**里猜的 —— 同一个词在标题里合法，落在句子中部
+# 往往只是半句话。迭代17 实测：真实讲义 54 条候选里 44 条噪声，**全部**出自这两条猜词规则，
+# 而 10 条标题型候选零噪声（证据：out/迭代19-抽取降噪/evidence/噪声来源-降噪前.txt）。
+# 所以标题型照旧宽进，猜出来的这档要"像名词短语"才放行。
+FREE_MAX_TERM = 14                       # 猜出来的候选再短一档：真术语很少超过 14 字
+# 不该作为名词短语开头的定义动词 / 量词
+FREE_BAD_HEADS = ('定义', '称为', '叫做', '又称', '表示', '意味', '包括',
+                  '一种', '一个', '一类', '一些', '每个', '各种')
+# 名词短语里不该出现的"句子用字"：连词 / 助词 / 能愿动词 / 趋向动词 / 介词
+# （标题型不受此限 —— 「四大坐标系定义及其关系」里就有「其」）
+FREE_BAD_CHARS = set('就也都很太更再又还只才其将把被使让为于而且并则但因所从到之来过'
+                     '做得起着于呢吗吧啊呀可用须应必带取得以是由及或和')
+# 名词短语里不该出现的"泛化词"（整段包含即判为半句话，不是术语）
+# 这些词本身是常用名词，但出现在术语名里就说明抓到的是句子成分：
+# 「极线本质」「核心思路」「隐含假设相机」「重建阶段评估」实测都是这么漏进来的。
+FREE_BAD_PARTS = ('上述', '上式', '下图', '下面', '上面', '以下', '分别', '通常', '单位',
+                  '本质', '思路', '假设', '阶段', '情况', '过程', '方面', '时候',
+                  '作为', '进行', '表示', '具有', '存在', '使用', '采用', '通过')
 
 # 定义句型：抽"X 是/指/称为 Y"
 DEF_PATTERNS = [
@@ -93,14 +119,30 @@ def _clean_term(t: str) -> str:
       英文名由 `_find_en()` 单独填进 en 字段，术语名干净才好做重名比对。
       注意：只摘**成对的英文括注**，不要见括号就剥（"子集（Subset）" 曾被啃成
       "子集（Subset"，再被 BAD_CHARS 直接判死）。
+    · 冒号按"标题 / 副标题"的分隔处理：取冒号前的部分
+      （「外参：旋转矩阵 R 和平移向量 t」→「外参」，「标定原理：DLT…」→「标定原理」）。
+      迭代17 有两个真标题栽在冒号上 —— 术语名带冒号不合惯例，也会被 BAD_CHARS 判死。
+    · 中日韩与拉丁之间的单个空格是排版习惯（「内参矩阵 K」），不是术语的一部分。
     """
     t = (t or '').strip()
     t = HEAD_NUM_RE.sub('', t)
     t = re.sub(r'[（(]\s*[A-Za-z][A-Za-z0-9 \-\'/&+.]*?\s*[)）]$', '', t).strip()
-    return t
+    if '：' in t or ':' in t:
+        head = re.split(r'[：:]', t, maxsplit=1)[0].strip()
+        if len(head) >= MIN_TERM:
+            t = head
+    t = re.sub(r'(?<=[\u4e00-\u9fff])[ \t]+(?=[A-Za-z0-9])', '', t)
+    t = re.sub(r'(?<=[A-Za-z0-9])[ \t]+(?=[\u4e00-\u9fff])', '', t)
+    return t.strip()
 
 
-def _is_term(t: str) -> bool:
+def _is_term(t: str, guessed: bool = False) -> bool:
+    """`guessed=True` = 从句子里**猜**出来的候选（定义句 / 英文括注）。
+
+    猜出来的要多过一道"像名词短语"的门（FREE_*）—— 判据与理由见文件头那组常量的注释。
+    作者亲手写的候选（节标题 / `**加粗**` / 「引号」）不进这道门：作者已经替我们声明过
+    "这是个术语"，再拿字符规则去二次审判，只会误杀（"对极几何" 就是这么被杀的）。
+    """
     if not t or not (MIN_TERM <= len(t) <= MAX_TERM):
         return False
     if t in STOPWORDS:
@@ -109,6 +151,15 @@ def _is_term(t: str) -> bool:
         return False
     if t.startswith(BAD_HEADS) or t.endswith(BAD_TAILS):
         return False
+    if guessed:
+        if len(t) > FREE_MAX_TERM:
+            return False
+        if t.startswith(FREE_BAD_HEADS):
+            return False
+        if any(c in FREE_BAD_CHARS for c in t):
+            return False
+        if any(p in t for p in FREE_BAD_PARTS):
+            return False
     if re.fullmatch(r'[\d.\-]+', t):
         return False
     if not re.search(r'[\u4e00-\u9fff]', t):
@@ -216,9 +267,10 @@ def generate(text: str, part: str = 'A', handout_id: str = '', grp: str = '讲�
     sections = _split_sections(text)
     cands: dict[str, dict] = {}
 
-    def add(term: str, score: int, body: str, defs: dict, sec_title: str):
+    def add(term: str, score: int, body: str, defs: dict, sec_title: str,
+            guessed: bool = False):
         t = _clean_term(term)
-        if not _is_term(t):
+        if not _is_term(t, guessed=guessed):
             return
         cur = cands.get(t)
         if cur is None or score > cur['score']:
@@ -245,11 +297,11 @@ def generate(text: str, part: str = 'A', handout_id: str = '', grp: str = '讲�
             add(m.group('t') or m.group('q') or m.group('b'), 3, full, defs, title)
         # 4) 定义句型
         for t, d in defs.items():
-            add(t, 2, full, defs, title)
+            add(t, 2, full, defs, title, guessed=True)
         # 5) 后面紧跟英文名的中文短语（"针孔模型（Pinhole Model）"）
         for m in re.finditer(r'([\u4e00-\u9fff][\u4e00-\u9fffA-Za-z0-9\-]{1,20})\s*[（(]'
                              r'[A-Za-z][A-Za-z0-9 \-\'/&+.]{1,44}?[)）]', body):
-            add(m.group(1), 3, full, defs, title)
+            add(m.group(1), 3, full, defs, title, guessed=True)
 
     cards = []
     for item in sorted(cands.values(), key=lambda x: (-x['score'], -len(x['term']), x['term'])):

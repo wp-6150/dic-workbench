@@ -1,0 +1,233 @@
+{
+  "source": "d:\\1119106656\\文件\\机器视觉-讲义01-重排版-加图注-代码对照版.docx（.docx → Markdown）",
+  "titles": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "内参矩阵K",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "外参",
+    "单目标定方法",
+    "标定原理",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "对极几何",
+    "原理",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "truth": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "内参矩阵K",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "外参",
+    "单目标定方法",
+    "标定原理",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "对极几何",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "hit": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "内参矩阵K",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "外参",
+    "单目标定方法",
+    "标定原理",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "对极几何",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "miss": [],
+  "noise": [
+    "传感器尺寸",
+    "重投影误差",
+    "八步流程",
+    "迭代优化",
+    "块匹配",
+    "测试点",
+    "景深",
+    "极点",
+    "视野",
+    "世界坐标系",
+    "工业相机"
+  ],
+  "noise_fragment": [],
+  "noise_draft": [
+    "传感器尺寸",
+    "重投影误差",
+    "八步流程",
+    "迭代优化",
+    "块匹配",
+    "测试点",
+    "景深",
+    "极点",
+    "视野",
+    "世界坐标系",
+    "工业相机"
+  ],
+  "recall": 1.0,
+  "analyze": {
+    "chars": 48414,
+    "sections": 15,
+    "section_titles": [
+      "相机与图像基础",
+      "相机构造与成像过程",
+      "内参矩阵K",
+      "单目相机成像模型",
+      "四大坐标系定义及其关系",
+      "外参",
+      "单目标定方法",
+      "标定原理",
+      "单目标定完整调用链",
+      "双目立体视觉",
+      "对极几何",
+      "原理",
+      "重投影误差与非线性优化",
+      "完整立体视觉流水线",
+      "参考资料"
+    ],
+    "candidates": [
+      {
+        "term": "四大坐标系定义及其关系",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "重投影误差与非线性优化",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "单目标定完整调用链",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "完整立体视觉流水线",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "相机构造与成像过程",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "单目相机成像模型",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "相机与图像基础",
+        "confidence": "low",
+        "coverage": 2
+      },
+      {
+        "term": "单目标定方法",
+        "confidence": "low",
+        "coverage": 2
+      },
+      {
+        "term": "双目立体视觉",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "内参矩阵K",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "参考资料",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "对极几何",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "标定原理",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "外参",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "传感器尺寸",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "重投影误差",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "八步流程",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "迭代优化",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "块匹配",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "测试点",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "景深",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "极点",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "视野",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "世界坐标系",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "工业相机",
+        "confidence": "mid",
+        "coverage": 4
+      }
+    ],
+    "count": 25,
+    "high": 4,
+    "mid": 19,
+    "low": 2
+  }
+}

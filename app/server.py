@@ -249,6 +249,9 @@ def api_bootstrap():
         # 名词解释的离线交互动画规格（迭代10）。走 bootstrap 出口 merge，**不新增接口**。
         # 前端按术语 id 取：animations.items[t.id] 有就渲染一个动画块，没有就照旧只有文字。
         "animations": _read_json("animations.json", _seed.DEFAULT_ANIMATIONS),
+        # 讲义配图（迭代11）：【资料层】，由 scripts/extract_figures.py 从讲义 docx 抽出。
+        # 没有 seed 兜底 —— 图片是从外部 docx 派生的，代码里造不出来；缺文件时前端显示空态。
+        "figures": _read_json("figures.json", {"schema": 1, "items": []}),
         "upload_types": _read_json("upload_types.json", DEFAULT_UPLOAD_TYPES),
         "labs": labs,
         "uploads": uploads,

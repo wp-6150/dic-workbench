@@ -14,5 +14,6 @@ uploads/
 
 # 日志与临时
 _server.log
+scripts/_smoke_tmp/
 data/*.bak-*
 data/*.tmp

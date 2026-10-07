@@ -1,0 +1,13 @@
+{
+  "page": "#docs",
+  "fixture": 346,
+  "perf": {
+    "responseEnd": 7,
+    "dcl": 213,
+    "load": 219,
+    "domNodes": 13115,
+    "fx1": 369,
+    "fx2": 369,
+    "htmlKB": 320
+  }
+}

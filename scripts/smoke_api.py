@@ -336,6 +336,15 @@ def static_checks() -> None:
     check("验收14 · 无外部字体 / CDN",
           not any(k in (theme + comp) for k in ["@font-face", "fonts.googleapis", "cdn.", "@import"]))
 
+    # ---- 迭代17 · P3-3：统一失败提示口径（「出了什么事 —— 下一步怎么办」）
+    srv = read(os.path.join(APP, "server.py"))
+    direct = re.findall(r"raise\s+HTTPException\(", srv)
+    check("P3-3 · server.py 里没有裸 raise HTTPException（一律走 _err）", not direct,
+          f"仍有 {len(direct)} 处")
+    check("P3-3 · _err() 助手在（三段式：状态码 + 出了什么事 + 下一步）", "def _err(" in srv)
+    n_err = len(re.findall(r"\b_err\(", srv)) - 1     # 减掉 def 那一处
+    check("P3-3 · 失败路径都改用了 _err（≥30 处）", n_err >= 30, f"实测 {n_err} 处")
+
     # ---- 验收 11：评分规则的内部一致性（见 _learn_element_pools_from_src 的说明）
     _learn_element_pools_from_src()
 
@@ -352,6 +361,9 @@ def runtime_checks(port: int) -> None:
               json.dumps(health, ensure_ascii=False)[:200])
         check("health 指向的是临时库（没污染真 dic.db）",
               "_smoke_tmp" in str(health.get("path") or ""), str(health.get("path")))
+        lat = health.get("latency_ms")
+        check("P3-2 · health 报出体检耗时 latency_ms 且 < 500ms",
+              isinstance(lat, (int, float)) and 0 <= lat < 500, f"latency_ms={lat}")
 
     code, boot = call(port, "/api/bootstrap")
     ok = code == 200 and isinstance(boot, dict)
@@ -465,6 +477,28 @@ def runtime_checks(port: int) -> None:
     check("验收11 · 不存在的卡 → 404", code == 404, f"code={code}")
     code, _ = call(port, "/api/learn/recite", "POST", {"term_id": "t18", "answers": {}})
     check("验收11 · 四问全空 → 400", code == 400, f"code={code}")
+
+    # ---- 迭代17 · P3-3：每条失败路径都得是「出了什么事 —— 下一步怎么办」
+    #      光扫源码不够：这里**真打一遍**这些会失败的请求，看服务真的这么回。
+    print("\n[运行时] P3-3 · 失败路径的提示口径")
+    probes = [
+        ("POST", "/api/labs", {}, 400),
+        ("POST", "/api/teacher/tasks", {}, 400),
+        ("POST", "/api/learn/recite", {}, 400),
+        ("POST", "/api/learn/recite", {"term_id": "t999", "answers": good}, 404),
+        ("POST", "/api/steps/a1", {"status": "zzz"}, 400),
+        ("POST", "/api/feedback", {"observed": "短"}, 400),
+        ("POST", "/api/conflicts/1/resolve", {"resolution": "zzz"}, 400),
+        ("POST", "/api/sync", {"channel": "ftp"}, 400),
+        ("GET", "/api/teacher/handouts/nope", None, 404),
+        ("PUT", "/api/labs/nope", {"name": "x"}, 404),
+    ]
+    for method, path, body, want in probes:
+        code, resp = call(port, path, method, body)
+        detail = resp.get("detail") if isinstance(resp, dict) else resp
+        ok = code == want and isinstance(detail, str) and " —— " in detail
+        check(f"P3-3 · {method} {path} → {want} 且两段式", ok,
+              f"code={code} detail={str(detail)[:80]!r}")
 
     # ---- 页面路由：/ 给 HTML，其余 6 条是真路由重定向到 hash（见 server.py 的 page_* 函数）
     code, body = call(port, "/")

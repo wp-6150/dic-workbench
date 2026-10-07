@@ -1,0 +1,389 @@
+{
+  "source": "d:\\1119106656\\文件\\机器视觉-讲义01-重排版-加图注-代码对照版.docx（.docx → Markdown）",
+  "titles": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "内参矩阵 K",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "外参：旋转矩阵 R 和平移向量 t",
+    "单目标定方法",
+    "标定原理：DLT求解投影矩阵P",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "对极几何",
+    "原理",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "truth": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "单目标定方法",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "hit": [
+    "相机与图像基础",
+    "相机构造与成像过程",
+    "单目相机成像模型",
+    "四大坐标系定义及其关系",
+    "单目标定方法",
+    "单目标定完整调用链",
+    "双目立体视觉",
+    "重投影误差与非线性优化",
+    "完整立体视觉流水线",
+    "参考资料"
+  ],
+  "miss": [],
+  "noise": [
+    "最小化重投影误差等价于最大似然估计",
+    "使用线性三角化",
+    "再引入基本矩阵",
+    "都需要通过标定",
+    "定义本质矩阵",
+    "重建阶段评估",
+    "传感器尺寸",
+    "重投影误差",
+    "八步流程",
+    "迭代优化",
+    "块匹配",
+    "是主点",
+    "测试点",
+    "景深",
+    "极点",
+    "视野",
+    "平移向量以OC为起点",
+    "三维场景到二维图片",
+    "五个参数合在一起统",
+    "可采用加法与数乘来",
+    "用来在成像平面上",
+    "以便用矩阵乘法",
+    "每一行像素就",
+    "立体三角化就",
+    "考虑到K本身",
+    "隐含假设相机",
+    "世界坐标系",
+    "以齐次坐标",
+    "z轴也就",
+    "上述模型",
+    "从左光心",
+    "工业相机",
+    "极线本质",
+    "核心思路",
+    "输入必须",
+    "一种",
+    "上式",
+    "下图",
+    "也就",
+    "作用",
+    "分别",
+    "单位",
+    "将其",
+    "通常"
+  ],
+  "recall": 1.0,
+  "analyze": {
+    "chars": 48414,
+    "sections": 15,
+    "section_titles": [
+      "相机与图像基础",
+      "相机构造与成像过程",
+      "内参矩阵 K",
+      "单目相机成像模型",
+      "四大坐标系定义及其关系",
+      "外参：旋转矩阵 R 和平移向量 t",
+      "单目标定方法",
+      "标定原理：DLT求解投影矩阵P",
+      "单目标定完整调用链",
+      "双目立体视觉",
+      "对极几何",
+      "原理",
+      "重投影误差与非线性优化",
+      "完整立体视觉流水线",
+      "参考资料"
+    ],
+    "candidates": [
+      {
+        "term": "四大坐标系定义及其关系",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "重投影误差与非线性优化",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "单目标定完整调用链",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "完整立体视觉流水线",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "相机构造与成像过程",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "单目相机成像模型",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "相机与图像基础",
+        "confidence": "low",
+        "coverage": 2
+      },
+      {
+        "term": "单目标定方法",
+        "confidence": "low",
+        "coverage": 2
+      },
+      {
+        "term": "双目立体视觉",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "参考资料",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "最小化重投影误差等价于最大似然估计",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "使用线性三角化",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "再引入基本矩阵",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "都需要通过标定",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "定义本质矩阵",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "重建阶段评估",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "传感器尺寸",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "重投影误差",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "八步流程",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "迭代优化",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "块匹配",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "是主点",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "测试点",
+        "confidence": "mid",
+        "coverage": 3
+      },
+      {
+        "term": "景深",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "极点",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "视野",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "平移向量以OC为起点",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "三维场景到二维图片",
+        "confidence": "low",
+        "coverage": 2
+      },
+      {
+        "term": "五个参数合在一起统",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "可采用加法与数乘来",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "用来在成像平面上",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "以便用矩阵乘法",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "每一行像素就",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "立体三角化就",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "考虑到K本身",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "隐含假设相机",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "世界坐标系",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "以齐次坐标",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "z轴也就",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "上述模型",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "从左光心",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "工业相机",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "极线本质",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "核心思路",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "输入必须",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "一种",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "上式",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "下图",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "也就",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "作用",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "分别",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "单位",
+        "confidence": "mid",
+        "coverage": 4
+      },
+      {
+        "term": "将其",
+        "confidence": "high",
+        "coverage": 5
+      },
+      {
+        "term": "通常",
+        "confidence": "mid",
+        "coverage": 4
+      }
+    ],
+    "count": 54,
+    "high": 19,
+    "mid": 32,
+    "low": 3
+  }
+}

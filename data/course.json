@@ -1,0 +1,53 @@
+{
+  "title": "基于 DuoDIC 的独立 3D-DIC 系统搭建与集成",
+  "final": "独立 DIC 系统（.exe）—— 输入散斑图像 + 标定参数，输出 3D 位移场、应变场、可视化动画",
+  "parts": [
+    {
+      "id": "A",
+      "name": "立体视觉标定与三维重建",
+      "desc": "相机模型、镜头畸变、张正友标定、立体标定、立体三角化与误差分析。产出标定参数与 3D 点云，是整条 DIC 链路的第一环。",
+      "modules": "student_A/：calibration.py · stereo_reconstruct.py · capture.py · validate.py",
+      "libs": "opencv-python（calibrateCamera / stereoCalibrate / triangulatePoints / undistortPoints）"
+    },
+    {
+      "id": "B",
+      "name": "2D-DIC 图像匹配引擎",
+      "desc": "子集与相关函数（ZNCC/ZNSSD）、形函数、IC-GN 逆组合高斯-牛顿优化器、可靠性引导种子传播与 Bicubic 亚像素插值。把左右图像对变成 2D 匹配点。",
+      "modules": "student_B/：subset.py · correlation.py · icgn.py · seed_propagation.py · dic2d.py",
+      "libs": "numpy · scipy.ndimage.map_coordinates（Bicubic）"
+    },
+    {
+      "id": "C",
+      "name": "变形后处理与系统封装",
+      "desc": "变形梯度 F → Cauchy-Green C → 应变 E/e、TCPE 三角面应变分析、SVD 刚体运动消除、结果导出与 GUI 封装。最终输出应变场与独立可执行系统。",
+      "modules": "student_C/：deformation.py · tcp_strain.py · rbm.py · export.py · gui/",
+      "libs": "numpy · scipy.linalg.svd · matplotlib · PySide6 · pyinstaller"
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "标定结果",
+      "from": "A",
+      "to": "B / C",
+      "fmt": "JSON {K1, K2, R, t, dist1, dist2}"
+    },
+    {
+      "name": "2D 匹配点",
+      "from": "B",
+      "to": "A（验证）/ C（重建）",
+      "fmt": ".npy (N_frames, N_points, 2) per camera"
+    },
+    {
+      "name": "3D 点云 + 面片",
+      "from": "A",
+      "to": "C",
+      "fmt": ".npz {points3D, faces, corr_coeff}"
+    },
+    {
+      "name": "变形 / 应变结果",
+      "from": "C",
+      "to": "最终输出",
+      "fmt": ".csv + .npz"
+    }
+  ]
+}

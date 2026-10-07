@@ -1,0 +1,60 @@
+{
+  "part": "C",
+  "steps": [
+    {
+      "id": "c1",
+      "no": 1,
+      "name": "变形度量理论（F → C → 应变）",
+      "state": "todo",
+      "in": "三个相邻点的位移、初始坐标",
+      "out": "deformation.py：变形梯度 F → Cauchy-Green C → 主拉伸 λ → 应变 E/e",
+      "call": "纸笔手算一个三角形变形全流程，再在 DuoDIC 的 triSurfaceDeformation 设断点验证",
+      "accept": "手算结果与 triSurfaceDeformation.m 输出一致",
+      "trap": "F 里混着刚体旋转，**不能直接当应变用** —— 必须经过 C = FᵀF 把旋转洗掉"
+    },
+    {
+      "id": "c2",
+      "no": 2,
+      "name": "TCPE 三角面应变分析（核心）",
+      "state": "todo",
+      "in": "3D 点云 + 三角面片 + 每点位移",
+      "out": "tcp_strain.py：每个三角面的应变时程",
+      "call": "解译 triSurfaceDeformation.m 每一行；读 Solav 2014 / 2016",
+      "accept": "与 DuoDIC STEP4 输出一致；均匀应变工况误差 < 5%",
+      "trap": "退化三角形（三点近共线）会让 F 病态 —— 面片生成阶段就要剔除，别等算应变时才发现"
+    },
+    {
+      "id": "c3",
+      "no": 3,
+      "name": "SVD 刚体运动消除",
+      "state": "todo",
+      "in": "带整体运动的位移场",
+      "out": "rbm.py：消除刚体运动后的纯变形场",
+      "call": "SVD 求最优刚体变换（rigidTransformation.m）",
+      "accept": "纯刚体运动的输入 → 消除后应变 ≈ 0",
+      "trap": "试件整体平移 / 旋转不是变形；不消除的话，刚体运动会**淹掉**真实的应变信号"
+    },
+    {
+      "id": "c4",
+      "no": 4,
+      "name": "结果导出（CSV / VTK / JSON）",
+      "state": "todo",
+      "in": "应变场 + 点云",
+      "out": "export.py：.csv / .npz / VTK",
+      "call": "对齐数据接口约定：变形/应变结果为 .csv + .npz",
+      "accept": "ParaView 能直接打开 VTK；CSV 列名与接口约定一致",
+      "trap": "导出格式是三人协作的**最后一环**，列名和单位一变，前面所有人的对接全部返工"
+    },
+    {
+      "id": "c5",
+      "no": 5,
+      "name": "GUI 与 PyInstaller 封装",
+      "state": "todo",
+      "in": "完整流水线（标定 → DIC → 后处理）",
+      "out": "PySide6 GUI + 独立 .exe（DIC_Civil）",
+      "call": "标签页：标定 / DIC / 后处理 / 结果；matplotlib 嵌入；PyInstaller --onefile",
+      "accept": "双击 .exe 在无 Python 环境的机器上跑通全流程",
+      "trap": "PyInstaller 对 matplotlib / numpy 的隐藏依赖很多 —— 先打包 Hello World 成功，再打全流水线"
+    }
+  ]
+}

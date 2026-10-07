@@ -1,0 +1,60 @@
+{
+  "part": "B",
+  "steps": [
+    {
+      "id": "b1",
+      "no": 1,
+      "name": "子集与相关函数（ZNCC / ZNSSD）",
+      "state": "todo",
+      "in": "参考图 / 变形图、子集尺寸（如 41×41）",
+      "out": "纯 NumPy 的 ZNCC / ZNSSD 实现",
+      "call": "手写 NumPy 版；OpenCV matchTemplate 对照验证",
+      "accept": "与 OpenCV 参考实现的互相关系数差 < 1e-6",
+      "trap": "直接算互相关会被两幅图的亮度差异污染 —— 必须先减去子集均值再归一化"
+    },
+    {
+      "id": "b2",
+      "no": 2,
+      "name": "形函数：零阶 → 一阶",
+      "state": "todo",
+      "in": "子集内的位移场假设",
+      "out": "一阶形函数 warp（6 参数 p = [u, ux, uy, v, vx, vy]）",
+      "call": "Ncorr（开源 2D-DIC 软件，Ncorr.com 下载，MATLAB 运行时）跑简单案例；导出位移场观察形函数效果",
+      "accept": "纯平移工况下零阶与一阶结果一致（自检）",
+      "trap": "大变形 + 旋转的工况下零阶形函数根本不收敛；一阶是工程默认"
+    },
+    {
+      "id": "b3",
+      "no": 3,
+      "name": "IC-GN 优化器（核心）",
+      "state": "todo",
+      "in": "形函数、参考子集梯度",
+      "out": "icgn.py：给定初值 → 收敛的 p",
+      "call": "自研 `icgn.py`（Pan et al. 2013 的 IC-GN 实现）；对照 Ncorr（开源 2D-DIC 软件，Ncorr.com 下载）同工况跑一遍验证",
+      "accept": "与 Pan et al. (2013) 的数值算例对齐；收敛判据 ‖Δp‖ < 1e-3 px",
+      "trap": "Hessian 必须用参考图算（逆组合的意义所在）；弄反了就退化成普通 FA-GN，每轮重算 6×6 Hessian，慢一个量级"
+    },
+    {
+      "id": "b4",
+      "no": 4,
+      "name": "种子传播 + Bicubic 亚像素",
+      "state": "todo",
+      "in": "可靠性排序的种子点、整幅图像",
+      "out": "全场位移场初值传播链",
+      "call": "scipy.ndimage.map_coordinates（order=3）；从可靠性最高的种子点环形向外传播",
+      "accept": "亚像素精度 < 0.01 px（合成平移工况）",
+      "trap": "插值用 order=3（Bicubic）；order=1 双线性会直接丢掉亚像素精度"
+    },
+    {
+      "id": "b5",
+      "no": 5,
+      "name": "散斑质量评估与位移场输出",
+      "state": "todo",
+      "in": "散斑图像对",
+      "out": "dic2d.py：ref/cur → 位移场 (N_points, 2) + 质量图",
+      "call": "OpenCV 梯度 / 熵 / 自相关分析散斑质量",
+      "accept": "输出位移场与 DuoDIC STEP2（Ncorr）在同工况下趋势一致",
+      "trap": "散斑颗粒过大 / 过小、对比度低都会让相关失败 —— 先评质量再跑全场，不要盲跑"
+    }
+  ]
+}

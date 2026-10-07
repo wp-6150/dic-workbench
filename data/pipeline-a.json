@@ -1,0 +1,60 @@
+{
+  "part": "A",
+  "steps": [
+    {
+      "id": "a1",
+      "no": 1,
+      "name": "硬件搭建与图像采集",
+      "state": "doing",
+      "in": "相机 ×2（或手机手动模式）、棋盘格标定板、散斑试件、LED 补光",
+      "out": "02-images/chessboard/*.png · 02-images/speckle/*.png",
+      "call": "相机 SDK / OpenCV VideoCapture；锁定曝光、光圈、对焦，全程不再动",
+      "accept": "标定图 ≥ 15 张，单帧标定板完整落在画面内、约占 1/3～2/3，多帧累计覆盖 > 90%；散斑变形前后各 ≥ 1 张",
+      "trap": "自动曝光 / 自动对焦会让两帧亮度与对焦不一致，相关系数直接崩 —— 《学生自学手册》A.1"
+    },
+    {
+      "id": "a2",
+      "no": 2,
+      "name": "单相机内参与畸变测定",
+      "state": "done",
+      "in": "棋盘格图 + 板格物理尺寸（9×6 @ 25mm）",
+      "out": "01-calibration/intrinsics/intrinsics.json（K + dist）",
+      "call": "cv2.findChessboardCorners → cornerSubPix → calibrateCamera（MATLAB：detectCheckerboardPoints → estimateCameraParameters）",
+      "accept": "RMS < 0.3 px；|fx−fy|/fx < 1%；单张突刺 < 2×均值；角点抖动 < 0.05 px",
+      "trap": "MATLAB 的 IntrinsicMatrix 是 K 的转置、畸变顺序也不同 —— 讲义 §1.6/§2.7。K 与 dist 是同一次 calibrateCamera 的两个输出，**不是两次实验**"
+    },
+    {
+      "id": "a3",
+      "no": 3,
+      "name": "立体标定（R / t）",
+      "state": "todo",
+      "in": "双相机对同一棋盘格同步采集，保证共视区",
+      "out": "01-calibration/extrinsics/extrinsics.json（R, t, 基线）",
+      "call": "cv2.stereoCalibrate（MATLAB：stereoCalibrator / estimateStereoParameters）",
+      "accept": "立体重投影误差 < 0.5 px；基线与实测差 < 1 mm",
+      "trap": "单相机把标定板平面取作世界系时 solvePnP 求出的板位姿本身就是外参，是可以做的；真正做不了的是**两相机共享同一个世界系** —— 各算各的自洽却互不相容，拼起来穿模。先约定世界系"
+    },
+    {
+      "id": "a4",
+      "no": 4,
+      "name": "立体三角化 → 3D 点云",
+      "state": "todo",
+      "in": "标定参数 + 左右相机的 2D 匹配点（来自 B 部分）",
+      "out": "03-results/pointcloud/*.npz {points3D, faces, corr_coeff}",
+      "call": "cv2.undistortPoints → cv2.triangulatePoints（MATLAB：triangulate）",
+      "accept": "三角化 3D 点误差 < 0.001 m（A 子系统的验收指标）",
+      "trap": "先去畸变再三角化；直接拿原图点三角化会引入系统性偏差 —— 《三角化算例：畸变与校正》"
+    },
+    {
+      "id": "a5",
+      "no": 5,
+      "name": "标定与重建验证",
+      "state": "todo",
+      "in": "全部标定产物 + 验证用棋盘格 / 已知长度的靶标",
+      "out": "validate 报告（重投影误差分布 + 3D 点误差）",
+      "call": "cv2.projectPoints 回投比对；已知长度靶标实测",
+      "accept": "RMS < 0.3 px 且 3D 点误差 < 0.001 m **同时**满足；Python ↔ MATLAB 内参差 < 1%",
+      "trap": "RMS 好 ≠ 参数准：姿态覆盖不足时两者不对应 —— 《重投影误差算例》§4.3"
+    }
+  ]
+}

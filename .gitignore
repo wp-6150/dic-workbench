@@ -1,0 +1,18 @@
+# 记录与运行时产物不进 Git —— 它们要么是二进制的、要么天生会冲突
+.venv/
+__pycache__/
+*.pyc
+
+# 记录库：三台机器各有一份，靠共享目录/U 盘拷，不走 Git
+dic.db
+dic.db-shm
+dic.db-wal
+dic.db.bak-*
+
+# 上传的二进制文件：走 SMB 共享目录，Git 里只留清单与 sha256
+uploads/
+
+# 日志与临时
+_server.log
+data/*.bak-*
+data/*.tmp

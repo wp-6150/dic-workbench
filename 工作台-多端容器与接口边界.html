@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIC 课设工作台 · 多端容器与接口边界</title>
+<link rel="stylesheet" href="/api/worktable/template/dshell.css">
+<style>
+:root[data-theme="dark"]{
+  --op-bg:#0e1013; --op-soft:#13161a; --op-paper:#171a1f;
+  --op-panel2:#1d2127; --op-panel3:#232830;
+  --op-ink:#ecedf0; --op-ink2:#b3b9c2; --op-muted:#767d88;
+  --op-line:#252a31; --op-line2:#343b45;
+  --op-accent:#c6ff3d; --op-on-accent:#101403;
+  --op-ok:#6fcf8f; --op-warn:#e0b054; --op-danger:#f2857c;
+  --op-shadow:0 1px 2px rgba(0,0,0,.5),0 6px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --op-bg:#f6f6f5; --op-soft:#eeeeec; --op-paper:#ffffff;
+  --op-panel2:#fafaf9; --op-panel3:#f1f1ef;
+  --op-ink:#16181b; --op-ink2:#41454c; --op-muted:#777d86;
+  --op-line:#e5e6e3; --op-line2:#d3d5d1;
+  --op-accent:#5b8c00; --op-on-accent:#ffffff;
+  --op-ok:#2e7d4f; --op-warn:#a86400; --op-danger:#b3261e;
+  --op-shadow:0 1px 2px rgba(17,19,22,.07),0 6px 20px rgba(17,19,22,.09);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--op-bg);color:var(--op-ink);
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 22px 56px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-variant-numeric:tabular-nums}
+.hd{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--op-line)}
+.hd h1{margin:0;font-size:25px;font-weight:650;letter-spacing:-.02em}
+.hd .sub{color:var(--op-muted);font-size:12.5px;margin-top:5px}
+.hd .spacer{flex:1 1 auto}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;cursor:pointer;
+  border:1px solid var(--op-line2);border-radius:8px;background:var(--op-panel2);color:var(--op-ink);
+  font-size:12.5px;font-family:inherit}
+.btn:hover{background:var(--op-panel3)}
+.btn.on{background:var(--op-accent);border-color:var(--op-accent);color:var(--op-on-accent);font-weight:600}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;
+  font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.badge.ok{background:color-mix(in srgb,var(--op-ok) 16%,transparent);color:var(--op-ok);border-color:color-mix(in srgb,var(--op-ok) 40%,transparent)}
+.badge.acc{background:color-mix(in srgb,var(--op-accent) 18%,transparent);color:var(--op-accent);border-color:color-mix(in srgb,var(--op-accent) 45%,transparent)}
+.badge.ghost{background:transparent;color:var(--op-ink2);border-color:var(--op-line2)}
+.badge.warn{background:color-mix(in srgb,var(--op-warn) 14%,transparent);color:var(--op-warn);border-color:color-mix(in srgb,var(--op-warn) 40%,transparent)}
+.badge.no{background:color-mix(in srgb,var(--op-danger) 15%,transparent);color:var(--op-danger);border-color:color-mix(in srgb,var(--op-danger) 40%,transparent)}
+.sec{margin-top:28px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:15.5px;font-weight:650}
+.sec-h .note{color:var(--op-muted);font-size:12px}
+.sec-h .spacer{flex:1 1 auto}
+
+/* ---------- 断点尺 ---------- */
+.ruler{background:var(--op-paper);border:1px solid var(--op-line);border-radius:12px;padding:16px 18px 12px}
+.rtrack{position:relative;height:38px;margin:6px 0 4px}
+.rbar{position:absolute;left:0;right:0;top:14px;height:8px;border-radius:999px;
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--op-danger) 45%,var(--op-panel3)) 0 35%,
+    color-mix(in srgb,var(--op-warn) 45%,var(--op-panel3)) 35% 50%,
+    color-mix(in srgb,var(--op-ok) 40%,var(--op-panel3)) 50% 70%,
+    color-mix(in srgb,var(--op-accent) 40%,var(--op-panel3)) 70% 100%)}
+.rsel{position:absolute;top:2px;width:2px;height:32px;background:var(--op-accent);border-radius:2px}
+.rsel::after{content:attr(data-w);position:absolute;top:-19px;left:50%;transform:translateX(-50%);
+  font-size:11px;font-weight:650;color:var(--op-accent);white-space:nowrap}
+.rmark{position:absolute;top:11px;width:1px;height:14px;background:var(--op-ink)}
+.rmark span{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-size:10.5px;
+  color:var(--op-muted);white-space:nowrap}
+.rlabel{position:absolute;top:26px;font-size:10.5px;color:var(--op-muted);transform:translateX(-50%);white-space:nowrap}
+.rctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding-top:11px;border-top:1px dashed var(--op-line)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;width:min(560px,100%);background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:var(--op-panel3)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--op-accent);margin-top:-5px;border:2px solid var(--op-paper)}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--op-panel3)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--op-accent);border:2px solid var(--op-paper)}
+.statebox{border:1px solid var(--op-line);border-radius:9px;padding:9px 12px;background:var(--op-soft);min-width:240px}
+.statebox .s{font-size:13px;font-weight:650;color:var(--op-accent)}
+.statebox .d{font-size:11.5px;color:var(--op-ink2);margin-top:3px}
+
+/* ---------- 迷你页面 ---------- */
+.stage{background:var(--op-soft);border:1px solid var(--op-line);border-radius:12px;padding:16px;margin-top:12px}
+.mini{border:1px solid var(--op-line2);border-radius:10px;background:var(--op-bg);height:376px;
+  position:relative;overflow:hidden;box-shadow:var(--op-shadow)}
+.mini .nav{position:absolute;top:0;left:0;bottom:0;width:132px;background:var(--op-paper);
+  border-right:1px solid var(--op-line);padding:9px 0;z-index:3}
+.mini .brand{display:flex;align-items:center;gap:7px;padding:0 13px 10px;border-bottom:1px solid var(--op-line);
+  margin-bottom:8px}
+.mini .brand i{width:9px;height:9px;border-radius:3px;background:var(--op-accent);display:block;flex:0 0 auto}
+.mini .brand span{font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .gt{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--op-muted);padding:7px 13px 3px}
+.mini .ni{display:flex;align-items:center;gap:8px;padding:5px 13px;font-size:11px;color:var(--op-ink2);
+  border-left:2px solid transparent}
+.mini .ni b{flex:0 0 13px;color:var(--op-muted);font-weight:400;font-size:10px;font-family:ui-monospace,monospace}
+.mini .ni.on{background:var(--op-panel2);border-left-color:var(--op-accent);color:var(--op-ink);font-weight:600}
+.mini .ni.on b{color:var(--op-accent)}
+.mini .main{position:absolute;top:0;left:132px;right:0;bottom:0;display:flex;flex-direction:column}
+.mini .top{height:42px;display:flex;align-items:center;gap:9px;padding:0 14px;border-bottom:1px solid var(--op-line);
+  background:var(--op-soft)}
+.mini .top .t{font-size:12px;font-weight:650}
+.mini .top .c{font-size:10.5px;color:var(--op-muted)}
+.mini .body{flex:1;padding:13px;overflow:hidden;display:flex;gap:12px}
+.mini .col{flex:1;min-width:0}
+.mini .blk{background:var(--op-paper);border:1px solid var(--op-line);border-radius:9px;padding:10px 11px;margin-bottom:10px}
+.mini .blk .h{font-size:11px;font-weight:650;margin-bottom:7px}
+.mini .ln{height:6px;border-radius:999px;background:var(--op-panel3);margin:6px 0}
+.mini .ln.s{width:62%}
+.mini .ln.m{width:82%}
+.mini .ln.acc{background:var(--op-accent);height:7px}
+.mini .dock{flex:0 0 168px;background:var(--op-paper);border:1px solid var(--op-line);border-radius:9px;
+  padding:10px 11px;display:none}
+.mini .scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:2;display:none}
+.mini .fbtn{position:absolute;top:11px;right:13px;width:24px;height:20px;border-radius:5px;
+  border:1px solid var(--op-line2);display:grid;place-items:center;font-size:10px;color:var(--op-muted)}
+
+/* 折叠态（图标条） */
+.mini.fold .nav{width:56px}
+.mini.fold .brand span,.mini.fold .gt,.mini.fold .ni span,.mini.fold .ni b{display:none}
+.mini.fold .brand{justify-content:center;padding:0 0 10px}
+.mini.fold .ni{justify-content:center;padding:6px 0}
+.mini.fold .ni::after{content:attr(data-i);font-size:10px;font-family:ui-monospace,monospace;color:var(--op-muted)}
+.mini.fold .ni.on::after{color:var(--op-accent)}
+.mini.fold .main{left:56px}
+/* 顶排态 */
+.mini.top-row .nav{position:static;width:auto;border-right:none;border-bottom:1px solid var(--op-line);
+  display:flex;align-items:center;gap:4px;padding:7px 10px;flex-wrap:wrap}
+.mini.top-row .brand{border-bottom:none;padding:0 10px 0 0;margin:0}
+.mini.top-row .gt{display:none}
+.mini.top-row .ni{border-left:none;border-bottom:2px solid transparent;padding:4px 8px;font-size:10.5px}
+.mini.top-row .ni.on{border-bottom-color:var(--op-accent)}
+.mini.top-row .main{position:static;margin-top:0;height:calc(100% - 44px)}
+/* 抽屉态 */
+.mini.drawer .nav{transform:translateX(-104%);transition:transform .18s ease}
+.mini.drawer.open .nav{transform:none}
+.mini.drawer.open .scrim{display:block}
+.mini .fbtn{display:none}
+.mini.drawer .fbtn,.mini.top-row .fbtn{display:grid}
+
+/* 四种状态说明卡 */
+.cards4{display:grid;grid-template-columns:1fr;gap:11px;margin-top:13px}
+@media (min-width:881px){.cards4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1081px){.cards4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mini2{background:var(--op-paper);border:1px solid var(--op-line);border-radius:11px;overflow:hidden;cursor:pointer}
+.mini2:hover{border-color:var(--op-line2)}
+.mini2.on{border-color:color-mix(in srgb,var(--op-accent) 60%,var(--op-line))}
+.mini2 .box{height:112px;background:var(--op-soft);border-bottom:1px solid var(--op-line);padding:9px;position:relative}
+.mini2 .cap{padding:10px 12px}
+.mini2 .cap .t{font-size:12.5px;font-weight:650}
+.mini2 .cap .w{font-size:10.5px;color:var(--op-accent);font-family:ui-monospace,monospace;margin-top:2px}
+.mini2 .cap .d{font-size:11.5px;color:var(--op-ink2);margin-top:5px;line-height:1.5}
+/* 缩略图里的积木 */
+.tb{position:absolute;border-radius:4px;background:var(--op-panel3)}
+.tb.acc{background:var(--op-accent)}
+.tb.tp{position:absolute;left:6px;right:6px;top:6px;height:12px;border-radius:4px;background:var(--op-panel3)}
+.tb.side{position:absolute;left:6px;top:24px;bottom:6px;width:16px;border-radius:4px;background:var(--op-panel3)}
+.tb.side2{position:absolute;left:6px;top:24px;bottom:6px;width:30px;border-radius:4px;background:var(--op-panel3)}
+.tb.body{position:absolute;left:30px;top:24px;right:6px;bottom:6px;border-radius:4px;background:var(--op-panel3);opacity:.55}
+.tb.dock{position:absolute;right:6px;top:24px;bottom:6px;width:22px;border-radius:4px;background:var(--op-accent);opacity:.7}
+.tb.draw{position:absolute;left:6px;top:24px;bottom:6px;width:26px;border-radius:4px;background:var(--op-accent);opacity:.85}
+.tb.dim{position:absolute;inset:0;background:rgba(0,0,0,.4);border-radius:6px}
+
+/* ---------- 表 ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--op-muted);
+  font-weight:600;padding:8px 10px;background:var(--op-panel2);border-bottom:1px solid var(--op-line)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--op-line);color:var(--op-ink2);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td b{color:var(--op-ink)}
+.tbl code{font-size:11.5px}
+.tblwrap{border:1px solid var(--op-line);border-radius:12px;overflow:auto;background:var(--op-paper);max-height:560px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px}
+.kv dt{color:var(--op-muted);white-space:nowrap}
+.kv dd{margin:0;color:var(--op-ink2)}
+.kv dd b{color:var(--op-ink)}
+.warnbox{margin-top:12px;border:1px solid color-mix(in srgb,var(--op-warn) 40%,var(--op-line));
+  background:color-mix(in srgb,var(--op-warn) 10%,transparent);border-radius:10px;padding:11px 13px;
+  color:var(--op-ink2);font-size:12.5px}
+.warnbox b{color:var(--op-warn)}
+.boxes{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:881px){.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box{background:var(--op-paper);border:1px solid var(--op-line);border-radius:12px;padding:14px 15px}
+.box h3{margin:0 0 4px;font-size:13.5px;font-weight:650}
+.box .cap{color:var(--op-muted);font-size:11.5px;margin-bottom:9px}
+.ft{margin-top:32px;padding-top:14px;border-top:1px solid var(--op-line);color:var(--op-muted);font-size:11.5px}
+.dot{width:8px;height:8px;border-radius:3px;background:var(--op-accent);display:inline-block}
+.dotline{display:flex;align-items:center;gap:7px}
+.muted{color:var(--op-muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hd">
+    <div>
+      <h1>多端容器 · 同一个工作台，四种宽度</h1>
+      <div class="sub">
+        对应 <code class="mono">升级描述.md</code> §3.4 与验收 15/16 ·
+        改的是 <code class="mono">theme.css</code> + <code class="mono">components.css</code> + <code class="mono">index.html</code> ·
+        <b>4 档断点数值一个没变</b>（1080 / 880 / 760 / 700），新增行为全并入既有档
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn sm" id="theme">◐ 换主题</button>
+  </div>
+
+  <!-- ============ 断点尺 + 实时预览 ============ -->
+  <div class="sec">
+    <div class="sec-h"><h2>拖一下：宽度变了，布局跟着变</h2>
+      <span class="note">下面这块是按项目真实 CSS 规则复刻的缩略图，不是截图</span></div>
+
+    <div class="ruler">
+      <div class="rtrack" id="rtrack">
+        <div class="rbar"></div>
+        <div class="rmark" style="left:35%"><span>700</span></div>
+        <div class="rmark" style="left:50%"><span>880</span></div>
+        <div class="rmark" style="left:70%"><span>1080</span></div>
+        <div class="rlabel" style="left:17.5%">手机 · 抽屉</div>
+        <div class="rlabel" style="left:42%">窄屏 · 顶排</div>
+        <div class="rlabel" style="left:60%">常规 · 固定侧栏</div>
+        <div class="rlabel" style="left:85%">宽屏 · 侧栏 + 分栏对照</div>
+        <div class="rsel" id="rsel" data-w="1280" style="left:calc(100% - 2px)"></div>
+      </div>
+      <div class="rctl">
+        <input type="range" id="rng" min="320" max="1440" step="1" value="1280">
+        <div class="statebox">
+          <div class="s" id="st-title">宽屏 · 三栏对照</div>
+          <div class="d" id="st-desc">流程步骤与对照面板并排；侧栏可折成图标条</div>
+        </div>
+        <button class="btn sm" id="drawer-btn">☰ 开合抽屉</button>
+      </div>
+
+      <div class="stage">
+        <div class="mini" id="mini">
+          <div class="scrim"></div>
+          <div class="nav">
+            <div class="brand"><i></i><span>DIC 课设工作台</span></div>
+            <div class="gt">总览</div>
+            <div class="ni on" data-i="01"><b>01</b><span>总览</span></div>
+            <div class="gt">A · 标定</div>
+            <div class="ni" data-i="02"><b>02</b><span>总览流程</span></div>
+            <div class="ni" data-i="03"><b>03</b><span>名词解释</span></div>
+            <div class="ni" data-i="04"><b>04</b><span>实验记录</span></div>
+            <div class="gt">B · 匹配</div>
+            <div class="ni" data-i="05"><b>05</b><span>总览流程</span></div>
+            <div class="ni" data-i="06"><b>06</b><span>名词解释</span></div>
+            <div class="gt">C · 后处理</div>
+            <div class="ni" data-i="07"><b>07</b><span>总览流程</span></div>
+            <div class="gt">工具</div>
+            <div class="ni" data-i="08"><b>08</b><span>上传归档</span></div>
+            <div class="ni" data-i="09"><b>09</b><span>同步协同</span></div>
+            <div class="gt">老师</div>
+            <div class="ni" data-i="10"><b>10</b><span>讲课台</span></div>
+          </div>
+          <div class="main">
+            <div class="top">
+              <div>
+                <div class="t">总览流程</div>
+                <div class="c">A 部分 · 立体视觉标定与三维重建</div>
+              </div>
+              <div style="flex:1 1 auto"></div>
+              <div class="fbtn">☰</div>
+            </div>
+            <div class="body">
+              <div class="col">
+                <div class="blk">
+                  <div class="h">第 1 步 · 硬件搭建与图像采集</div>
+                  <div class="ln acc"></div>
+                  <div class="ln m"></div>
+                  <div class="ln s"></div>
+                </div>
+                <div class="blk">
+                  <div class="h">第 2 步 · 单相机内参与畸变测定</div>
+                  <div class="ln m"></div>
+                  <div class="ln s"></div>
+                </div>
+                <div class="blk">
+                  <div class="h">第 3 步 · 立体标定（R / t）</div>
+                  <div class="ln"></div>
+                </div>
+              </div>
+              <div class="dock">
+                <div class="h" style="font-size:11px;font-weight:650;margin-bottom:7px">对照面板</div>
+                <div class="ln acc" style="height:6px"></div>
+                <div class="ln m"></div>
+                <div class="ln s"></div>
+                <div class="ln"></div>
+                <div class="ln m"></div>
+                <div class="ln s"></div>
+                <div style="margin-top:10px;font-size:10px;color:var(--op-muted);line-height:1.5">
+                  200px 起出现：>1080px 时流程页变左右分栏，右栏常驻「下一步是哪一步 + 它的验收线 + 常踩的坑」
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cards4" id="cards4"></div>
+    </div>
+
+    <div class="warnbox">
+      <b>这一页替代不了回归测试</b>：下面四种状态是按 CSS 规则复刻的示意。真正的验收 15「4 档断点复测通过」
+      已在 2026-10-07 用真截图完成 —— <b>16 张</b>（含 ≤700 抽屉真点 <code class="mono">#nav-btn</code>、≥1081 并排 / ≤1080 落回上下、两档溢出测量 <code class="mono">超界 0 个</code>），
+      结论与图列见 <code class="mono">out/迭代07-交接协议与视觉令牌/evidence/断点回归.md</code>，图在 <code class="mono">out/迭代07-交接协议与视觉令牌/evidence/断点截图/</code>。
+      没做到的：真 390 CSS 像素宽（无头 Edge 把布局宽钳到 ~504px）、浅色主题、点击类交互。
+    </div>
+  </div>
+
+  <!-- ============ 三种侧栏状态 ============ -->
+  <div class="sec">
+    <div class="sec-h"><h2>侧栏三态是怎么分出来的</h2>
+      <span class="note">同一条侧栏，三段互不共存的规则；交界处（880/881、700/701）最容易出问题</span></div>
+    <div class="tblwrap" style="max-height:none">
+      <table class="tbl">
+        <thead><tr><th style="width:132px">宽度</th><th style="width:118px">侧栏形态</th>
+          <th>规则</th><th style="width:190px">最容易出的问题</th></tr></thead>
+        <tbody>
+          <tr><td><b>≥ 881px</b></td><td>固定左栏 208px<br>可折成 60px 图标条</td>
+              <td>折叠态只在 <code class="mono">min-width:881px</code> 生效；文字包进 <code class="mono">.lbl</code> 才能被 CSS 选中折掉</td>
+              <td>折起来后仍占 208px（忘记同步改 <code class="mono">--nav-w-fold</code> 的左边距）</td></tr>
+          <tr><td><b>≤ 880px</b></td><td>顶排横铺</td>
+              <td>侧栏改 <code class="mono">position:static</code> + <code class="mono">flex-direction:row</code>，分组标题、圆点、页脚隐藏</td>
+              <td>折叠态的隐藏规则会继承下来，<code class="mono">.lbl</code> 被连带隐藏（已显式改回 <code class="mono">inline-block</code>）</td></tr>
+          <tr><td><b>≤ 700px</b></td><td>抽屉 + 遮罩</td>
+              <td><code class="mono">transform:translateX(-100%)</code> 移出视口，<code class="mono">.shell.nav-open</code> 时回位；遮罩用 <code class="mono">--scrim</code></td>
+              <td>抽屉与顶排规则不共存 —— 700px 这一档必须把顶排的 <code class="mono">display</code> 恢复成块级</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ 接口账目 ============ -->
+  <div class="sec">
+    <div class="sec-h"><h2>接口账目：40 → 42</h2>
+      <span class="note">验收 16 说「接口总数不增加」，正确读法是「<b>不为卡墙新增</b>」；复述闭环确实加了 2 条，不假装没有。<b>本页初稿写的是「42 → 44」，已更正</b>：那 42 是复述代码写完之后才实测的，两条 learn 接口已数在里面</span>
+      <div class="spacer"></div>
+      <span class="badge acc mono">42 条</span>
+      <span class="badge ghost mono">7 条页面路由</span>
+    </div>
+    <div class="boxes" style="margin-bottom:12px">
+      <div class="box">
+        <h3>算法</h3>
+        <div class="cap">复核命令：<code class="mono">grep -c '^@app\.\(get\|post\|put\|delete\)("/api/' app/server.py</code></div>
+        <dl class="kv">
+          <dt>开工前真基线</dt><dd><b>40 条</b>（升级描述 §1.3 自报的 42 是复述写完后才数的，已含本轮 +2）</dd>
+          <dt>本轮新增</dt><dd><b>+2</b>：<code class="mono">POST /api/learn/recite</code>（server.py:1249）、<code class="mono">GET /api/learn/records</code>（server.py:1304）</dd>
+          <dt>卡墙接口</dt><dd><b>+0</b>：复用基线里就有的 <code class="mono">GET /api/overview</code>（server.py:255），只读聚合 7 张既有表</dd>
+          <dt>现在</dt><dd><b>42 条</b></dd>
+        </dl>
+      </div>
+      <div class="box">
+        <h3>页面路由仍是 7 条</h3>
+        <div class="cap">刻意不做 <code class="mono">/learn</code> 页面：复述降级为名词页里的一块</div>
+        <dl class="kv">
+          <dt><code class="mono">/</code></dt><dd>返回 index.html（200 + HTML）</dd>
+          <dt>其余 6 条</dt><dd>都是 <b>307</b> 重定向到 hash：<br>
+            <code class="mono">/pipeline→#a-flow</code> · <code class="mono">/labs→#a-labs</code> · <code class="mono">/upload→#upload</code><br>
+            <code class="mono">/sync→#sync</code> · <code class="mono">/terms→#a-terms</code> · <code class="mono">/teacher→#teacher</code></dd>
+          <dt><code class="mono">/learn</code></dt><dd>无 handler → <b>404</b>（这是设计意图，不是遗漏）</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="sec-h"><h3 style="margin:0;font-size:13.5px">42 条接口按模块分组</h3>
+      <span class="note">按 <code class="mono">app/server.py</code> 的装饰器行号列出；<span class="badge acc" style="height:18px">本 轮 +</span> = 本轮新增</span></div>
+    <div class="tblwrap">
+      <table class="tbl">
+        <thead><tr><th style="width:74px">条数</th><th style="width:150px">模块</th><th>接口</th></tr></thead>
+        <tbody id="api"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ 资料 / 记录分离 ============ -->
+  <div class="sec">
+    <div class="sec-h"><h2>边界：资料与记录物理分离</h2>
+      <span class="note">四条硬规矩里最容易被破的一条 —— 一旦把记录写进 JSON，就再没人分得清哪个能删</span></div>
+    <div class="boxes">
+      <div class="box">
+        <h3>资料 <span class="badge ghost">可再生 · 进 Git</span></h3>
+        <div class="cap"><code class="mono">data/*.json</code> · 7 个文件，本轮一个字没动</div>
+        <dl class="kv">
+          <dt>course.json</dt><dd>目标 + 三部分 + 4 条接口</dd>
+          <dt>pipeline-a/b/c.json</dt><dd>16 步流程</dd>
+          <dt>terms.json</dt><dd>23 张名词卡</dd>
+          <dt>upload_types.json</dt><dd>5 类成果</dd>
+          <dt>schema.json</dt><dd>字段校验</dd>
+        </dl>
+      </div>
+      <div class="box">
+        <h3>记录 <span class="badge ghost">不可再生 · 不进 Git</span></h3>
+        <div class="cap"><code class="mono">dic.db</code> · 12 张表（本轮 +1：<code class="mono">learn_recite</code>）</div>
+        <dl class="kv">
+          <dt>本轮新增</dt><dd><code class="mono">learn_recite</code> —— 一条 = 一次复述提交，四项全过才写 <code class="mono">mastered=1</code></dd>
+          <dt>schema 版本</dt><dd><code class="mono">app_meta.schema_version</code> 3 → <b>4</b>；<code class="mono">ADDED_COLUMNS</code> 未动（新表靠 <code class="mono">CREATE TABLE IF NOT EXISTS</code> 自动建）</dd>
+          <dt>受影响的老表</dt><dd><b>没有</b> —— 本轮没有给任何既有表加列</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="ft">
+    <span class="dotline"><i class="dot"></i>4 档断点：1080 / 880 / 760 / 700 —— 数值未变，1081 与 881 是同一档的另一侧</span>
+    <span>·</span>
+    <span>本页缩略图是按 CSS 规则复刻的示意，<b>不是截图</b>；真浏览器 4 档回归仍待补</span>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+
+/* ---------------- 五种形态定义（按真实 CSS 规则） ---------------- */
+const MODES = [
+  { key:'手机 · 抽屉', w:'≤ 700px', cls:'drawer',
+    t:'≤700px · 抽屉 + 遮罩',
+    d:'侧栏移出视口，点 ☰ 滑出并压一层遮罩；点遮罩或任一条目即收起。这一步替掉了原来的「顶排 14 个入口铺满小半屏」。',
+    nail:'最窄可用宽度按 <code class="mono">min(208px, 78vw)</code> 取，避免 320px 宽的机器上抽屉占满整屏' },
+  { key:'窄屏 · 顶排', w:'701–880px', cls:'top-row',
+    t:'701–880px · 顶排',
+    d:'侧栏改横向，分组标题 / 圆点 / 页脚隐藏，选中项用底部 2px 强调线表示。',
+    nail:'折叠态的隐藏规则会继承到这里，所以 <code class="mono">.lbl</code> 必须在 880px 档里显式改回 <code class="mono">inline-block</code>' },
+  { key:'常规 · 固定侧栏', w:'881–1080px', cls:'',
+    t:'881–1080px · 固定侧栏',
+    d:'侧栏 208px 常驻，主区单列。可手动折成 60px 图标条（状态存本机，不写库）。',
+    nail:'折叠态放在 <code class="mono">min-width:881px</code> 里 —— 否则它会在 880px 以下的顶排里也生效' },
+  { key:'宽屏 · 分栏对照', w:'≥ 1081px', cls:'',
+    t:'≥1081px · 侧栏 + 分栏对照',
+    d:'流程页变左右分栏：左边步骤，右边常驻对照面板（下一步是哪一步 + 它的验收线 + 常踩的坑 + 一键开实验）。',
+    nail:'这是唯一实现点：<code class="mono">@media (min-width:1081px)</code> 下 <code class="mono">.split</code> 变 grid，右栏 <code class="mono">--dock-w:300px</code>' }
+];
+
+let drawerOpen = false;
+let width = 1280;
+
+function modeOf(w){
+  if (w <= 700) return 0;
+  if (w <= 880) return 1;
+  if (w <= 1080) return 2;
+  return 3;
+}
+
+function render(){
+  const i = modeOf(width);
+  const m = MODES[i];
+  const mini = $('#mini');
+  mini.className = 'mini' + (m.cls ? ' ' + m.cls : '') + (drawerOpen && i === 0 ? ' open' : '');
+  $('#rsel').style.left = 'calc(' + ((width - 320) / 1120 * 100) + '% - 1px)';
+  $('#rsel').setAttribute('data-w', width + 'px');
+  $('#st-title').textContent = m.t + (drawerOpen && i === 0 ? ' · 抽屉打开' : '');
+  $('#st-desc').innerHTML = m.d;
+  Array.prototype.forEach.call(document.querySelectorAll('.mini2'), function(el, n){
+    el.classList.toggle('on', n === i);
+  });
+  $('#drawer-btn').style.visibility = i === 0 ? 'visible' : 'hidden';
+}
+
+$('#cards4').innerHTML = MODES.map(function(m, i){
+  const art = [
+    /* 抽屉 */ '<div class="tb tp"></div><div class="tb draw"></div><div class="tb body" style="left:38px;background:var(--op-panel3)"></div><div class="tb dim"></div>',
+    /* 顶排 */ '<div class="tb tp" style="height:10px"></div><div class="tb body" style="left:6px;top:22px;right:6px"></div>',
+    /* 固定侧栏 */ '<div class="tb side2"></div><div class="tb body" style="left:44px"></div>',
+    /* 分栏 */ '<div class="tb side2"></div><div class="tb body" style="left:44px;right:32px"></div><div class="tb dock"></div>'
+  ][i];
+  return '<div class="mini2" data-i="' + i + '">' +
+    '<div class="box">' + art + '</div>' +
+    '<div class="cap"><div class="t">' + m.key + '</div>' +
+    '<div class="w">' + m.w + '</div>' +
+    '<div class="d">' + m.nail + '</div></div></div>';
+}).join('');
+
+$('#cards4').addEventListener('click', function(e){
+  const c = e.target.closest('.mini2');
+  if (!c) return;
+  const i = Number(c.dataset.i);
+  width = [420, 800, 1000, 1280][i];
+  $('#rng').value = width;
+  drawerOpen = i === 0;
+  render();
+});
+
+$('#rng').addEventListener('input', function(e){
+  width = Number(e.target.value);
+  drawerOpen = false;
+  render();
+});
+$('#drawer-btn').addEventListener('click', function(){
+  drawerOpen = !drawerOpen;
+  render();
+});
+$('#mini').addEventListener('click', function(e){
+  if (e.target.closest('.fbtn') && modeOf(width) === 0){ drawerOpen = !drawerOpen; render(); }
+  else if (e.target.classList.contains('scrim')){ drawerOpen = false; render(); }
+});
+
+/* ---------------- 接口清单（按模块） ---------------- */
+const APIS = [
+  ['3', '基础', 'GET /api/health · GET /api/bootstrap · GET /api/overview'],
+  ['7', '实验 lab', 'GET /api/labs · POST /api/labs · PUT /api/labs/{lid} · DELETE /api/labs/{lid} · GET /api/labs/export · POST /api/labs/import · POST /api/steps/{sid}'],
+  ['4', '上传 uploads', 'GET /api/uploads · POST /api/uploads/preview · POST /api/uploads · POST /api/uploads/file'],
+  ['2', '冲突 conflicts', 'GET /api/conflicts · POST /api/conflicts/{cid}/resolve'],
+  ['3', '协同 sync', 'GET /api/sync · POST /api/sync · GET /api/lan'],
+  ['3', '参数引用与导出', 'GET /api/params-refs · GET /api/export/dossier'],
+  ['12', '老师 teacher', 'GET·POST /api/teacher/handouts · GET·DELETE /api/teacher/handouts/{hid} · POST /api/teacher/analyze · POST /api/teacher/handouts/{hid}/generate · POST /api/teacher/handouts/file · GET·POST /api/teacher/drafts · PUT·DELETE /api/teacher/drafts/{did} · POST /api/teacher/drafts/{did}/publish · POST /api/teacher/drafts/publish-batch · POST /api/teacher/drafts/{did}/discard · GET·POST /api/teacher/tasks · POST /api/teacher/tasks/{tid}/status · DELETE /api/teacher/tasks/{tid} · GET /api/teacher/audit'],
+  ['2', '复述 learn', '<span class="badge acc" style="height:18px">本 轮 +</span> <code class="mono">POST /api/learn/recite</code>（server.py:1249）· <code class="mono">GET /api/learn/records</code>（server.py:1304）']
+];
+$('#api').innerHTML = APIS.map(function(g){
+  return '<tr><td><b>' + g[0] + '</b></td><td><b>' + g[1] + '</b></td><td class="mono">' + g[2] + '</td></tr>';
+}).join('');
+
+/* ---------------- 主题 ---------------- */
+function bootTheme(){
+  let t = 'dark';
+  try { t = localStorage.getItem('dic-op-theme') || 'dark'; } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t);
+}
+$('#theme').addEventListener('click', function(){
+  const nxt = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nxt);
+  try { localStorage.setItem('dic-op-theme', nxt); } catch (e) {}
+});
+
+bootTheme();
+render();
+</script>
+</body>
+</html>

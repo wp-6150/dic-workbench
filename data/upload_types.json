@@ -1,0 +1,49 @@
+[
+  {
+    "id": "calibration",
+    "name": "标定参数",
+    "ext": [
+      "json"
+    ],
+    "desc": "内参 / 畸变 / 外参"
+  },
+  {
+    "id": "speckle",
+    "name": "散斑图像",
+    "ext": [
+      "png",
+      "jpg",
+      "tif"
+    ],
+    "desc": "原始散斑图"
+  },
+  {
+    "id": "displacement",
+    "name": "位移场",
+    "ext": [
+      "csv",
+      "mat",
+      "png"
+    ],
+    "desc": "U / V 位移场"
+  },
+  {
+    "id": "strain",
+    "name": "应变场",
+    "ext": [
+      "csv",
+      "mat",
+      "png"
+    ],
+    "desc": "Exx / Eyy / Exy（Exy=张量剪应变=γxy/2，换算见名词卡「位移与应变」)"
+  },
+  {
+    "id": "correlation",
+    "name": "相关系数云图",
+    "ext": [
+      "png",
+      "tif"
+    ],
+    "desc": "ZNCC 相关云图"
+  }
+]

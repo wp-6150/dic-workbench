@@ -1,0 +1,350 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""SQLite 层 —— 只放「记录」，绝不放「资料」。
+
+硬规矩（照抄英语工作台，理由一样）：
+  · `dic.db` 是**记录**：实验、采集登记、上传登记、同步日志、冲突台账。
+    一旦生成就绝不能被重新解析资料的过程覆盖。
+  · 资料在 `data/*.json`（流程、术语、上传类型、成员），随时可以重新生成，两者物理分离。
+  · WAL 模式 + busy_timeout：三台电脑同时读写不会 database is locked。
+  · 所有写操作短事务（with tx()），不开长事务、不跨请求持有连接。
+
+实验板块默认是**空的**：`lab` 表建好但一条不塞。内容由使用者自己添加
+（项目名称 / 流程 / 实验数据 / 结果），这是本项目刻意的设计——见 设计描述.md。
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 记录库路径。默认就是项目根的 dic.db；`scripts/smoke_api.py` 用 DIC_DB_PATH
+# 指向临时文件，好处是**跑端到端自检不会往真库里留下测试数据**。
+DB_PATH = os.environ.get("DIC_DB_PATH") or os.path.join(ROOT, "dic.db")
+
+_local = threading.local()
+
+SCHEMA = """
+PRAGMA journal_mode=WAL;
+PRAGMA synchronous=NORMAL;
+PRAGMA foreign_keys=ON;
+
+-- ===========================================================================
+-- 实验（唯一由使用者「填内容」的表，初始为空）
+-- steps / data / results 三列存 JSON 文本，结构见 data/schema.json
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS lab (
+    id          TEXT PRIMARY KEY,             -- lab-0001
+    seq         INTEGER NOT NULL DEFAULT 0,   -- 排序用
+    part        TEXT NOT NULL DEFAULT 'A',    -- 属于哪个部分：A | B | C
+    name        TEXT NOT NULL,                -- 项目名称
+    goal        TEXT,                         -- 目的 / 想验证什么
+    method      TEXT,                         -- 方法一句话
+    steps       TEXT NOT NULL DEFAULT '[]',   -- JSON [{no,title,detail}]
+    data        TEXT NOT NULL DEFAULT '[]',   -- JSON [{name,value,unit,note}]
+    results     TEXT NOT NULL DEFAULT '[]',   -- JSON [{key,value,verdict,note}]
+    status      TEXT NOT NULL DEFAULT 'planned'
+                CHECK (status IN ('planned','running','done','blocked','dropped')),
+    owner       TEXT,                         -- A | B | C（执行人，与 part 无关）
+    tags        TEXT NOT NULL DEFAULT '[]',   -- JSON 数组
+    origin      TEXT NOT NULL DEFAULT 'self'  -- self 自己建的 | teacher 老师发布
+                CHECK (origin IN ('self','teacher')),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_lab_status ON lab(status);
+CREATE INDEX IF NOT EXISTS idx_lab_part ON lab(part);
+CREATE INDEX IF NOT EXISTS idx_lab_seq ON lab(seq);
+
+-- ===========================================================================
+-- ① 采集登记：谁、什么时候、交了什么（散斑图 / 棋盘格图）
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS sample_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    member      TEXT NOT NULL,                -- A | B | C
+    kind        TEXT NOT NULL
+                CHECK (kind IN ('speckle','chessboard')),
+    shot_count  INTEGER NOT NULL DEFAULT 0,
+    path        TEXT,                         -- 相对数据包的路径
+    sha256      TEXT,
+    note        TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_sample_member ON sample_log(member, kind);
+
+-- ===========================================================================
+-- ② 上传登记：DIC 结果上传后按「实验类型 + 用户」归档
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS upload_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    data_no     TEXT,                         -- D001
+    lab_type    TEXT NOT NULL,                -- 实验类型，如 calibration / displacement
+    lab_id      TEXT,                         -- 关联 lab.id（可空）
+    member      TEXT NOT NULL,
+    version     TEXT NOT NULL DEFAULT 'v1.0',
+    date        TEXT NOT NULL,
+    files       TEXT NOT NULL DEFAULT '[]',   -- JSON [{name,rel,sha256,size}]
+    summary     TEXT,                         -- 摘要描述
+    metrics     TEXT,                         -- 结果指标，如 rms_px=0.24; fx=1250.31
+    params_ref  TEXT,                          -- 必填：参数引用（哪一版标定参数）
+    hardware    TEXT,
+    note        TEXT,
+    archive_path TEXT NOT NULL,               -- 自动拼接，不许手填
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_upload_type ON upload_log(lab_type, member);
+
+-- ===========================================================================
+-- ③ 同步日志与冲突台账
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS sync_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel     TEXT NOT NULL CHECK (channel IN ('smb','git')),
+    action      TEXT NOT NULL,                -- pull | push | scan
+    endpoint    TEXT,
+    file_count  INTEGER NOT NULL DEFAULT 0,
+    bytes       INTEGER NOT NULL DEFAULT 0,
+    result      TEXT NOT NULL DEFAULT 'ok',   -- ok | partial | failed
+    message     TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS conflict (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL
+                CHECK (kind IN ('param','image','result')),
+    path        TEXT NOT NULL,
+    field       TEXT,                         -- 参数类冲突才有
+    ours        TEXT,
+    theirs      TEXT,
+    members     TEXT,                         -- JSON 数组
+    resolution  TEXT NOT NULL DEFAULT 'open', -- open | kept_both | taken_newer | manual
+    decided_by  TEXT,
+    decided_at  TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_conflict_res ON conflict(resolution);
+
+-- ===========================================================================
+-- 子步骤进度（A1–A5）与元信息
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS step_progress (
+    step_id     TEXT PRIMARY KEY,             -- a1..a5
+    status      TEXT NOT NULL DEFAULT 'todo'
+                CHECK (status IN ('todo','doing','done','blocked','na')),
+    note        TEXT,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
+-- ===========================================================================
+-- ④ 老师：讲义 → 自动生成名词卡草稿 → 审阅发布 → 布置任务 / 实验
+--    讲义与草稿是「记录」（老师输入，不可再生）；发布后的名词卡落到
+--    data/terms.json（资料），发布动作在 content_audit 留台账 + 备份。
+-- ===========================================================================
+CREATE TABLE IF NOT EXISTS handout (
+    id          TEXT PRIMARY KEY,             -- ho-0001
+    seq         INTEGER NOT NULL DEFAULT 0,
+    title       TEXT NOT NULL,                -- 讲义标题
+    part        TEXT NOT NULL DEFAULT 'A',    -- 归属部分 A | B | C
+    body        TEXT NOT NULL DEFAULT '',     -- 讲义正文（markdown + $公式$）
+    files       TEXT NOT NULL DEFAULT '[]',   -- JSON [{name,rel,size}]
+    author      TEXT NOT NULL DEFAULT '指导教师',
+    gen_count   INTEGER NOT NULL DEFAULT 0,   -- 最近一次生成出的候选卡数
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_handout_part ON handout(part);
+
+CREATE TABLE IF NOT EXISTS term_draft (
+    id          TEXT PRIMARY KEY,             -- td-0001
+    seq         INTEGER NOT NULL DEFAULT 0,
+    handout_id  TEXT,                         -- 来源讲义
+    part        TEXT NOT NULL DEFAULT 'A',
+    grp         TEXT NOT NULL DEFAULT '讲义提取',  -- 分组（避开 SQL 关键字 group）
+    term        TEXT NOT NULL,
+    en          TEXT NOT NULL DEFAULT '',
+    prereq      TEXT NOT NULL DEFAULT '[]',
+    plain       TEXT NOT NULL DEFAULT '',     -- ① 白话
+    analogy     TEXT NOT NULL DEFAULT '',     -- ② 类比
+    formula     TEXT NOT NULL DEFAULT '',     -- ③ 公式
+    code        TEXT NOT NULL DEFAULT '',     -- ④ 代码落点
+    quiz        TEXT NOT NULL DEFAULT '',     -- ⑤ 自测题
+    quiz_auto   INTEGER NOT NULL DEFAULT 0,   -- 1 = 自测题由模板生成（讲义里没写问句）
+    evidence    TEXT NOT NULL DEFAULT '{}',   -- JSON {plain:"原文", formula:"原文"} 来源可追溯
+    coverage    INTEGER NOT NULL DEFAULT 0,   -- 五段里从讲义抽到内容的段数 0..5
+    needs       TEXT NOT NULL DEFAULT '[]',   -- JSON 缺失段名，如 ["analogy","formula"]
+    confidence  TEXT NOT NULL DEFAULT 'low'
+                CHECK (confidence IN ('high','mid','low')),
+    origin      TEXT NOT NULL DEFAULT 'auto'  -- auto 机器初稿 | manual 老师手写
+                CHECK (origin IN ('auto','manual')),
+    status      TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft','published','discarded')),
+    published_id TEXT,                        -- 发布后 data/terms.json 里的 id
+    dup_with    TEXT NOT NULL DEFAULT '',     -- 与已有术语卡同名时，那张卡的 id（不许静默覆盖）
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_draft_status ON term_draft(status);
+CREATE INDEX IF NOT EXISTS idx_draft_handout ON term_draft(handout_id);
+
+CREATE TABLE IF NOT EXISTS task (
+    id          TEXT PRIMARY KEY,             -- tk-0001
+    seq         INTEGER NOT NULL DEFAULT 0,
+    part        TEXT NOT NULL DEFAULT 'A',
+    title       TEXT NOT NULL,
+    brief       TEXT NOT NULL DEFAULT '',     -- 要求说明
+    steps       TEXT NOT NULL DEFAULT '[]',   -- JSON [{no,title,detail}]
+    due         TEXT NOT NULL DEFAULT '',     -- 截止日期 YYYY-MM-DD（可空）
+    lab_id      TEXT NOT NULL DEFAULT '',     -- 关联的实验（可空）
+    status      TEXT NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open','doing','done','closed')),
+    author      TEXT NOT NULL DEFAULT '指导教师',
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_task_status ON task(status);
+
+-- 内容台账：任何「改资料」的发布动作都留一条（改前备份，改后可回溯）
+CREATE TABLE IF NOT EXISTS content_audit (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    action      TEXT NOT NULL,                -- publish_term | publish_lab | publish_task
+    target      TEXT NOT NULL,                -- 被改的文件，如 data/terms.json
+    ref         TEXT,                         -- 术语 id / lab id
+    source      TEXT,                         -- 讲义 id 或任务 id
+    backup      TEXT,                         -- 改前备份文件名
+    detail      TEXT,
+    actor       TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 复述记录（升级描述 §3.1 教学闭环）。
+-- 一条 = 一次复述提交；只有四项全过（mastered=1）才算「已掌握」，其余一律 0。
+-- 答案原文只留 answer_json 一份（学生自己回看），评分与缺口由 app/learn.py 离线算出来存这里。
+CREATE TABLE IF NOT EXISTS learn_recite (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    term_id      TEXT NOT NULL,               -- data/terms.json 里的卡 id，如 t17
+    part         TEXT NOT NULL DEFAULT 'A',
+    member       TEXT,                        -- 谁复述的（工作台没有登录，手填）
+    answer_json  TEXT NOT NULL DEFAULT '{}',  -- {q1..q4} 四问原文
+    score_json   TEXT NOT NULL DEFAULT '{}',  -- learn.score() 的完整结果
+    accuracy     REAL NOT NULL DEFAULT 0,
+    structure    REAL NOT NULL DEFAULT 0,
+    terms        REAL NOT NULL DEFAULT 0,
+    transfer     INTEGER NOT NULL DEFAULT 0,
+    mastered     INTEGER NOT NULL DEFAULT 0,  -- 1=四项全过且有可复现证据；0=未掌握
+    gap          TEXT,                        -- 最关键的一处缺口
+    next_question TEXT,
+    attempt      INTEGER NOT NULL DEFAULT 1,  -- 同一张卡第几次复述
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_recite_term ON learn_recite(term_id);
+CREATE INDEX IF NOT EXISTS idx_recite_created ON learn_recite(created_at);
+"""
+
+
+def connect() -> sqlite3.Connection:
+    """每个线程一个连接（FastAPI 同步端点跑在线程池里）。"""
+    conn = getattr(_local, "conn", None)
+    if conn is None:
+        conn = sqlite3.connect(DB_PATH, timeout=10.0, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=8000")   # 关键：多机同时写时等锁而不是直接报错
+        conn.execute("PRAGMA foreign_keys=ON")
+        _local.conn = conn
+    return conn
+
+
+@contextmanager
+def tx():
+    """短事务：with tx() as conn: ... 出错自动回滚。"""
+    conn = connect()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+
+
+# 后续版本给已存在的表新增的列。CREATE TABLE IF NOT EXISTS 不会补列，
+# 所以这里显式列出 —— 老库升级靠它（新人拿到的是新库，走 CREATE TABLE）。
+ADDED_COLUMNS = (
+    ("lab", "part", "TEXT NOT NULL DEFAULT 'A'"),
+    ("lab", "origin", "TEXT NOT NULL DEFAULT 'self'"),
+    ("term_draft", "quiz_auto", "INTEGER NOT NULL DEFAULT 0"),
+    ("term_draft", "dup_with", "TEXT NOT NULL DEFAULT ''"),
+)
+
+
+def _columns(conn, table: str) -> set:
+    try:
+        return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+    except sqlite3.OperationalError:
+        return set()
+
+
+def init_db() -> None:
+    """建库建表。幂等，每次启动都能跑；**不会删除任何已有数据**。"""
+    conn = connect()
+    # 先补 lab 的列再跑 SCHEMA —— SCHEMA 里的 idx_lab_part 依赖 part
+    for table, col, decl in ADDED_COLUMNS[:2]:
+        if not _columns(conn, table) or col in _columns(conn, table):
+            continue
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+        except sqlite3.OperationalError:
+            pass
+    conn.executescript(SCHEMA)
+    # 再补其余列（表刚建出来的时候就已经带全列，这里只对老库生效）
+    for table, col, decl in ADDED_COLUMNS:
+        cols = _columns(conn, table)
+        if cols and col not in cols:
+            try:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+            except sqlite3.OperationalError:
+                pass
+    conn.execute(
+        "INSERT INTO app_meta(key, value) VALUES('schema_version', '4') "
+        "ON CONFLICT(key) DO UPDATE SET value='4'"
+    )
+
+
+def health() -> dict:
+    conn = connect()
+    tables = [r["name"] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+    )]
+    size = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
+    return {
+        "path": DB_PATH,
+        "size": size,
+        "tables": tables,
+        "lab": conn.execute("SELECT COUNT(*) c FROM lab").fetchone()["c"],
+        "handout": conn.execute("SELECT COUNT(*) c FROM handout").fetchone()["c"],
+        "draft_draft": conn.execute(
+            "SELECT COUNT(*) c FROM term_draft WHERE status='draft'").fetchone()["c"],
+        "task_open": conn.execute(
+            "SELECT COUNT(*) c FROM task WHERE status IN ('open','doing')").fetchone()["c"],
+        "upload_log": conn.execute("SELECT COUNT(*) c FROM upload_log").fetchone()["c"],
+        "conflict_open": conn.execute(
+            "SELECT COUNT(*) c FROM conflict WHERE resolution='open'").fetchone()["c"],
+        "recite": conn.execute("SELECT COUNT(*) c FROM learn_recite").fetchone()["c"],
+        "recite_mastered": conn.execute(
+            "SELECT COUNT(*) c FROM learn_recite WHERE mastered=1").fetchone()["c"],
+    }
+
+
+if __name__ == "__main__":
+    init_db()
+    import json
+    print(json.dumps(health(), ensure_ascii=False, indent=2))

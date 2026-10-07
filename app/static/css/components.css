@@ -211,10 +211,15 @@ code.t { /* 行内代码 */
 .fx-wrap .txt { font-style: normal; }
 .fx-wrap .bf { font-weight: var(--fw-bold); font-style: normal; padding: 0 var(--bw-1); }
 .fx-wrap .sp { display: inline-block; white-space: pre; }
-/* 分式 */
-.fx-wrap .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: -0.6em; margin: 0 var(--bw-2); }
-.fx-wrap .frac > .num { padding: 0 var(--sp-1) var(--bw-1); border-bottom: 1px solid currentColor; }
-.fx-wrap .frac > .den { padding: var(--bw-1) var(--sp-1) 0; }
+/* 分式
+   踩过的坑（迭代12）：分子/分母会**继承 .fx-wrap 的 2.1 行距**（那是给"整行公式"留呼吸用的），
+   单这一条就把每一半撑到 ~29px；再叠上固定的 `vertical-align: -0.6em`，
+   t18 那一行实测被撑到 **96px**、相邻文字与分式中心**错开 25.3px** —— 看上去就是"公式乱码"。
+   改法两条：① 分子/分母改用紧凑行距；② 用 middle 让分式的**竖直中点**去对齐文字的 x-height 中点。
+   注意：`check_formulas.js` 是纯字符串渲染测试，**测不出这种几何错位**，必须在浏览器里量。 */
+.fx-wrap .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 var(--bw-2); }
+.fx-wrap .frac > .num { padding: 0 var(--sp-1) var(--bw-1); border-bottom: 1px solid currentColor; line-height: var(--lh-tight); }
+.fx-wrap .frac > .den { padding: var(--bw-1) var(--sp-1) 0; line-height: var(--lh-tight); }
 /* 根号：内容贴住顶部横线，避免"横线悬空、罩不住内容"的观感 */
 .fx-wrap .sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; }
 .fx-wrap .sqrt .rad { display: flex; align-items: flex-end; font-size: 1.15em; line-height: var(--lh-tight); }

@@ -77,6 +77,8 @@ const STATE = {
   animations: null, docsFilter: 'all',
   /* 迭代11：讲义配图（资料层）+ 配图筛选态 */
   figures: { items: [] }, figFilter: 'all',
+  /* 迭代15：真人反馈（不在 bootstrap 里，按需拉） */
+  feedback: [],
 };
 
 /* 复述四问 —— 与服务端 app/learn.py 的 QUESTIONS 一一对应，改一处要改两处 */
@@ -1218,6 +1220,7 @@ function renderTeacher() {
   renderTasks();
   renderTeacherLabs();
   renderReciteRecords();
+  renderFeedback();
   fillTeacherSelects();
   const draftN = STATE.drafts.filter(d => d.status === 'draft').length;
   const dot = $('#d-teacher');
@@ -1454,6 +1457,51 @@ function renderAudit() {
         还没有台账记录。每次发布名词卡 / 合并 / 布置任务都会在这里留一条。</td></tr></tbody>`;
 }
 
+/* ---- ⑧ 用户反馈（迭代15）—— 迭代环的真人输入口 ---- */
+/* 这张表的意义不在"收集"，在于**把迭代环的输入从代写换成真人**。
+   以前 out/迭代10、迭代11 的 events.json 是按六个画像编的，优先级公式再准也是自问自答。 */
+
+const FB_STATUS = { new: ['待处理', 'warn'], triaged: ['已定性', ''], fixed: ['已修复', 'ok'], wontfix: ['不处理', 'muted'] };
+
+async function renderFeedback() {
+  const host = $('#fb-list');
+  if (!host) return;
+  let rows = [];
+  try {
+    rows = await API.feedback.list();
+  } catch (e) {
+    $('#fb-stat').textContent = '反馈读不到：' + e.message;
+    return;
+  }
+  STATE.feedback = rows;
+  const nNew = rows.filter(r => r.status === 'new').length;
+  $('#fb-stat').textContent = rows.length
+    ? `共 ${rows.length} 条，其中待处理 ${nNew} 条`
+    : '还没有人提过意见 —— 把侧栏左下角那个 ✎ 告诉同学';
+  host.innerHTML = rows.length
+    ? `<thead><tr><th>状态</th><th>现象（同学原话）</th><th>在哪</th><th>身份 / 影响</th><th>时间</th><th></th></tr></thead><tbody>` +
+      rows.map(r => {
+        const st = FB_STATUS[r.status] || FB_STATUS.new;
+        return `<tr>
+        <td><span class="badge ${st[1]}">${esc(st[0])}</span></td>
+        <td><b>${esc(r.observed)}</b>
+            ${r.task ? `<div class="dim small mt2">想做的：${esc(r.task)}</div>` : ''}
+            ${r.expectation ? `<div class="dim small">期望：${esc(r.expectation)}</div>` : ''}
+            ${r.note ? `<div class="tiny muted mt2">处理说明：${esc(r.note)}</div>` : ''}</td>
+        <td><span class="mono small">${esc(r.screen || '—')}</span></td>
+        <td><span class="badge">${esc(r.persona)}</span>
+            <span class="tiny muted">${esc(r.friction || '—')} · sev ${r.severity}</span></td>
+        <td class="mono small muted nowrap">${esc(r.created_at)}</td>
+        <td class="nowrap">
+          ${r.status === 'new' ? `<button class="btn sm" data-fb="${r.id}" data-to="triaged">定性</button>` : ''}
+          ${r.status !== 'fixed' ? `<button class="btn sm" data-fb="${r.id}" data-to="fixed">已修复</button>` : ''}
+          ${r.status !== 'wontfix' ? `<button class="btn sm ghost" data-fb="${r.id}" data-to="wontfix">不处理</button>` : ''}
+        </td></tr>`;
+      }).join('') + '</tbody>'
+    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">
+        还没有反馈。同学/老师在侧栏左下角点 <b>✎</b> 就能提 —— 只存在本机，不用注册。</td></tr></tbody>`;
+}
+
 /* ---- 讲课台的动作 ---- */
 function resetHandoutForm() {
   editingHandout = null;
@@ -1585,6 +1633,82 @@ function bind() {
     const c = e.target.closest('[data-ff]');
     if (c) { STATE.figFilter = c.dataset.ff; renderFigures(); }
   });
+
+  /* 用户反馈（迭代15）：入口在侧栏左下角 ✎，**任何角色都能提**（同学/老师）。
+     提交只打本机接口 —— 不联网、不要账号，符合"断网可用 + 不做登录"两条硬约束。 */
+  const fbOpen = $('#fb-open');
+  if (fbOpen) {
+    fbOpen.onclick = () => {
+      $('#fb-screen').value = '#' + ((location.hash || '#overview').slice(1));
+      $('#fb-hint').textContent = '';
+      $('#fb-mask').classList.add('on');
+      $('#fb-task').focus();
+    };
+    $('#fb-save').onclick = async () => {
+      const observed = $('#fb-observed').value.trim();
+      if (observed.length < 4) {
+        $('#fb-hint').textContent = '「实际发生了什么」请至少写 4 个字 —— 现象越具体越有用';
+        $('#fb-observed').focus();
+        return;
+      }
+      const btn = $('#fb-save');
+      btn.disabled = true;
+      try {
+        await API.feedback.add({
+          persona: $('#fb-persona').value,
+          screen: $('#fb-screen').value.trim(),
+          task: $('#fb-task').value.trim(),
+          observed: observed,
+          expectation: $('#fb-expect').value.trim(),
+          friction: $('#fb-friction').value,
+          severity: Number($('#fb-severity').value),
+          contact: $('#fb-contact').value.trim(),
+          ua: navigator.userAgent,
+        });
+        $('#fb-mask').classList.remove('on');
+        ['#fb-task', '#fb-observed', '#fb-expect', '#fb-contact']
+          .forEach(s => { $(s).value = ''; });
+        toast('收到了。它只存在这台电脑上 —— 导出后才会进迭代池子');
+        renderFeedback();
+      } catch (e) {
+        $('#fb-hint').textContent = e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    $('#fb-export').onclick = async () => {
+      try {
+        const res = await fetch(API.feedback.exportUrl());
+        const txt = await res.text();
+        const url = URL.createObjectURL(new Blob([txt], { type: 'application/x-ndjson' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'feedback-events.ndjson';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        const n = txt.trim() ? txt.trim().split('\n').length : 0;
+        toast(`已导出 ${n} 条 —— 放进 out/迭代NN-<主题>/events.json 就能进池子`);
+      } catch (e) { toast('导出失败：' + e.message, 'err'); }
+    };
+    $('#fb-list').addEventListener('click', async e => {
+      const b = e.target.closest('[data-fb]');
+      if (!b) return;
+      const to = b.dataset.to;
+      let note = '';
+      if (to === 'fixed' || to === 'wontfix') {
+        note = (prompt(to === 'fixed'
+          ? '写一句：改了什么（会留在这条反馈上，可回溯）'
+          : '写一句：为什么不处理（不写的话，三个月后没人知道当时为什么跳过）') || '');
+        if (!note.trim()) { toast('必须写一句处理说明', 'err'); return; }
+      }
+      try {
+        await API.feedback.setStatus(b.dataset.fb, { status: to, note: note.trim() });
+        renderFeedback();
+      } catch (err) { toast('更新失败：' + err.message, 'err'); }
+    });
+  }
 
   /* 实验：三个部分共用一套委托逻辑 */
   $$('.lab-host').forEach(host => {

@@ -1,0 +1,131 @@
+﻿====================================================================
+DIC 课设工作台 · 端到端自检
+  python : D:\deepseek harness\DIC课设工作台\.venv\Scripts\python.exe
+  项目根 : D:\deepseek harness\DIC课设工作台
+====================================================================
+
+[静态] 验收 12 离线红线 · 验收 16 接口账目 · 验收 13 交接载体
+  [PASS] 验收12 · app/learn.py 无任何出网 import
+  [PASS] 验收12 · app/learn.py 源码里没有 http://
+  [PASS] 验收16 · 接口总数 = 46（40 基线 + 2 learn + 1 docx + 3 反馈）
+  [PASS] 验收16 · 四组新增接口都在
+  [PASS] 验收16 · /api/learn/* 恰好 2 条（不许顺手多开）
+  [PASS] 验收16 · 记录层表数 = 13（含本轮新增的 feedback）
+  [PASS] 验收16 · 迭代07 的 learn_recite / 迭代15 的 feedback 两张表在
+  [PASS] 验收16 · schema_version 已升到 5（'5'）
+  [PASS] 验收13 · 每个迭代目录都有 PROJECT_STATE.md
+  [PASS] 验收13 · 每份都是 6 个小节（五件事 + 已否决）
+  [PASS] 验收14 · theme.css 里没有令牌定义（都搬进 tokens.css）
+  [PASS] 验收14 · components.css 无裸色值
+  [PASS] 验收14 · 无外部字体 / CDN
+  [PASS] ELEM_BY_Q 与 CORE 的卡号完全一致
+  [PASS] ELEM_BY_Q 的下标都在范围内且没有空池子
+  [PASS] ELEM_BY_Q 指向的每条要素都真的属于该问的池子
+  [PASS] test_learn 的好答案每问都写成分点（否则会挂结构门）
+
+[启动] python app/server.py --port 54202  (DIC_DB_PATH=scripts/_smoke_tmp/dic.db)
+
+[运行时] 真服务真请求
+  [PASS] 服务起来了（/api/health 200）
+  [PASS] health 报出新表计数（recite / recite_mastered）
+  [PASS] health 指向的是临时库（没污染真 dic.db）
+  [PASS] 验收11/16 · /api/bootstrap 200 且是对象
+  [PASS] bootstrap 带 23+ 张名词卡
+  [PASS] 四张核心卡都在（t15/t16/t17/t18）
+  [PASS] 验收16 · /api/overview 200（卡墙唯一数据源）
+  [PASS] 验收16 · overview 是只读聚合（返回对象）
+  [PASS] 验收16 · overview 带 parts A/B/C
+  [PASS] 验收16 · overview 每部分都带总/已完成/进行中/受阻/实验数
+  [PASS] 验收16 · 每部分三个计数之和不大于总步数（没有把 done 数两遍）
+  [PASS] 验收16 · overview 的 capabilities 是 9 项计数
+  [PASS] 验收16 · overview 带 next_step / reviews / activity / owners
+  [PASS] 验收16 · POST /api/steps/a1 200
+  [PASS] 验收16 · 步骤改为 done 后，卡墙的 done +1 且 doing −1（覆盖而非相加）
+  [PASS] 验收16 · 改完仍然不超过总步数
+  [PASS] 验收11 · 好答案提交 200
+  [PASS] 验收11 · 好答案判「已掌握」
+  [PASS] 验收11 · 写了库（saved/attempt 有值）
+  [PASS] 验收11 · 反馈里没有空泛夸奖
+  [PASS] 验收11 · 作弊答案提交 200
+  [PASS] 验收11 · 四问复制同一段被闸（all_same）
+  [PASS] 验收11 · 作弊答案不许写「已掌握」
+  [PASS] 验收11 · /api/learn/records 200
+  [PASS] 验收11 · records 带 rows 与 mastery
+  [PASS] 验收11 · records 里能看到刚才那条 t18（有证据才可追溯）
+  [PASS] 验收11 · 历史记录行与 POST 返回同形（checks/shortcuts/criticalGap/feedback 都在顶层）
+  [PASS] 验收11 · 缺 term_id → 400
+  [PASS] 验收11 · 不存在的卡 → 404
+  [PASS] 验收11 · 四问全空 → 400
+  [PASS] 页面路由 / 200 + HTML
+  [PASS] 页面路由 /pipeline 重定向（307 → #a-flow）
+  [PASS] 页面路由 /labs 重定向（307 → #a-labs）
+  [PASS] 页面路由 /upload 重定向（307 → #upload）
+  [PASS] 页面路由 /sync 重定向（307 → #sync）
+  [PASS] 页面路由 /terms 重定向（307 → #a-terms）
+  [PASS] 页面路由 /teacher 重定向（307 → #teacher）
+  [PASS] 刻意不加 /learn 页面（404）
+  [PASS] 页面路由 /favicon.ico 204 且不炸（204 不许带 body）
+  [PASS] 交付包 /api/export/dossier 200 且是真 zip（PK 开头）
+
+[单元] scripts/test_learn.py（纯函数评分）
+port urllib
+  ok   learn.py 不 import socket
+  ok   learn.py 不 import http.client
+  ok   learn.py 不 import httpx
+  ok   learn.py 不 import aiohttp
+  ok   learn.py 不 import openai
+  ok   learn.py 不 import anthropic
+  ok   learn.py 不 import dashscope
+  ok   learn.py 不 import zhipu
+  ok   learn.py 只有标准库 import
+  ok   learn.py 源码里没有 http:// 或 https://
+
+--- 卡片数据：CORE / ELEM_BY_Q 的下标不能越界 ---
+  ok   t15 q1 的要素下标都在范围内
+  ok   t15 q2 的要素下标都在范围内
+  ok   t15 q3 的要素下标都在范围内
+  ok   t15 q4 的要素下标都在范围内
+  ok   t16 q1 的要素下标都在范围内
+  ok   t16 q2 的要素下标都在范围内
+  ok   t16 q3 的要素下标都在范围内
+  ok   t16 q4 的要素下标都在范围内
+  ok   t17 q1 的要素下标都在范围内
+  ok   t17 q2 的要素下标都在范围内
+  ok   t17 q3 的要素下标都在范围内
+  ok   t17 q4 的要素下标都在范围内
+  ok   t18 q1 的要素下标都在范围内
+  ok   t18 q2 的要素下标都在范围内
+  ok   t18 q3 的要素下标都在范围内
+  ok   t18 q4 的要素下标都在范围内
+  ok   CORE 里的四张卡都能在 data/terms.json 里找到
+  ok   t15 的 ELEM_BY_Q 四问齐全
+  ok   t16 的 ELEM_BY_Q 四问齐全
+  ok   t17 的 ELEM_BY_Q 四问齐全
+  ok   t18 的 ELEM_BY_Q 四问齐全
+  ok   t15 q1 至少一条要素
+  ok   t15 q2 至少一条要素
+  ok   t15 q3 至少一条要素
+  ok   t15 q4 至少一条要素
+  ok   t16 q1 至少一条要素
+  ok   t16 q2 至少一条要素
+  ok   t16 q3 至少一条要素
+  ok   t16 q4 至少一条要素
+  ok   t17 q1 至少一条要素
+  ok   t17 q2 至少一条要素
+  ok   t17 q3 至少一条要素
+  ok   t17 q4 至少一条要素
+  ok   t18 q1 至少一条要素
+  ok   t18 q2 至少一条要素
+  ok   t18 q3 至少一条要素
+  ok   t18 q4 至少一条要素
+  [注意] 只有 1 条要素的问次（等于零容错，设计上要知情）：t15.q3、t16.q3、t17.q3、t18.q4
+
+========================================================================
+通过 106 条，失败 0 条
+========================================================================
+
+  [PASS] test_learn.py 全过（退出码 0）
+
+====================================================================
+PASS 58 / FAIL 0
+====================================================================

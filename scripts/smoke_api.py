@@ -271,19 +271,23 @@ def static_checks() -> None:
           f"命中 {hits}（实际 import：{sorted(imported)}）")
     check("验收12 · app/learn.py 源码里没有 http://", "http://" not in learn_src)
 
-    # ---- 验收 16：接口总数（真基线 40 + 2 条 learn + 1 条讲义 Word 导入 = 43）
+    # ---- 验收 16：接口总数（真基线 40 + 2 条 learn + 1 条讲义 Word 导入 + 3 条用户反馈 = 46）
     # 注意：`升级描述.md` §1.3 自报的「42」是**复述代码写完之后**才实测的，
     # 它已经把这两条 learn 接口数在内了，不能当成本轮开工前的基线用。
-    # 迭代12 又加了 `POST /api/teacher/handouts/docx`（Word 讲义导入，公式转 $LaTeX$），
-    # 42 → 43，账目见 `设计描述.md` §7。**加接口必须同步改这里**，否则这条断言会红。
+    # 迭代12 加了 `POST /api/teacher/handouts/docx`（Word 讲义导入，公式转 $LaTeX$），42 → 43；
+    # 迭代15 加了用户反馈三条（POST /api/feedback、GET /api/feedback、POST /api/feedback/{id}/status），43 → 46。
+    # **加接口必须同步改这里**，否则这条断言会红；账目见 `设计描述.md` §7。
     server_path = os.path.join(APP, "server.py")
     api_lines = [l for l in read(server_path).splitlines()
                  if l.startswith("@app.") and '("/api/' in l]
-    check("验收16 · 接口总数 = 43（40 基线 + 2 learn + 1 docx 导入）", len(api_lines) == 43,
+    check("验收16 · 接口总数 = 46（40 基线 + 2 learn + 1 docx + 3 反馈）", len(api_lines) == 46,
           f"实测 {len(api_lines)}")
-    check("验收16 · 三条新增接口都在", any("/api/learn/recite" in l for l in api_lines)
+    check("验收16 · 四组新增接口都在",
+          any("/api/learn/recite" in l for l in api_lines)
           and any("/api/learn/records" in l for l in api_lines)
-          and any("/api/teacher/handouts/docx" in l for l in api_lines))
+          and any("/api/teacher/handouts/docx" in l for l in api_lines)
+          and any('"/api/feedback"' in l for l in api_lines)
+          and any("/api/feedback/{fid}/status" in l for l in api_lines))
     learn_api = [l for l in api_lines if "/api/learn/" in l]
     check("验收16 · /api/learn/* 恰好 2 条（不许顺手多开）", len(learn_api) == 2,
           f"实测 {len(learn_api)}：{learn_api}")
@@ -294,12 +298,13 @@ def static_checks() -> None:
               if l.strip().startswith("CREATE TABLE IF NOT EXISTS")]
     # 不能用 `src.count("CREATE TABLE IF NOT EXISTS")`：db.py 里那句注释也含这几个词，
     # 会把表数虚报成 13（第一次真跑就是这么报错的）。
-    check("验收16 · 记录层表数 = 12（含本轮新增的 learn_recite）", len(tables) == 12,
+    check("验收16 · 记录层表数 = 13（含本轮新增的 feedback）", len(tables) == 13,
           f"实测 {len(tables)} 张：{[t.split()[5] for t in tables]}")
-    check("验收16 · 本轮新增的 learn_recite 表在", any("learn_recite" in l for l in tables))
+    check("验收16 · 迭代07 的 learn_recite / 迭代15 的 feedback 两张表在",
+          any("learn_recite" in l for l in tables) and any("feedback" in l for l in tables))
     ver_line = next((l.strip() for l in db_src.splitlines()
-                     if re.search(r"""['"]schema_version['"]\s*,\s*['"]4['"]""", l)), "")
-    check("验收16 · schema_version 已升到 4（'4'）", bool(ver_line),
+                     if re.search(r"""['"]schema_version['"]\s*,\s*['"]5['"]""", l)), "")
+    check("验收16 · schema_version 已升到 5（'5'）", bool(ver_line),
           ver_line or "没找到写 schema_version='4' 的那一行")
 
     # ---- 验收 13：每轮交接文档 6 个小节

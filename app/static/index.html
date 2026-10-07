@@ -33,6 +33,8 @@
       <div class="nav-group-t">讲义与资料</div>
       <div class="nav-i" data-v="docs" title="老师放的讲义正文与附件（Word / Markdown / PDF）">
         <span class="idx">▤</span><span class="lbl">讲义与附件</span><span class="dot" id="d-docs"></span></div>
+      <div class="nav-i" data-v="figures" title="从讲义里抽出的全部配图，可放大、可对照">
+        <span class="idx">▦</span><span class="lbl">讲义配图</span><span class="dot" id="d-figures"></span></div>
     </div>
 
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
@@ -126,6 +128,18 @@
         </div></div>
         <div class="row mt3" id="docs-filter"></div>
         <div id="docs-list" class="mt3"></div>
+      </section>
+
+      <!-- ------------------------ 讲义配图（迭代11） ------------------------ -->
+      <!-- 从老师讲义 docx 里抽出的全部插图。点开放大；名词解释页里相关的图会直接挂在对应名词卡下。 -->
+      <section class="view" id="v-figures">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b>讲义配图</b> —— 从讲义 docx 里抽出来的插图，按章节分组。
+          <b>点任意一张放大</b>，放大后可用 <span class="mono">← →</span> 翻页、<span class="mono">Esc</span> 关闭；
+          名词解释页里相关的图会直接挂在对应名词卡下面，和动画对照着看。
+        </div></div>
+        <div class="row mt3" id="fig-filter"></div>
+        <div id="fig-list" class="mt3"></div>
       </section>
 
       <!-- ------------------------ 各部分 · 流程 ------------------------ -->
@@ -506,6 +520,17 @@
 </div>
 
 <div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ============================ 配图放大（lightbox） ============================ -->
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lb-x" id="lb-close" type="button" aria-label="关闭">✕</button>
+  <button class="lb-arrow lb-prev" id="lb-prev" type="button" aria-label="上一张">‹</button>
+  <button class="lb-arrow lb-next" id="lb-next" type="button" aria-label="下一张">›</button>
+  <figure class="lb-fig">
+    <img id="lb-img" alt="">
+    <figcaption id="lb-cap"></figcaption>
+  </figure>
+</div>
 
 <script src="/static/js/data.js"></script>
 <script src="/static/js/latex.js"></script>

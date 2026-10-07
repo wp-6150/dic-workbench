@@ -75,6 +75,8 @@ const STATE = {
   reciteMode: false, navFold: false,
   /* 迭代10：名词解释的离线交互动画规格（资料层，走 bootstrap 出口）+ 讲义筛选态 */
   animations: null, docsFilter: 'all',
+  /* 迭代11：讲义配图（资料层）+ 配图筛选态 */
+  figures: { items: [] }, figFilter: 'all',
 };
 
 /* 复述四问 —— 与服务端 app/learn.py 的 QUESTIONS 一一对应，改一处要改两处 */
@@ -95,6 +97,7 @@ const PART_SHORT = { A: '标定与三维重建', B: '2D-DIC 引擎', C: '后处�
 const VIEWS = {
   overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
   docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
+  figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
   'a-flow': ['A · 总览流程', PART_LABEL.A],
   'a-terms': ['A · 名词解释', '费曼五段卡 · 白话 / 类比 / 公式 / 代码落点 / 自测题'],
   'a-labs': ['A · 实验', '板块初始为空 —— 项目名称 / 流程 / 实验数据 / 结果 由你自己添加'],
@@ -145,6 +148,7 @@ function route() {
   window.scrollTo(0, 0);
   if (v === 'overview') renderOverview();
   if (v === 'docs') renderDocs();
+  if (v === 'figures') renderFigures();
   if (v === 'teacher') loadAudit();
   /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
      boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
@@ -165,6 +169,7 @@ async function load() {
       conflicts: d.conflicts || [], syncs: d.syncs || [],
       handouts: d.handouts || [], drafts: d.drafts || [], tasks: d.tasks || [],
       animations: d.animations || null,
+      figures: d.figures || { items: [] },
     });
     /* 动画规格交给播放器（本地代码，不发任何请求） */
     if (window.ANIM) ANIM.setData(STATE.animations);
@@ -194,6 +199,7 @@ async function loadOverview() {
 function renderAll() {
   renderOverview();
   renderDocs();
+  renderFigures();
   PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
   renderUploadForm();
   renderUploads();
@@ -443,6 +449,7 @@ function renderTerms(part) {
             <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
               <div class="val">${rich(t.quiz)}</div></div>
             ${(window.ANIM ? ANIM.html(t.id) : '')}
+            ${figStrip(t.id)}
           </div>
           ${reciteSection(t)}
         </div>`;
@@ -535,6 +542,111 @@ function renderDocs() {
     return;
   }
   host.innerHTML = list.map(docCard).join('');
+}
+
+/* ============================================================ 讲义配图 + 放大（迭代11） */
+/* 图来自老师的讲义 docx（scripts/extract_figures.py 抽出 → data/figures.json，资料层）。
+   两条交互：① #figures 页按章节浏览、点开放大；② 名词卡底下挂上相关配图，与动画对照。
+   放大层只用原生 DOM 与现有 CSS，**不引任何第三方查看器**（红线：不许发出外部请求）。 */
+
+function allFigures() { return (STATE.figures && STATE.figures.items) || []; }
+
+/* 一张图可以挂在多张名词卡下 —— 关联写在 data/figures.json 的 terms 字段里 */
+function figuresFor(termId) {
+  return allFigures().filter(f => (f.terms || []).indexOf(termId) >= 0);
+}
+
+const LIGHT = {
+  list: [], idx: 0,
+  open(figs, i) {
+    this.list = figs || [];
+    if (!this.list.length) return;
+    const n = Number(i);
+    this.idx = isNaN(n) ? 0 : Math.max(0, Math.min(n, this.list.length - 1));
+    this.paint();
+    $('#lightbox').hidden = false;
+    document.body.classList.add('lb-on');
+    $('#lb-close').focus();
+  },
+  close() {
+    $('#lightbox').hidden = true;
+    document.body.classList.remove('lb-on');
+  },
+  step(d) {
+    if (this.list.length < 2) return;
+    this.idx = (this.idx + d + this.list.length) % this.list.length;
+    this.paint();
+  },
+  isOpen() { return !$('#lightbox').hidden; },
+  paint() {
+    const f = this.list[this.idx];
+    if (!f) return;
+    const img = $('#lb-img');
+    img.src = '/static/figures/' + f.file;
+    img.alt = f.label + ' ' + f.caption;
+    $('#lb-cap').textContent =
+      `${f.label} ${f.caption}　·　${this.idx + 1} / ${this.list.length}`;
+    const many = this.list.length > 1;
+    $('#lb-prev').hidden = !many;
+    $('#lb-next').hidden = !many;
+  },
+};
+
+function figCard(f, i) {
+  const alt = esc(f.label + ' ' + f.caption);
+  return `<button class="figcard" type="button" data-fig="${esc(f.id)}" data-i="${i}" title="${alt}">
+    <span class="figbox"><img src="/static/figures/${esc(f.file)}" alt="${alt}" loading="lazy"></span>
+    <span class="figmeta"><b>${esc(f.label)}</b> ${esc(f.caption)}</span>
+  </button>`;
+}
+
+/* 挂在名词卡下面的一条缩略图（点开走同一套放大层，列表是全量，好左右翻） */
+function figStrip(termId) {
+  const figs = figuresFor(termId);
+  if (!figs.length) return '';
+  const all = allFigures();
+  return `<div class="figstrip">
+    <div class="figstrip-h">讲义配图<span class="tiny muted">点开放大 —— 和上面那张能拖的图对照着看</span></div>
+    <div class="figstrip-b">${figs.map(f => {
+      const alt = esc(f.label + ' ' + f.caption);
+      return `<button class="figthumb" type="button" data-fig="${esc(f.id)}" data-i="${all.indexOf(f)}" title="${alt}">
+        <img src="/static/figures/${esc(f.file)}" alt="${alt}" loading="lazy">
+        <span class="cap">${esc(f.label)} ${esc(f.caption)}</span>
+      </button>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+function renderFigures() {
+  const host = $('#fig-list');
+  if (!host) return;
+  const all = allFigures();
+  const cur = STATE.figFilter || 'all';
+  const chapters = Array.from(new Set(all.map(f => f.chapter || '未分章')));
+  $('#fig-filter').innerHTML =
+    [`<span class="chip ${cur === 'all' ? 'on' : ''}" data-ff="all">全部 ${all.length}</span>`]
+      .concat(chapters.map(c => {
+        const n = all.filter(f => (f.chapter || '未分章') === c).length;
+        return `<span class="chip ${cur === c ? 'on' : ''}" data-ff="${esc(c)}">${esc(c)} ${n}</span>`;
+      })).join('');
+
+  if (!all.length) {
+    host.innerHTML = `<div class="empty"><div class="big">还没有讲义配图</div>
+      <div class="sm">配图是从老师的讲义 docx 里抽出来的。把 docx 路径传给
+      <span class="mono">scripts/extract_figures.py</span> 重新生成
+      <span class="mono">data/figures.json</span> 与 <span class="mono">app/static/figures/</span> 即可；
+      抽出后名词卡会自动挂上相关的那几张。</div></div>`;
+    return;
+  }
+
+  const show = cur === 'all' ? all : all.filter(f => (f.chapter || '未分章') === cur);
+  const groups = Array.from(new Set(show.map(f => f.chapter || '未分章')));
+  host.innerHTML = groups.map(g => {
+    const items = show.filter(f => (f.chapter || '未分章') === g);
+    return `<div class="sec-t"><h2>${esc(g)}</h2>
+        <span class="hint">${items.length} 张 · 点开放大</span></div>
+      <div class="figgrid">${items.map(f => figCard(f, all.indexOf(f))).join('')}</div>`;
+  }).join('');
 }
 
 /* ============================================================ 复述（§3.1 教学闭环） */
@@ -1445,6 +1557,33 @@ function bind() {
   if (df) df.addEventListener('click', e => {
     const c = e.target.closest('[data-df]');
     if (c) { STATE.docsFilter = c.dataset.df; renderDocs(); }
+  });
+
+  /* 讲义配图（迭代11）：任何带 data-fig 的地方都走同一套放大层；
+     列表传**全量**，所以从名词卡点开也能一路 ← → 翻到别的章节 */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-fig]');
+    if (!b) return;
+    const all = allFigures();
+    const i = Number(b.dataset.i);
+    LIGHT.open(all, isNaN(i) ? all.findIndex(f => f.id === b.dataset.fig) : i);
+  });
+  $('#lb-close').onclick = () => LIGHT.close();
+  $('#lb-prev').onclick = () => LIGHT.step(-1);
+  $('#lb-next').onclick = () => LIGHT.step(1);
+  $('#lightbox').addEventListener('click', e => {
+    if (e.target === $('#lightbox')) LIGHT.close();   /* 点背景关掉 */
+  });
+  document.addEventListener('keydown', e => {
+    if (!LIGHT.isOpen()) return;
+    if (e.key === 'Escape') LIGHT.close();
+    else if (e.key === 'ArrowLeft') LIGHT.step(-1);
+    else if (e.key === 'ArrowRight') LIGHT.step(1);
+  });
+  const ff = $('#fig-filter');
+  if (ff) ff.addEventListener('click', e => {
+    const c = e.target.closest('[data-ff]');
+    if (c) { STATE.figFilter = c.dataset.ff; renderFigures(); }
   });
 
   /* 实验：三个部分共用一套委托逻辑 */

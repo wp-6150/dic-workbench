@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import uuid
 from datetime import datetime
 from typing import Any, Optional
@@ -32,6 +33,7 @@ import seed as _seed
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db  # noqa: E402
+import docx_ingest as _docx_ingest  # noqa: E402
 import learn as _learn  # noqa: E402
 import teacher as _teacher  # noqa: E402
 
@@ -960,6 +962,40 @@ async def api_handout_file(file: UploadFile = File(...)):
     rel = os.path.relpath(dest, ROOT).replace("\\", "/")
     return {"ok": True, "name": os.path.basename(dest), "rel": rel,
             "sha256": sha, "size": len(raw)}
+
+
+@app.post("/api/teacher/handouts/docx")
+async def api_handout_docx(file: UploadFile = File(...)):
+    """讲义 Word 导入：.docx → Markdown（公式由 OMML 转成 `$LaTeX$`）。
+
+    为什么必须有这条：Word 的公式是 OMML（XML 嵌套结构），**用文本方式读会碎成
+    `_tx ,_ty, _tz` 这种碎片**，看上去就是"公式乱码"。转换细节见 `app/docx_ingest.py`。
+
+    **只转换、不落库** —— 老师看过、改过，再用「保存讲义」正式发布；
+    原始 .docx 由既有的 `/api/teacher/handouts/file` 落盘留档。
+    """
+    name = (file.filename or "")
+    if not name.lower().endswith(".docx"):
+        raise HTTPException(400, "只支持 .docx（.doc 请先用 Word 另存为 .docx）")
+    raw = await file.read()
+    if len(raw) > 40 * 1024 * 1024:
+        raise HTTPException(400, "文件超过 40MB —— 讲义请拆章上传")
+
+    tmp = os.path.join(tempfile.gettempdir(), "dic_ho_%s.docx" % uuid.uuid4().hex)
+    try:
+        with open(tmp, "wb") as f:
+            f.write(raw)
+        out = _docx_ingest.docx_to_markdown(tmp)
+    except Exception as exc:                      # 坏 docx 不该把服务带崩
+        raise HTTPException(400, "解析失败：%s" % exc)
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+    return {"ok": True, "filename": name,
+            "markdown": out["markdown"], "stats": out["stats"]}
 
 
 # ---- 名词卡草稿 -----------------------------------------------------------

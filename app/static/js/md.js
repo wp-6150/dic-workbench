@@ -19,12 +19,31 @@ window.MD = (function () {
 
   /* 行内：输入是「已经 esc 过」的纯文本 */
   function inline(s) {
-    s = s.replace(/\$([^$\n]+)\$/g, function (m, tex) {
-      return (window.LTX && window.LTX.render) ? window.LTX.render(tex) : m;
+    /* 公式：**必须一次扫描、用或分支 `$$…$$|$…$`**。
+       踩过的坑（迭代12）：先后跑两条正则（先 $$ 再 $）会出事 ——
+       `$f$${x}_{c}$${y}_{c}$` 这种"几个公式紧挨着、中间没有文字"的写法，
+       第一遍会把相邻公式的 `$` **误配成 `$$`**；把生成的 <span> 插回字符串后，
+       第二遍 `$…$` 又跨过它配对，**把我刚插进去的 HTML 当成公式内容**，
+       LTX 一转义就变成页面上可见的一串 `<span class="fx-wrap …">`。
+       一次扫描时正则在同一位置先试 `$$` 分支、失败再试 `$` 分支，就不会互相干扰。
+       两者都套 `.fx-wrap`：分式/矩阵/根号的样式规则全部写在该作用域里，
+       而 LTX.render 只返回裸 span —— 不套就没有样式。 */
+    s = s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, function (m, block, inl) {
+      const tex = block !== undefined ? block : inl;
+      const html = (window.LTX && window.LTX.render) ? window.LTX.render(tex) : esc(tex);
+      return block !== undefined
+        ? '<span class="fx-wrap fx-block">' + html + '</span>'
+        : '<span class="fx-wrap">' + html + '</span>';
     });
     s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
     s = s.replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<i>$2</i>');
     s = s.replace(/`([^`\n]+)`/g, '<code class="t">$1</code>');
+    /* 插图：**必须排在链接替换之前** —— 否则 `![alt](src)` 会被链接规则先吃掉，
+       正文里就剩下一个孤零零的 `!` 加一条链接。讲义正文的插图靠这条渲染。 */
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+      if (!/^(https?:\/\/|\/)/i.test(src)) return alt;
+      return '<img class="md-img" src="' + esc(src) + '" alt="' + alt + '" loading="lazy">';
+    });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, href) {
       /* 只放行 http(s) / 站内相对 / 锚点；javascript: 之类一律降级成纯文本 */
       if (!/^(https?:\/\/|#|\/)/i.test(href)) return t;

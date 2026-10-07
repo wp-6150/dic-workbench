@@ -82,6 +82,20 @@
         }
         return out;
       },
+
+      /* 讲义 Word 导入：.docx → Markdown。Word 公式是 OMML，纯文本读会碎成
+         `_tx ,_ty` 这种碎片；服务端把它转成 $LaTeX$。**只转换、不落库。** */
+      async importDocx(file) {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/teacher/handouts/docx', { method: 'POST', body: fd });
+        if (!res.ok) {
+          let msg = '导入失败：' + file.name;
+          try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
+          throw new Error(msg);
+        }
+        return res.json();
+      },
     },
 
     /* 复述评分（升级描述 §3.1）：评分在服务端离线算，前端只交答案 */

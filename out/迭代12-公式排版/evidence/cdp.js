@@ -123,6 +123,18 @@ class CDP {
         const r = await cdp.evalJs(js);
         await new Promise((rr) => setTimeout(rr, op.settle || 300));
         out.push({ op: t, ok: r === 'TYPED', result: r, sel: op.sel });
+      } else if (t === 'setFiles') {
+        // 往 <input type=file> 塞真文件 —— 这是 JS 做不到的（安全限制），
+        // 必须走 CDP 的 DOM.setFileInputFiles。用来验"选文件"这类真实交互。
+        const doc = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+        const node = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: op.sel });
+        if (!node || !node.nodeId) throw new Error('找不到 ' + op.sel);
+        await cdp.send('DOM.setFileInputFiles', { files: op.files, nodeId: node.nodeId });
+        const n = await cdp.evalJs(
+          `(()=>{const e=document.querySelector(${JSON.stringify(op.sel)});` +
+          `e.dispatchEvent(new Event('change',{bubbles:true}));return e.files?e.files.length:-1;})()`);
+        await new Promise((rr) => setTimeout(rr, op.settle || 800));
+        out.push({ op: t, ok: n > 0, filesSet: n, sel: op.sel });
       } else if (t === 'wait') {
         await new Promise((r) => setTimeout(r, op.ms || 500));
         out.push({ op: t, ok: true });

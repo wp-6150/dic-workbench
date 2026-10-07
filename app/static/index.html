@@ -269,8 +269,16 @@
       <section class="view" id="v-sync">
         <div class="callout mt2 ok" id="lan-share" style="display:none"><span class="ic"></span><div>
           <b>同一校园网的同学直接访问：</b><span class="lan-list" id="lan-urls">…</span>
-          <button class="btn sm" id="lan-copy" type="button">复制地址</button>
-          <div class="tiny muted mt2">首次访问时服务器电脑会弹 Windows 防火墙询问，点「允许访问」即可；换网络后 IP 会变，以本页显示为准。</div>
+          <button class="btn sm" id="lan-copy" type="button">复制推荐地址</button>
+          <div class="tiny muted mt2">
+            一台电脑常有多张网卡（Wi-Fi / 有线 / VMware / 手机热点 / VPN），<b>复制上面标「推荐」的那条</b>给同学
+            —— 标「虚拟网卡」的同学连不上。换网络后 IP 会变，以本页显示为准。
+          </div>
+          <div class="tiny muted mt2">
+            <b>同学打不开怎么办</b>：① 服务器这台会弹 Windows 防火墙询问，点「允许访问」；
+            ② 让他先 <span class="mono">ping</span> 一下这个地址 —— <b>同网段也 ping 不通多半是校园网的
+            客户端隔离</b>，换有线或换热点即可，不是工作台的问题。
+          </div>
         </div></div>
         <div class="row mt2">
           <span class="small muted">同步动作在这里登记 —— 谁、什么时候、把哪批数据推到了哪条通道</span>

@@ -33,7 +33,9 @@
     .\\.venv\\Scripts\\python.exe scripts\\check_teacher_recall.py --handout 讲义.md
     .\\.venv\\Scripts\\python.exe scripts\\check_teacher_recall.py            # 读 dic.db
 
-退出码：0 有可测讲义且召回率达标 / 1 有漏抽 / 2 没找到可测的讲义（环境不满足）。
+退出码：0 有可测讲义、召回率达标、且噪声里无句子碎片
+       1 有漏抽 / 噪声里有句子碎片（半句话被当成术语）
+       2 没找到可测的讲义（环境不满足）。
 """
 from __future__ import annotations
 
@@ -50,6 +52,22 @@ import teacher as T  # noqa: E402
 # 召回率下限。定 0.9 而不是 1.0：真实讲义里确实会有"标题不是术语"的边角
 # （比如「3.1 引言」「附录 A」），而"看起来是术语"这条筛子已经把它们剔出分母。
 RECALL_FLOOR = 0.9
+
+# 噪声里要分两种，否则 44% 这个数读不出含义：是**垃圾**，还是**老师要审的草稿**？
+#   · 句子碎片 = 引擎从半句话里啃出来的（"是主点""以齐次坐标""上述模型"）→ 引擎的锅，必须是 0
+#   · 待审草稿 = 像术语的名词短语，只是没被写成节标题（"景深""极点""视野"）→ 本来就是老师要审的
+# 这条判据**故意在脚本里独立写一份**（不复用 teacher 的常量、不 import）：
+# 它是"进程外的复核闸"——引擎的规则哪天松回去了，这里会自己红，不会跟着一起变绿。
+FRAGMENT_CHARS = set('就也都很太更再又还只才其将把被使让为于而且并则但因所从到之来过'
+                     '做得起着呢吗吧啊呀可用须应必带取得以是由及或和')
+FRAGMENT_PARTS = ('上述', '上式', '下图', '下面', '上面', '以下', '分别', '通常', '单位',
+                  '本质', '思路', '假设', '阶段', '情况', '过程', '方面', '时候',
+                  '作为', '进行', '表示', '具有', '存在', '使用', '采用', '通过')
+
+
+def looks_like_fragment(t: str) -> bool:
+    """半句话（而不是名词短语）的样子。供人复核 —— 判断依据写在上面，可逐条对。"""
+    return any(c in FRAGMENT_CHARS for c in t) or any(p in t for p in FRAGMENT_PARTS)
 
 
 def why_rejected(t: str) -> str:
@@ -161,8 +179,18 @@ def main() -> int:
              if c["term"] not in set(titles) and c["term"] not in marked]
     print(f"\n[噪声] 候选 {len(cards)} 条里，无标题/标记支撑的 {len(noise)} 条"
           f"（占比 {len(noise) / max(1, len(cards)):.0%}）")
-    for t in noise[:15]:
-        print(f"       ~ {t}")
+    frag = [t for t in noise if looks_like_fragment(t)]
+    draft = [t for t in noise if not looks_like_fragment(t)]
+    print(f"       拆开看：句子碎片 **{len(frag)} 条**（引擎的锅，目标 0）"
+          f" / 待审名词短语 {len(draft)} 条（老师一键丢，本来就是草稿）")
+    if frag:
+        print("       × 句子碎片（不该出现，要回去收规则）：")
+        for t in frag:
+            print(f"         - {t}")
+    if draft:
+        print("       · 待审名词短语（像术语，只是没写成节标题）：")
+        for t in draft:
+            print(f"         - {t}")
 
     # ---- 在真值术语上，五段的覆盖情况（这才是老师真正要审的）
     byterm = {c["term"]: c for c in cards}
@@ -175,13 +203,17 @@ def main() -> int:
         with open(args.json_out, "w", encoding="utf-8") as f:
             json.dump({"source": src, "titles": titles, "truth": truth,
                        "hit": hit, "miss": miss, "noise": noise,
+                       "noise_fragment": frag, "noise_draft": draft,
                        "recall": recall, "analyze": a}, f, ensure_ascii=False, indent=2)
         print(f"\n[写出] {args.json_out}")
 
     if recall < RECALL_FLOOR:
         print(f"\n[FAIL] 召回率 {recall:.1%} < 下限 {RECALL_FLOOR:.0%}")
         return 1
-    print("\n[PASS] 召回率达标")
+    if frag:
+        print(f"\n[FAIL] 噪声里有 {len(frag)} 条句子碎片（半句话被当成术语）—— 规则又要收了")
+        return 1
+    print(f"\n[PASS] 召回率达标，且噪声里没有句子碎片（残留 {len(draft)} 条都是待审名词短语）")
     return 0
 
 

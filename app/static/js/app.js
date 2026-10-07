@@ -146,6 +146,11 @@ function route() {
   if (v === 'overview') renderOverview();
   if (v === 'docs') renderDocs();
   if (v === 'teacher') loadAudit();
+  /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
+     boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
+     display:none 里跑的 —— canvas.clientWidth 为 0，paint() 直接 return，整块画布会是空白，
+     只有刷新到 #a-terms 才画得出来。放在 rAF 里是因为要等 .on 类生效、拿到真实宽度。 */
+  if (window.ANIM) requestAnimationFrame(() => ANIM.repaint());
 }
 window.addEventListener('hashchange', route);
 

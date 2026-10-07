@@ -145,13 +145,16 @@ def main() -> int:
     paras = read_paras(z)
     found = build(paras)
 
-    # 保留上一次手写的 terms 关联（脚本不覆盖人工标注）
-    prev_terms = {}
+    # 保留上一次**人工标注**的字段（脚本只覆盖能从 docx 自动推出来的那些）
+    #   terms  —— 术语关联
+    #   part   —— 归属部分
+    #   caption—— 自动图注为空时，用人工补写的（如 fig-x-20）
+    prev = {}
     if os.path.isfile(OUT_JSON):
         try:
             with open(OUT_JSON, encoding="utf-8") as f:
                 for it in (json.load(f).get("items") or []):
-                    prev_terms[it.get("id")] = it.get("terms") or []
+                    prev[it.get("id")] = it
         except Exception:
             pass
 
@@ -166,16 +169,20 @@ def main() -> int:
             fid += "-b"
         blob = z.read(arc)
         w, h = png_size(blob)
+        old = prev.get(fid) or {}
         items.append({
             "id": fid,
             "file": fid + ".png",
+            # src = docx 里的原始图片名：讲义正文里的插图靠它反查回这张配图
+            "src": os.path.basename(arc),
             "label": f["label"] or "(无图注)",
-            "caption": f["caption"],
+            "caption": f["caption"] or old.get("caption", ""),
             "chapter": f["chapter"],
             "section": f["section"],
             "w": w, "h": h,
             "bytes": len(blob),
-            "terms": prev_terms.get(fid, []),
+            "terms": old.get("terms") or [],
+            "part": old.get("part") or "A",
             "_arc": arc,
         })
 

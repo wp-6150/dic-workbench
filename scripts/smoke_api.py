@@ -271,16 +271,19 @@ def static_checks() -> None:
           f"命中 {hits}（实际 import：{sorted(imported)}）")
     check("验收12 · app/learn.py 源码里没有 http://", "http://" not in learn_src)
 
-    # ---- 验收 16：接口总数（开工前真基线 40 + 本轮 2 条 learn 接口 = 42）
+    # ---- 验收 16：接口总数（真基线 40 + 2 条 learn + 1 条讲义 Word 导入 = 43）
     # 注意：`升级描述.md` §1.3 自报的「42」是**复述代码写完之后**才实测的，
     # 它已经把这两条 learn 接口数在内了，不能当成本轮开工前的基线用。
+    # 迭代12 又加了 `POST /api/teacher/handouts/docx`（Word 讲义导入，公式转 $LaTeX$），
+    # 42 → 43，账目见 `设计描述.md` §7。**加接口必须同步改这里**，否则这条断言会红。
     server_path = os.path.join(APP, "server.py")
     api_lines = [l for l in read(server_path).splitlines()
                  if l.startswith("@app.") and '("/api/' in l]
-    check("验收16 · 接口总数 = 42（40 基线 + 2 条 learn）", len(api_lines) == 42,
+    check("验收16 · 接口总数 = 43（40 基线 + 2 learn + 1 docx 导入）", len(api_lines) == 43,
           f"实测 {len(api_lines)}")
-    check("验收16 · 两条新增接口都在", any("/api/learn/recite" in l for l in api_lines)
-          and any("/api/learn/records" in l for l in api_lines))
+    check("验收16 · 三条新增接口都在", any("/api/learn/recite" in l for l in api_lines)
+          and any("/api/learn/records" in l for l in api_lines)
+          and any("/api/teacher/handouts/docx" in l for l in api_lines))
     learn_api = [l for l in api_lines if "/api/learn/" in l]
     check("验收16 · /api/learn/* 恰好 2 条（不许顺手多开）", len(learn_api) == 2,
           f"实测 {len(learn_api)}：{learn_api}")

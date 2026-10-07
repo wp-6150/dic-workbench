@@ -328,6 +328,9 @@
 子集是指在参考图像上以某个点为中心、取一个 (2M+1)×(2M+1) 的方形窗口。
 就像用放大镜看报纸：放大镜太大，一格里混进了不同行的字。
 代码落点：`cv2.matchTemplate`"></textarea>
+              <span class="hint"><b>手上有 Word 讲义就直接点「⬆ 从 Word 导入」</b>——
+                服务端会把 Word 的原生公式（OMML）转成 <span class="mono">$LaTeX$</span> 填进来，
+                原始 .docx 同时留档；导入后请自己过一遍再保存。</span>
               <span class="hint">抽得最准的三种写法：① 「## 术语名」小节标题 ② 「X 是 …」完整定义句 ③ 行内代码 `` `函数名` `` 与 <span class="mono">$$公式$$</span></span></div>
             <div class="field full"><label>附件（可选）</label>
               <input type="file" class="input" id="h-file" multiple>
@@ -336,6 +339,8 @@
           <div class="hr"></div>
           <div class="row">
             <button class="btn primary" id="h-save">保存讲义</button>
+            <button class="btn" id="h-docx" title="上传老师给的 .docx，公式自动转成 LaTeX">⬆ 从 Word 导入</button>
+            <input type="file" id="h-docx-file" accept=".docx" class="hide">
             <button class="btn" id="h-analyze">先看看能抽出什么</button>
             <button class="btn hide" id="h-cancel">取消编辑</button>
             <span class="tiny muted" id="h-analysis"></span>

@@ -595,6 +595,13 @@ code.t { /* 行内代码 */
 .md-pre code { font-size: var(--fs-12); color: var(--ink); }
 .md-hr { border: 0; height: var(--bw-1); background: var(--line); margin: var(--sp-5) 0; }
 .md-tblwrap { margin: var(--sp-3) 0; }
+/* 讲义正文里的**独立公式**：md.js 把 $$…$$ 包成 .fx-wrap.fx-block（行内的只用 .fx-wrap） */
+.fx-block { display: block; margin: var(--sp-3) 0; }
+/* 讲义正文里的插图（docx 导入时按 figures.json 的 src 反查回已抽出的配图） */
+.md-img {
+  display: block; max-width: 100%; height: auto; margin: var(--sp-3) 0;
+  border: var(--bw-1) solid var(--line); border-radius: var(--r-2); background: var(--panel-2);
+}
 
 /* ==========================================================================
    迭代10 · 视觉打磨（UX-10-09）

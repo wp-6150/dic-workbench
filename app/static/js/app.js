@@ -1832,6 +1832,43 @@ function bind() {
 
   $('#h-save').onclick = saveHandout;
   $('#h-cancel').onclick = resetHandoutForm;
+
+  /* 讲义 Word 导入（迭代12）：.docx → Markdown，公式由 OMML 转成 $LaTeX$。
+     三件事一起做：① 转正文填进左框（老师过一遍再保存）② 原始 .docx 作为附件落盘留档
+     ③ 把统计念出来（转了多少公式 / 多少插图），**不替老师判断内容对不对**。 */
+  const hoBtn = $('#h-docx'), hoFile = $('#h-docx-file');
+  if (hoBtn && hoFile) {
+    hoBtn.onclick = () => hoFile.click();
+    hoFile.onchange = async () => {
+      const f = hoFile.files && hoFile.files[0];
+      hoFile.value = '';
+      if (!f) return;
+      const old = hoBtn.textContent;
+      hoBtn.disabled = true;
+      hoBtn.textContent = '解析中…';
+      try {
+        const r = await API.teacher.importDocx(f);
+        $('#h-title').value = ($('#h-title').value || '').trim()
+          || f.name.replace(/\.[^.]+$/, '');
+        $('#h-body').value = r.markdown || '';
+        const s = r.stats || {};
+        $('#h-analysis').textContent =
+          `已导入：${s.math || 0} 个公式转成 $LaTeX$ · ${s.images || 0} 处插图 · ${s.headings || 0} 个小节`;
+        try {
+          dFiles = dFiles.concat(await API.teacher.uploadHandoutFiles([f]));
+          toast(`已导入 ${f.name}：公式 ${s.math || 0} 个已转为 LaTeX，原文件已留档 —— 请核对后保存`);
+        } catch (e2) {
+          toast(`正文已导入，但原文件留档失败：${e2.message}`, 'err');
+        }
+      } catch (e) {
+        toast(e.message, 'err');
+      } finally {
+        hoBtn.disabled = false;
+        hoBtn.textContent = old;
+      }
+    };
+  }
+
   $('#h-analyze').onclick = async () => {
     const body = $('#h-body').value;
     if (!body.trim()) { toast('先把讲义正文粘进来', 'err'); return; }

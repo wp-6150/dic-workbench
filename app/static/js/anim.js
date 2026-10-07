@@ -292,6 +292,11 @@ window.ANIM = (function () {
     var s = spec(id);
     if (!s) return '';
     var c = s.control || {};
+    /* 缺字段就兜底：min/max 缺失会让 range 退化成 0~100，滑块看着能动、图却是错的 */
+    var mn = (c.min === undefined || c.min === null) ? 0 : c.min;
+    var mx = (c.max === undefined || c.max === null) ? 1 : c.max;
+    var st = c.step || 0.01;
+    var dv = (c.value === undefined || c.value === null) ? mn : c.value;
     var unit = escA(c.unit || '');
     return '' +
       '<div class="anim" data-anim="' + escA(id) + '">' +
@@ -302,9 +307,9 @@ window.ANIM = (function () {
       '<canvas class="anim-cv" role="img" aria-label="交互动画：' + escA(s.title || '') + '"></canvas>' +
       '<div class="anim-ctl">' +
       '<label class="anim-lb" for="an-' + escA(id) + '">' + escA(c.label || '参数') + '</label>' +
-      '<input class="anim-rg" id="an-' + escA(id) + '" type="range" data-anim-rg min="' + c.min +
-      '" max="' + c.max + '" step="' + (c.step || 0.01) + '" value="' + c.value + '">' +
-      '<output class="anim-val mono num" data-anim-val>' + escA(String(c.value)) + unit + '</output>' +
+      '<input class="anim-rg" id="an-' + escA(id) + '" type="range" data-anim-rg min="' + mn +
+      '" max="' + mx + '" step="' + st + '" value="' + dv + '">' +
+      '<output class="anim-val mono num" data-anim-val>' + escA(String(dv)) + unit + '</output>' +
       '<button class="btn sm" type="button" data-anim-predict>预测 → 揭示</button>' +
       '</div>' +
       (s.predict ? '<div class="anim-ans hide" data-anim-ans>' +

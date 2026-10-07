@@ -1,0 +1,679 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark"><head>
+    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;</script>
+
+    <script type="module" src="/@vite/client"></script>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DIC 课设工作台 · 第一大块 相机标定</title>
+    <meta name="description" content="DIC 课设工作台 · 第一大块 相机标定：数据采集与相机参数测定 / 实验管理与结果上传 / 校园网协同与数据同步">
+  <style type="text/css" data-vite-dev-id="D:/daxue/bysj/DIC Project/dsh-工作台/DIC课设工作台/src/theme.css">/* ============================================================
+   DIC 课设工作台 · 主题与设计系统
+   深色为默认主题；黑白灰打底；全局只有一个亮色，且只允许出现在 5 个地方：
+     ① 侧栏当前项 ② 进度条 ③ 关键数字 ④ 已通过徽章 ⑤ 主按钮
+   ============================================================ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-soft: #070707;
+  --panel: #0b0b0b;
+  --panel-2: #151515;
+  --border: #232323;
+  --border-strong: #3a3a3a;
+  --fg: #f4f4f5;
+  --fg-2: #a1a1aa;
+  --fg-3: #6b6b73;
+  --accent: #c6ff3d; /* 唯一亮色 */
+  --accent-ink: #000000;
+  --danger: #ff7a70;
+  --warn: #e8b64c;
+  --ok: #7ee787;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-soft: #fafafa;
+  --panel: #ffffff;
+  --panel-2: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #c8c8ce;
+  --fg: #101013;
+  --fg-2: #52525b;
+  --fg-3: #8b8b93;
+  --accent: #5b8c00; /* 浅色主题下的唯一亮色 */
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --warn: #8a5a00;
+  --ok: #1a7f37;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC',
+    'Hiragino Sans GB', 'Source Han Sans SC', sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mono,
+code,
+kbd,
+pre,
+.num {
+  font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 公式与数字等宽（工程感关键） */
+.katex {
+  font-size: 1em;
+}
+
+/* ---------------- 骨架 ---------------- */
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 246px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.brand {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.brand-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--fg-3);
+}
+
+.brand-tag {
+  margin-top: 10px;
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--fg-2);
+}
+
+.nav {
+  padding: 12px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--fg-2);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.nav-item:hover {
+  background: var(--panel-2);
+  color: var(--fg);
+}
+
+.nav-item-label {
+  font-size: 13.5px;
+}
+
+.nav-item-hint {
+  font-size: 11px;
+  color: var(--fg-3);
+  line-height: 1.4;
+}
+
+/* ★ 亮色用法 ①：侧栏当前项 */
+.nav-item.active {
+  background: var(--panel-2);
+  color: var(--fg);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.nav-item.active .nav-item-label {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--fg-3);
+  line-height: 1.7;
+}
+
+.main {
+  margin-left: 246px;
+  flex: 1;
+  min-width: 0;
+  padding: 34px 46px 96px;
+  max-width: 1240px;
+}
+
+/* ---------------- 页头 ---------------- */
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 26px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.page-sub {
+  margin: 6px 0 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  max-width: 76ch;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  margin-bottom: 8px;
+}
+
+/* ---------------- 卡片 ---------------- */
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 18px 20px 20px;
+  margin-bottom: 20px;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 620;
+  margin: 0;
+}
+
+.card-hint {
+  font-size: 11.5px;
+  color: var(--fg-3);
+  text-align: right;
+}
+
+.card-note {
+  margin: 8px 0 14px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+
+.grid {
+  display: grid;
+  gap: 18px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1080px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------- 表格 ---------------- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+  white-space: nowrap;
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  color: var(--fg);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: var(--bg-soft);
+}
+
+td.dim,
+.dim {
+  color: var(--fg-2);
+}
+
+td.tiny,
+.tiny {
+  font-size: 11.5px;
+  color: var(--fg-3);
+  line-height: 1.55;
+}
+
+/* ---------------- 徽章 ---------------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+/* ★ 亮色用法 ④：已通过徽章 */
+.badge.pass {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: transparent;
+}
+
+.badge.pending {
+  color: var(--warn);
+  border-color: var(--border-strong);
+}
+
+.badge.todo {
+  color: var(--fg-3);
+  border-color: var(--border);
+}
+
+.badge.doing {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.badge.fail {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* ---------------- 进度条 ---------------- */
+
+.bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+/* ★ 亮色用法 ②：进度条 */
+.bar > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ★ 亮色用法 ③：关键数字 */
+.num-key {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------------- 按钮 ---------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--panel-2);
+}
+
+/* ★ 亮色用法 ⑤：主按钮 */
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.94);
+  background: var(--accent);
+}
+
+.btn:disabled,
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--fg-2);
+}
+
+/* ---------------- markdown 正文 ---------------- */
+
+.md {
+  font-size: 13.5px;
+  color: var(--fg-2);
+}
+
+.md > *:first-child {
+  margin-top: 0;
+}
+
+.md > *:last-child {
+  margin-bottom: 0;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  color: var(--fg);
+  font-size: 13.5px;
+  margin: 18px 0 8px;
+}
+
+.md p,
+.md li {
+  margin: 6px 0;
+}
+
+.md ul,
+.md ol {
+  padding-left: 18px;
+}
+
+.md code {
+  font-size: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.md pre {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12px;
+}
+
+.md pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.md table {
+  font-size: 12.5px;
+  margin: 10px 0;
+}
+
+.md a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.md blockquote {
+  margin: 10px 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--fg-3);
+}
+
+/* ---------------- 提示块 ---------------- */
+
+.callout {
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  padding: 11px 14px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  margin: 12px 0;
+}
+
+.callout strong {
+  color: var(--fg);
+}
+
+.callout.warn {
+  border-left-color: var(--warn);
+}
+
+.callout.danger {
+  border-left-color: var(--danger);
+}
+
+.callout.accent {
+  border-left-color: var(--accent);
+}
+
+/* ---------------- 杂项 ---------------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--fg-3);
+}
+
+.hr {
+  height: 1px;
+  background: var(--border);
+  margin: 18px 0;
+}
+
+.stub {
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 26px 24px;
+  color: var(--fg-2);
+  background: var(--bg-soft);
+}
+
+.stub h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--fg);
+}
+
+.stub p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+
+.check:hover {
+  border-color: var(--border-strong);
+}
+
+.check input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.check.done .check-text {
+  text-decoration: line-through;
+  color: var(--fg-3);
+}
+
+.check-text {
+  font-size: 13px;
+}
+
+.check-meta {
+  font-size: 11.5px;
+  color: var(--fg-3);
+  margin-top: 2px;
+}
+</style><style type="text/css" data-vite-dev-id="D:/daxue/bysj/DIC Project/dsh-工作台/DIC课设工作台/node_modules/katex/dist/katex.min.css">@font-face{font-display:block;font-family:KaTeX_AMS;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_AMS-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_AMS-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_AMS-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Caligraphic;font-style:normal;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Bold.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Bold.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Bold.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Caligraphic;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Caligraphic-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Fraktur;font-style:normal;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Bold.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Bold.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Bold.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Fraktur;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Fraktur-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Main;font-style:normal;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_Main-Bold.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Bold.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Bold.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Main;font-style:italic;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_Main-BoldItalic.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Main-BoldItalic.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Main-BoldItalic.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Main;font-style:italic;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Main-Italic.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Italic.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Italic.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Main;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Main-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Math;font-style:italic;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_Math-BoldItalic.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Math-BoldItalic.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Math-BoldItalic.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Math;font-style:italic;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Math-Italic.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Math-Italic.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Math-Italic.ttf) format("truetype")}@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:normal;font-weight:700;src:url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Bold.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Bold.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Bold.ttf) format("truetype")}@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:italic;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Italic.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Italic.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Italic.ttf) format("truetype")}@font-face{font-display:block;font-family:"KaTeX_SansSerif";font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_SansSerif-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Script;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Script-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Script-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Script-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Size1;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Size1-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Size1-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Size1-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Size2;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Size2-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Size2-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Size2-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Size3;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Size3-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Size3-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Size3-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Size4;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Size4-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Size4-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Size4-Regular.ttf) format("truetype")}@font-face{font-display:block;font-family:KaTeX_Typewriter;font-style:normal;font-weight:400;src:url(/node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2) format("woff2"),url(/node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff) format("woff"),url(/node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.ttf) format("truetype")}.katex{font:normal 1.21em KaTeX_Main,Times New Roman,serif;line-height:1.2;position:relative;text-indent:0;text-rendering:auto}.katex *{-ms-high-contrast-adjust:none!important;border-color:currentColor}.katex .katex-version:after{content:"0.16.47"}.katex .katex-mathml{border:0;-webkit-clip-path:inset(50%);clip-path:inset(50%);height:1px;overflow:hidden;padding:0;position:absolute;width:1px}.katex .katex-html>.newline{display:block}.katex .base{position:relative;white-space:nowrap;width:-webkit-min-content;width:-moz-min-content;width:min-content}.katex .base,.katex .strut{display:inline-block}.katex .textbf{font-weight:700}.katex .textit{font-style:italic}.katex .textrm{font-family:KaTeX_Main}.katex .textsf{font-family:KaTeX_SansSerif}.katex .texttt{font-family:KaTeX_Typewriter}.katex .mathnormal{font-family:KaTeX_Math;font-style:italic}.katex .mathit{font-family:KaTeX_Main;font-style:italic}.katex .mathrm{font-style:normal}.katex .mathbf{font-family:KaTeX_Main;font-weight:700}.katex .boldsymbol{font-family:KaTeX_Math;font-style:italic;font-weight:700}.katex .amsrm,.katex .mathbb,.katex .textbb{font-family:KaTeX_AMS}.katex .mathcal{font-family:KaTeX_Caligraphic}.katex .mathfrak,.katex .textfrak{font-family:KaTeX_Fraktur}.katex .mathboldfrak,.katex .textboldfrak{font-family:KaTeX_Fraktur;font-weight:700}.katex .mathtt{font-family:KaTeX_Typewriter}.katex .mathscr,.katex .textscr{font-family:KaTeX_Script}.katex .mathsf,.katex .textsf{font-family:KaTeX_SansSerif}.katex .mathboldsf,.katex .textboldsf{font-family:KaTeX_SansSerif;font-weight:700}.katex .mathitsf,.katex .mathsfit,.katex .textitsf{font-family:KaTeX_SansSerif;font-style:italic}.katex .mainrm{font-family:KaTeX_Main;font-style:normal}.katex .vlist-t{border-collapse:collapse;display:inline-table;table-layout:fixed}.katex .vlist-r{display:table-row}.katex .vlist{display:table-cell;position:relative;vertical-align:bottom}.katex .vlist>span{display:block;height:0;position:relative}.katex .vlist>span>span{display:inline-block}.katex .vlist>span>.pstrut{overflow:hidden;width:0}.katex .vlist-t2{margin-right:-2px}.katex .vlist-s{display:table-cell;font-size:1px;min-width:2px;vertical-align:bottom;width:2px}.katex .vbox{align-items:baseline;display:inline-flex;flex-direction:column}.katex .hbox{width:100%}.katex .hbox,.katex .thinbox{display:inline-flex;flex-direction:row}.katex .thinbox{max-width:0;width:0}.katex .msupsub{text-align:left}.katex .mfrac>span>span{text-align:center}.katex .mfrac .frac-line{border-bottom-style:solid;display:inline-block;width:100%}.katex .hdashline,.katex .hline,.katex .mfrac .frac-line,.katex .overline .overline-line,.katex .rule,.katex .underline .underline-line{min-height:1px}.katex .mspace{display:inline-block}.katex .smash{display:inline;line-height:0}.katex .clap,.katex .llap,.katex .rlap{position:relative;width:0}.katex .clap>.inner,.katex .llap>.inner,.katex .rlap>.inner{position:absolute}.katex .clap>.fix,.katex .llap>.fix,.katex .rlap>.fix{display:inline-block}.katex .llap>.inner{right:0}.katex .clap>.inner,.katex .rlap>.inner{left:0}.katex .clap>.inner>span{margin-left:-50%;margin-right:50%}.katex .rule{border:0 solid;display:inline-block;position:relative}.katex .hline,.katex .overline .overline-line,.katex .underline .underline-line{border-bottom-style:solid;display:inline-block;width:100%}.katex .hdashline{border-bottom-style:dashed;display:inline-block;width:100%}.katex .sqrt>.root{margin-left:.2777777778em;margin-right:-.5555555556em}.katex .fontsize-ensurer.reset-size1.size1,.katex .sizing.reset-size1.size1{font-size:1em}.katex .fontsize-ensurer.reset-size1.size2,.katex .sizing.reset-size1.size2{font-size:1.2em}.katex .fontsize-ensurer.reset-size1.size3,.katex .sizing.reset-size1.size3{font-size:1.4em}.katex .fontsize-ensurer.reset-size1.size4,.katex .sizing.reset-size1.size4{font-size:1.6em}.katex .fontsize-ensurer.reset-size1.size5,.katex .sizing.reset-size1.size5{font-size:1.8em}.katex .fontsize-ensurer.reset-size1.size6,.katex .sizing.reset-size1.size6{font-size:2em}.katex .fontsize-ensurer.reset-size1.size7,.katex .sizing.reset-size1.size7{font-size:2.4em}.katex .fontsize-ensurer.reset-size1.size8,.katex .sizing.reset-size1.size8{font-size:2.88em}.katex .fontsize-ensurer.reset-size1.size9,.katex .sizing.reset-size1.size9{font-size:3.456em}.katex .fontsize-ensurer.reset-size1.size10,.katex .sizing.reset-size1.size10{font-size:4.148em}.katex .fontsize-ensurer.reset-size1.size11,.katex .sizing.reset-size1.size11{font-size:4.976em}.katex .fontsize-ensurer.reset-size2.size1,.katex .sizing.reset-size2.size1{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size2.size2,.katex .sizing.reset-size2.size2{font-size:1em}.katex .fontsize-ensurer.reset-size2.size3,.katex .sizing.reset-size2.size3{font-size:1.1666666667em}.katex .fontsize-ensurer.reset-size2.size4,.katex .sizing.reset-size2.size4{font-size:1.3333333333em}.katex .fontsize-ensurer.reset-size2.size5,.katex .sizing.reset-size2.size5{font-size:1.5em}.katex .fontsize-ensurer.reset-size2.size6,.katex .sizing.reset-size2.size6{font-size:1.6666666667em}.katex .fontsize-ensurer.reset-size2.size7,.katex .sizing.reset-size2.size7{font-size:2em}.katex .fontsize-ensurer.reset-size2.size8,.katex .sizing.reset-size2.size8{font-size:2.4em}.katex .fontsize-ensurer.reset-size2.size9,.katex .sizing.reset-size2.size9{font-size:2.88em}.katex .fontsize-ensurer.reset-size2.size10,.katex .sizing.reset-size2.size10{font-size:3.4566666667em}.katex .fontsize-ensurer.reset-size2.size11,.katex .sizing.reset-size2.size11{font-size:4.1466666667em}.katex .fontsize-ensurer.reset-size3.size1,.katex .sizing.reset-size3.size1{font-size:.7142857143em}.katex .fontsize-ensurer.reset-size3.size2,.katex .sizing.reset-size3.size2{font-size:.8571428571em}.katex .fontsize-ensurer.reset-size3.size3,.katex .sizing.reset-size3.size3{font-size:1em}.katex .fontsize-ensurer.reset-size3.size4,.katex .sizing.reset-size3.size4{font-size:1.1428571429em}.katex .fontsize-ensurer.reset-size3.size5,.katex .sizing.reset-size3.size5{font-size:1.2857142857em}.katex .fontsize-ensurer.reset-size3.size6,.katex .sizing.reset-size3.size6{font-size:1.4285714286em}.katex .fontsize-ensurer.reset-size3.size7,.katex .sizing.reset-size3.size7{font-size:1.7142857143em}.katex .fontsize-ensurer.reset-size3.size8,.katex .sizing.reset-size3.size8{font-size:2.0571428571em}.katex .fontsize-ensurer.reset-size3.size9,.katex .sizing.reset-size3.size9{font-size:2.4685714286em}.katex .fontsize-ensurer.reset-size3.size10,.katex .sizing.reset-size3.size10{font-size:2.9628571429em}.katex .fontsize-ensurer.reset-size3.size11,.katex .sizing.reset-size3.size11{font-size:3.5542857143em}.katex .fontsize-ensurer.reset-size4.size1,.katex .sizing.reset-size4.size1{font-size:.625em}.katex .fontsize-ensurer.reset-size4.size2,.katex .sizing.reset-size4.size2{font-size:.75em}.katex .fontsize-ensurer.reset-size4.size3,.katex .sizing.reset-size4.size3{font-size:.875em}.katex .fontsize-ensurer.reset-size4.size4,.katex .sizing.reset-size4.size4{font-size:1em}.katex .fontsize-ensurer.reset-size4.size5,.katex .sizing.reset-size4.size5{font-size:1.125em}.katex .fontsize-ensurer.reset-size4.size6,.katex .sizing.reset-size4.size6{font-size:1.25em}.katex .fontsize-ensurer.reset-size4.size7,.katex .sizing.reset-size4.size7{font-size:1.5em}.katex .fontsize-ensurer.reset-size4.size8,.katex .sizing.reset-size4.size8{font-size:1.8em}.katex .fontsize-ensurer.reset-size4.size9,.katex .sizing.reset-size4.size9{font-size:2.16em}.katex .fontsize-ensurer.reset-size4.size10,.katex .sizing.reset-size4.size10{font-size:2.5925em}.katex .fontsize-ensurer.reset-size4.size11,.katex .sizing.reset-size4.size11{font-size:3.11em}.katex .fontsize-ensurer.reset-size5.size1,.katex .sizing.reset-size5.size1{font-size:.5555555556em}.katex .fontsize-ensurer.reset-size5.size2,.katex .sizing.reset-size5.size2{font-size:.6666666667em}.katex .fontsize-ensurer.reset-size5.size3,.katex .sizing.reset-size5.size3{font-size:.7777777778em}.katex .fontsize-ensurer.reset-size5.size4,.katex .sizing.reset-size5.size4{font-size:.8888888889em}.katex .fontsize-ensurer.reset-size5.size5,.katex .sizing.reset-size5.size5{font-size:1em}.katex .fontsize-ensurer.reset-size5.size6,.katex .sizing.reset-size5.size6{font-size:1.1111111111em}.katex .fontsize-ensurer.reset-size5.size7,.katex .sizing.reset-size5.size7{font-size:1.3333333333em}.katex .fontsize-ensurer.reset-size5.size8,.katex .sizing.reset-size5.size8{font-size:1.6em}.katex .fontsize-ensurer.reset-size5.size9,.katex .sizing.reset-size5.size9{font-size:1.92em}.katex .fontsize-ensurer.reset-size5.size10,.katex .sizing.reset-size5.size10{font-size:2.3044444444em}.katex .fontsize-ensurer.reset-size5.size11,.katex .sizing.reset-size5.size11{font-size:2.7644444444em}.katex .fontsize-ensurer.reset-size6.size1,.katex .sizing.reset-size6.size1{font-size:.5em}.katex .fontsize-ensurer.reset-size6.size2,.katex .sizing.reset-size6.size2{font-size:.6em}.katex .fontsize-ensurer.reset-size6.size3,.katex .sizing.reset-size6.size3{font-size:.7em}.katex .fontsize-ensurer.reset-size6.size4,.katex .sizing.reset-size6.size4{font-size:.8em}.katex .fontsize-ensurer.reset-size6.size5,.katex .sizing.reset-size6.size5{font-size:.9em}.katex .fontsize-ensurer.reset-size6.size6,.katex .sizing.reset-size6.size6{font-size:1em}.katex .fontsize-ensurer.reset-size6.size7,.katex .sizing.reset-size6.size7{font-size:1.2em}.katex .fontsize-ensurer.reset-size6.size8,.katex .sizing.reset-size6.size8{font-size:1.44em}.katex .fontsize-ensurer.reset-size6.size9,.katex .sizing.reset-size6.size9{font-size:1.728em}.katex .fontsize-ensurer.reset-size6.size10,.katex .sizing.reset-size6.size10{font-size:2.074em}.katex .fontsize-ensurer.reset-size6.size11,.katex .sizing.reset-size6.size11{font-size:2.488em}.katex .fontsize-ensurer.reset-size7.size1,.katex .sizing.reset-size7.size1{font-size:.4166666667em}.katex .fontsize-ensurer.reset-size7.size2,.katex .sizing.reset-size7.size2{font-size:.5em}.katex .fontsize-ensurer.reset-size7.size3,.katex .sizing.reset-size7.size3{font-size:.5833333333em}.katex .fontsize-ensurer.reset-size7.size4,.katex .sizing.reset-size7.size4{font-size:.6666666667em}.katex .fontsize-ensurer.reset-size7.size5,.katex .sizing.reset-size7.size5{font-size:.75em}.katex .fontsize-ensurer.reset-size7.size6,.katex .sizing.reset-size7.size6{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size7.size7,.katex .sizing.reset-size7.size7{font-size:1em}.katex .fontsize-ensurer.reset-size7.size8,.katex .sizing.reset-size7.size8{font-size:1.2em}.katex .fontsize-ensurer.reset-size7.size9,.katex .sizing.reset-size7.size9{font-size:1.44em}.katex .fontsize-ensurer.reset-size7.size10,.katex .sizing.reset-size7.size10{font-size:1.7283333333em}.katex .fontsize-ensurer.reset-size7.size11,.katex .sizing.reset-size7.size11{font-size:2.0733333333em}.katex .fontsize-ensurer.reset-size8.size1,.katex .sizing.reset-size8.size1{font-size:.3472222222em}.katex .fontsize-ensurer.reset-size8.size2,.katex .sizing.reset-size8.size2{font-size:.4166666667em}.katex .fontsize-ensurer.reset-size8.size3,.katex .sizing.reset-size8.size3{font-size:.4861111111em}.katex .fontsize-ensurer.reset-size8.size4,.katex .sizing.reset-size8.size4{font-size:.5555555556em}.katex .fontsize-ensurer.reset-size8.size5,.katex .sizing.reset-size8.size5{font-size:.625em}.katex .fontsize-ensurer.reset-size8.size6,.katex .sizing.reset-size8.size6{font-size:.6944444444em}.katex .fontsize-ensurer.reset-size8.size7,.katex .sizing.reset-size8.size7{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size8.size8,.katex .sizing.reset-size8.size8{font-size:1em}.katex .fontsize-ensurer.reset-size8.size9,.katex .sizing.reset-size8.size9{font-size:1.2em}.katex .fontsize-ensurer.reset-size8.size10,.katex .sizing.reset-size8.size10{font-size:1.4402777778em}.katex .fontsize-ensurer.reset-size8.size11,.katex .sizing.reset-size8.size11{font-size:1.7277777778em}.katex .fontsize-ensurer.reset-size9.size1,.katex .sizing.reset-size9.size1{font-size:.2893518519em}.katex .fontsize-ensurer.reset-size9.size2,.katex .sizing.reset-size9.size2{font-size:.3472222222em}.katex .fontsize-ensurer.reset-size9.size3,.katex .sizing.reset-size9.size3{font-size:.4050925926em}.katex .fontsize-ensurer.reset-size9.size4,.katex .sizing.reset-size9.size4{font-size:.462962963em}.katex .fontsize-ensurer.reset-size9.size5,.katex .sizing.reset-size9.size5{font-size:.5208333333em}.katex .fontsize-ensurer.reset-size9.size6,.katex .sizing.reset-size9.size6{font-size:.5787037037em}.katex .fontsize-ensurer.reset-size9.size7,.katex .sizing.reset-size9.size7{font-size:.6944444444em}.katex .fontsize-ensurer.reset-size9.size8,.katex .sizing.reset-size9.size8{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size9.size9,.katex .sizing.reset-size9.size9{font-size:1em}.katex .fontsize-ensurer.reset-size9.size10,.katex .sizing.reset-size9.size10{font-size:1.2002314815em}.katex .fontsize-ensurer.reset-size9.size11,.katex .sizing.reset-size9.size11{font-size:1.4398148148em}.katex .fontsize-ensurer.reset-size10.size1,.katex .sizing.reset-size10.size1{font-size:.2410800386em}.katex .fontsize-ensurer.reset-size10.size2,.katex .sizing.reset-size10.size2{font-size:.2892960463em}.katex .fontsize-ensurer.reset-size10.size3,.katex .sizing.reset-size10.size3{font-size:.337512054em}.katex .fontsize-ensurer.reset-size10.size4,.katex .sizing.reset-size10.size4{font-size:.3857280617em}.katex .fontsize-ensurer.reset-size10.size5,.katex .sizing.reset-size10.size5{font-size:.4339440694em}.katex .fontsize-ensurer.reset-size10.size6,.katex .sizing.reset-size10.size6{font-size:.4821600771em}.katex .fontsize-ensurer.reset-size10.size7,.katex .sizing.reset-size10.size7{font-size:.5785920926em}.katex .fontsize-ensurer.reset-size10.size8,.katex .sizing.reset-size10.size8{font-size:.6943105111em}.katex .fontsize-ensurer.reset-size10.size9,.katex .sizing.reset-size10.size9{font-size:.8331726133em}.katex .fontsize-ensurer.reset-size10.size10,.katex .sizing.reset-size10.size10{font-size:1em}.katex .fontsize-ensurer.reset-size10.size11,.katex .sizing.reset-size10.size11{font-size:1.1996142719em}.katex .fontsize-ensurer.reset-size11.size1,.katex .sizing.reset-size11.size1{font-size:.2009646302em}.katex .fontsize-ensurer.reset-size11.size2,.katex .sizing.reset-size11.size2{font-size:.2411575563em}.katex .fontsize-ensurer.reset-size11.size3,.katex .sizing.reset-size11.size3{font-size:.2813504823em}.katex .fontsize-ensurer.reset-size11.size4,.katex .sizing.reset-size11.size4{font-size:.3215434084em}.katex .fontsize-ensurer.reset-size11.size5,.katex .sizing.reset-size11.size5{font-size:.3617363344em}.katex .fontsize-ensurer.reset-size11.size6,.katex .sizing.reset-size11.size6{font-size:.4019292605em}.katex .fontsize-ensurer.reset-size11.size7,.katex .sizing.reset-size11.size7{font-size:.4823151125em}.katex .fontsize-ensurer.reset-size11.size8,.katex .sizing.reset-size11.size8{font-size:.578778135em}.katex .fontsize-ensurer.reset-size11.size9,.katex .sizing.reset-size11.size9{font-size:.6945337621em}.katex .fontsize-ensurer.reset-size11.size10,.katex .sizing.reset-size11.size10{font-size:.8336012862em}.katex .fontsize-ensurer.reset-size11.size11,.katex .sizing.reset-size11.size11{font-size:1em}.katex .delimsizing.size1{font-family:KaTeX_Size1}.katex .delimsizing.size2{font-family:KaTeX_Size2}.katex .delimsizing.size3{font-family:KaTeX_Size3}.katex .delimsizing.size4{font-family:KaTeX_Size4}.katex .delimsizing.mult .delim-size1>span{font-family:KaTeX_Size1}.katex .delimsizing.mult .delim-size4>span{font-family:KaTeX_Size4}.katex .nulldelimiter{display:inline-block;width:.12em}.katex .delimcenter,.katex .op-symbol{position:relative}.katex .op-symbol.small-op{font-family:KaTeX_Size1}.katex .op-symbol.large-op{font-family:KaTeX_Size2}.katex .accent>.vlist-t,.katex .op-limits>.vlist-t{text-align:center}.katex .accent .accent-body{position:relative}.katex .accent .accent-body:not(.accent-full){width:0}.katex .overlay{display:block}.katex .mtable .vertical-separator{display:inline-block;min-width:1px}.katex .mtable .arraycolsep{display:inline-block}.katex .mtable .col-align-c>.vlist-t{text-align:center}.katex .mtable .col-align-l>.vlist-t{text-align:left}.katex .mtable .col-align-r>.vlist-t{text-align:right}.katex .svg-align{text-align:left}.katex svg{fill:currentColor;stroke:currentColor;display:block;height:inherit;position:absolute;width:100%}.katex svg path{stroke:none}.katex svg{fill-rule:nonzero;fill-opacity:1;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1}.katex img{border-style:none;max-height:none;max-width:none;min-height:0;min-width:0}.katex .stretchy{display:block;overflow:hidden;position:relative;width:100%}.katex .stretchy:after,.katex .stretchy:before{content:""}.katex .hide-tail{overflow:hidden;position:relative;width:100%}.katex .halfarrow-left{left:0;overflow:hidden;position:absolute;width:50.2%}.katex .halfarrow-right{overflow:hidden;position:absolute;right:0;width:50.2%}.katex .brace-left{left:0;overflow:hidden;position:absolute;width:25.1%}.katex .brace-center{left:25%;overflow:hidden;position:absolute;width:50%}.katex .brace-right{overflow:hidden;position:absolute;right:0;width:25.1%}.katex .x-arrow-pad{padding:0 .5em}.katex .cd-arrow-pad{padding:0 .55556em 0 .27778em}.katex .mover,.katex .munder,.katex .x-arrow{text-align:center}.katex .boxpad{padding:0 .3em}.katex .fbox,.katex .fcolorbox{border:.04em solid;box-sizing:border-box}.katex .cancel-pad{padding:0 .2em}.katex .cancel-lap{margin-left:-.2em;margin-right:-.2em}.katex .sout{border-bottom-style:solid;border-bottom-width:.08em}.katex .angl{border-right:.049em solid;border-top:.049em solid;box-sizing:border-box;margin-right:.03889em}.katex .anglpad{padding:0 .03889em}.katex .eqn-num:before{content:"(" counter(katexEqnNo) ")";counter-increment:katexEqnNo}.katex .mml-eqn-num:before{content:"(" counter(mmlEqnNo) ")";counter-increment:mmlEqnNo}.katex .mtr-glue{width:50%}.katex .cd-vert-arrow{display:inline-block;position:relative}.katex .cd-label-left{display:inline-block;position:absolute;right:calc(50% + .3em);text-align:left}.katex .cd-label-right{display:inline-block;left:calc(50% + .3em);position:absolute;text-align:right}.katex-display{display:block;margin:1em 0;text-align:center}.katex-display>.katex{display:block;text-align:center;white-space:nowrap}.katex-display>.katex>.katex-html{display:block;position:relative}.katex-display>.katex>.katex-html>.tag{position:absolute;right:0}.katex-display.leqno>.katex>.katex-html>.tag{left:0;right:auto}.katex-display.fleqn>.katex{padding-left:2em;text-align:left}body{counter-reset:katexEqnNo mmlEqnNo}
+</style></head>
+  <body>
+    <div id="root"><div class="shell"><aside class="sidebar"><div class="brand"><div class="brand-title">DIC 课设工作台</div><div class="brand-sub">第一大块 · 相机标定</div><div class="brand-tag">图像采集 → 相机标定 → DIC 计算 → 结果上传与多人协同</div></div><nav class="nav"><a href="#overview" class="nav-item active"><span class="nav-item-label">总览</span><span class="nav-item-hint">今日三件事 · 验收指标灯 · 三部分进度</span></a><a href="#acquire" class="nav-item"><span class="nav-item-label">① 采集与参数测定</span><span class="nav-item-hint">A1 散斑 → A2 标定图 → A3 内参 ✓ → A4 畸变 ✓ → A5 外参 ○</span></a><a href="#upload" class="nav-item"><span class="nav-item-label">② 实验管理与结果上传</span><span class="nav-item-hint">上传表单 · 校验 · 归档路径自动拼接</span></a><a href="#sync" class="nav-item"><span class="nav-item-label">③ 校园网协同与同步</span><span class="nav-item-hint">SMB + 内网 Git · 三类冲突 · manifest</span></a><a href="#labs" class="nav-item"><span class="nav-item-label">实验</span><span class="nav-item-hint">实验卡，新增实验只加 md</span></a><a href="#terms" class="nav-item"><span class="nav-item-label">名词定义</span><span class="nav-item-hint">费曼卡 · 白话 / 类比 / 公式 / 代码落点 / 自测</span></a></nav><div class="sidebar-foot"><div>内容全部来自 content/**.md，改文字只改 md。</div><div>深色默认，右上角可切浅色。</div></div></aside><main class="main"><div class="page-head"><div><div class="eyebrow">总览</div><h1 class="page-title">总览</h1><p class="page-sub">今日三件事、7 条验收指标灯、第一大块三部分进度。</p></div><button type="button" class="btn btn-ghost" title="切换主题">浅色</button></div><div class="md"><p>本工作台是「基于立体数字图像相关（3D-DIC）的土木结构变形测量系统开发」课设的<strong>文档型站点</strong>：
+把相机标定的每一步讲清楚（可执行 / 可验证 / 可回溯），把实验产出描述清楚并归档成规范文件，
+把三台电脑的数据按用户与版本合并 —— 冲突可检测、可处理，最终汇总为一个「DIC 课设数据包」。</p>
+</div><section class="card"><div class="card-head"><h2 class="card-title">今日三件事</h2><div class="card-hint">纯前端不写盘 —— 勾完在下面复制那段 JSON 贴回 progress.json</div></div><div class="stack"><label class="check"><input type="checkbox"><span><span class="check-text">补拍 A1 散斑图像：每组 ≥ 20 张，粒径 3–5 px、对比度 &gt; 40%</span><span class="check-meta">步骤 <span class="num">a1</span> · 负责 <span class="num">A</span> · A1 是全流程的第一步，现在还是「待开展」；没有散斑图 DIC 部分无从开始。</span></span></label><label class="check"><input type="checkbox"><span><span class="check-text">把 A3 内参记录落进 01-calibration/records/&lt;日期&gt;_&lt;机器&gt;.json，并回填 7 条验收线的实测值</span><span class="check-meta">步骤 <span class="num">a3</span> · 负责 <span class="num">A</span> · 内参已经算出来了，但工作台里的数值还是数据包模板的示例值。不回填，后面所有「参数引用」都指不到真东西。</span></span></label><label class="check"><input type="checkbox"><span><span class="check-text">定「共享世界系」方案（双目固定同步采集 / 标定场已知位姿），才允许启动 A5 外参测定</span><span class="check-meta">步骤 <span class="num">a5</span> · 负责 <span class="num">A</span> · 外参的难点不在算，在于「相对于谁」。没有共享世界系，R、t 解出来也没有物理意义。</span></span></label></div><div class="hr"></div><div class="row-between"><span class="tiny">纯前端不写盘：把下面这段贴回 <span class="num">progress.json</span> 就等于提交进度。</span><span class="tiny num">0/3 已完成</span></div><pre class="md" style="margin-top: 8px;"><code>{
+  "today": {
+    "date": "2026-09-30",
+    "done": []
+  }
+}</code></pre></section><section class="card"><div class="card-head"><h2 class="card-title">验收指标灯</h2><div class="card-hint">工作台与毕设标准的唯一接口 —— 改验收线只改这里，页面文案与告警逻辑都读它</div></div><p class="card-note">7 条验收线集中在本文件；`content/steps/*.md` 的 `accept_ref` 指过来，总览页只负责把它点亮。</p><div class="table-wrap"><table><thead><tr><th>编号</th><th>指标</th><th>表达式</th><th>阈值</th><th>实测</th><th>状态</th><th>出处</th></tr></thead><tbody><tr><td class="num">ACC-01</td><td>单目重投影 RMS</td><td class="num dim">RMS</td><td class="num"><span class="num-key">&lt; 0.3 px</span></td><td class="num">0.24</td><td><span class="badge pass">已通过</span></td><td class="tiny">MATLAB相机内参标定流程.md §4.3 判读误差（优秀 &lt; 0.3 px / 合格 0.3–0.5 / 可接受 0.5–1.0 / 不合格 &gt; 1.0）<div style="margin-top: 3px;">数值取自 DIC课设数据包模板 / 上传清单.csv 的 D001 示例行。A3 的真实记录落盘后请替换本行 value。</div></td></tr><tr><td class="num">ACC-02</td><td>焦距一致性</td><td class="num dim">|fx − fy| / fx</td><td class="num"><span class="num-key">&lt; 1 %</span></td><td class="num">0.023</td><td><span class="badge pass">已通过</span></td><td class="tiny">MATLAB相机内参标定流程.md §5.2 / §6.4 自检清单（fx≈fy 相对差 &lt; 1%）<div style="margin-top: 3px;">同上，示例值 fx=1250.31、fy=1250.02。</div></td></tr><tr><td class="num">ACC-03</td><td>单张图 RMS 突刺</td><td class="num dim">RMS_i / mean(RMS)</td><td class="num"><span class="num-key">&lt; 2 ×</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">重投影误差算例.docx §4.3（原文只给描述性经验：少数几张 2–10 px、其余很小 = 典型坏图）<div style="margin-top: 3px;">★自建判定式：材料没有规定「2 × 全局均值」，这是把描述性经验量化后的阈值，用之前请三人确认。</div></td></tr><tr><td class="num">ACC-04</td><td>角点亚像素抖动</td><td class="num dim">σ(corner)</td><td class="num"><span class="num-key">&lt; 0.05 px</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">自建（LAB-05，材料中无此阈值）<div style="margin-top: 3px;">同一棋盘格连拍 N 张，看同一角点的坐标标准差；抖动大说明对焦/光源/靶标不稳。</div></td></tr><tr><td class="num">ACC-05</td><td>棋盘格视场覆盖</td><td class="num dim">covered_area / image_area</td><td class="num"><span class="num-key">&gt; 90 %</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">自建（LAB-06）；材料侧依据：讲义01 §3.3「标定板图片需要覆盖整个测量视场」、MATLAB流程 §2.3「平移覆盖四角与中心」<div style="margin-top: 3px;">把角点凸包与画面四角都纳入统计，四角欠采样是外参精度差的头号来源。</div></td></tr><tr><td class="num">ACC-06</td><td>fx 重复性标准差</td><td class="num dim">σ(fx) / fx</td><td class="num"><span class="num-key">&lt; 0.5 %</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">自建（LAB-07）；材料侧依据：MATLAB相机内参标定流程.md §4.4「cx/cy 或 fx/fy 变化超过百分之几说明数据不稳」<div style="margin-top: 3px;">蒙特卡洛：从 24 张里随机抽 15 张重标定 N 次，看 fx 的离散度。</div></td></tr><tr><td class="num">ACC-07</td><td>Python ↔ MATLAB 内参差</td><td class="num dim">|fx_py − fx_mat| / fx_mat</td><td class="num"><span class="num-key">&lt; 1 %</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">学生自学手册.md §A.2「第 5-6 周：Python 实现」验证标准（用同一套图像对标）<div style="margin-top: 3px;">必须是同一套图像、同一套角点；换图对比毫无意义。</div></td></tr></tbody></table></div><div class="hr"></div><h3 class="card-title" style="font-size: 14px;">子系统①验收指标（相机标定与三维重建）</h3><p class="card-note">这两条是「三角化 3D 点误差 &lt; 0.001 m」的拆解。原话必须看手册原文，它不等于「与真值的绝对误差」。</p><div class="table-wrap"><table><thead><tr><th>编号</th><th>指标</th><th>表达式</th><th>阈值</th><th>实测</th><th>状态</th><th>出处</th></tr></thead><tbody><tr><td class="num">ACC-S1</td><td>三角化 3D 点差异（Python ↔ MATLAB）</td><td class="num dim">‖X_py − X_mat‖</td><td class="num"><span class="num-key">&lt; 0.001 m</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">学生自学手册.md §A.2「第 5-6 周：Python 实现」验证标准（典型 300 mm 工作距离）<div style="margin-top: 3px;">★手册原意是「两套实现的差异」，不是与真值的绝对误差。这条是可以达成的，因为它衡量的是实现一致性。</div></td></tr><tr><td class="num">ACC-S2</td><td>三角化绝对精度（与真值）</td><td class="num dim">‖X_rec − X_true‖</td><td class="num"><span class="num-key">阈值待定 — m</span></td><td class="num">—</td><td><span class="badge pending">待测</span></td><td class="tiny">自建（材料中没有任何绝对精度阈值）<div style="margin-top: 3px;">★两份三角化算例在 σ=0.5 px、基线 0.2–0.25 m、Z ∈ 1–3 m 下实测 12.7–15.4 mm。想谈绝对精度，必须先做「基线 × 工作距离 × 焦距」参数扫描重设阈值。</div></td></tr></tbody></table></div></section><section class="card"><div class="card-head"><h2 class="card-title">第一大块三部分进度</h2><div class="card-hint">卡片里的数字全部由 content/steps/*.md 的 status 汇总而来，代码不写死任何数字</div></div><div class="grid grid-3"><div><div class="row-between" style="margin-bottom: 8px;"><span style="font-size: 13px; font-weight: 620;"><span class="num">第一部分</span> 数据采集与相机参数测定</span></div><div class="row" style="gap: 10px;"><div class="bar" style="flex: 1 1 0%;"><i style="width: 60%;"></i></div><span class="tiny num" style="white-space: nowrap;">3/5 · 60%</span></div><p class="tiny" style="margin-top: 8px;">三人分别采集散斑图像与标定图像，完成相机参数测定，得到内参 / 外参 / 畸变系数。</p><div class="stack" style="gap: 4px; margin-top: 8px;"><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">A1</span> 散斑图像采集</span><span class="badge todo">待开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">A2</span> 标定图采集</span><span class="badge pass">已完成</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">A3</span> 内参测定</span><span class="badge pass">已完成</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">A4</span> 畸变系数</span><span class="badge pass">已完成</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">A5</span> 外参测定</span><span class="badge todo">待开展</span></div></div></div><div><div class="row-between" style="margin-bottom: 8px;"><span style="font-size: 13px; font-weight: 620;"><span class="num">第二部分</span> 实验管理与结果上传</span></div><div class="row" style="gap: 10px;"><div class="bar" style="flex: 1 1 0%;"><i style="width: 0%;"></i></div><span class="tiny num" style="white-space: nowrap;">0/5 · 0%</span></div><p class="tiny" style="margin-top: 8px;">位移场 / 应变场 / 相关系数云图等结果，按「实验类型 + 用户」自动归档，参数引用必填。</p><div class="stack" style="gap: 4px; margin-top: 8px;"><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">U1</span> 结果文件整理</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">U2</span> 填写上传表单</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">U3</span> 自动校验</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">U4</span> 归档路径</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">U5</span> 登记清单</span><span class="badge todo">尚未开展</span></div></div></div><div><div class="row-between" style="margin-bottom: 8px;"><span style="font-size: 13px; font-weight: 620;"><span class="num">第三部分</span> 校园网协同与数据同步</span></div><div class="row" style="gap: 10px;"><div class="bar" style="flex: 1 1 0%;"><i style="width: 0%;"></i></div><span class="tiny num" style="white-space: nowrap;">0/5 · 0%</span></div><p class="tiny" style="margin-top: 8px;">SMB 走二进制、内网 Git 走元数据；按用户与版本合并，冲突不静默覆盖，最终汇总为统一「DIC 课设数据包」。</p><div class="stack" style="gap: 4px; margin-top: 8px;"><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">S1</span> 双通道</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">S2</span> 二进制同步</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">S3</span> 文本同步</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">S4</span> 冲突处理</span><span class="badge todo">尚未开展</span></div><div class="row-between" style="gap: 8px;"><span style="font-size: 12.5px;"><span class="num muted">S5</span> 汇总数据包</span><span class="badge todo">尚未开展</span></div></div></div></div><div class="callout accent"><div class="md"><p>进度不手写：每条流水线步骤的状态写在 <code>content/steps/&lt;id&gt;.md</code> 的 frontmatter 里，这里只是汇总。</p>
+</div></div></section><section class="card"><div class="card-head"><h2 class="card-title">硬件与预算（参考）</h2><div class="card-hint">出自毕设指导方案.md §3.2。本工作台不做硬件选型（在范围外），只登记现状与必须记录的字段。</div></div><div class="table-wrap"><table><thead><tr><th>项</th><th>规格</th><th>预算</th><th>必须记录</th></tr></thead><tbody><tr><td>相机 ×2</td><td class="dim">C 口 USB 工业相机，全局快门，≥ 5 MP</td><td class="num">2000–4000 ¥</td><td class="tiny">型号 / 序列号 / 分辨率 / 像素格式</td></tr><tr><td>镜头 ×2</td><td class="dim">C 口定焦，16 / 25 / 35 mm 按视场选</td><td class="num">600–1200 ¥</td><td class="tiny">焦距 / 光圈值（标定后必须锁死）</td></tr><tr><td>标定板</td><td class="dim">高精度陶瓷 / 玻璃棋盘格（打印版精度不够）</td><td class="num">300–600 ¥</td><td class="tiny">方格数 / 内角点数 / 实测边长（游标卡尺）</td></tr><tr><td>三脚架 / 支架 ×2</td><td class="dim">锁死后标定期间不得移动</td><td class="num">约 300 ¥</td><td class="tiny">—</td></tr><tr><td>LED 补光 ×2</td><td class="dim">稳定光源，采集期间不调光</td><td class="num">约 200 ¥</td><td class="tiny">—</td></tr><tr><td>合计</td><td class="dim">—</td><td class="num"><span class="num-key">约 3500–6500 ¥</span></td><td class="tiny">—</td></tr></tbody></table></div><div class="callout warn">指导方案 §3.2 的「省钱方案：两台高像素手机 + 激光打印贴平整玻璃板」与同一节主表「打印版精度不够」自相矛盾。采用前请三人确认，并把结论写进标定报告。</div><div class="md"><p>相机与镜头的选择不是本工作台的职责，但<strong>这几个字段是标定报告与数据包必须记录的</strong>：
+换了镜头、加了滤镜、动了变焦或对焦锁定位置，内参就作废（MATLAB相机内参标定流程.md §7.3 重标定触发条件）。</p>
+</div></section></main></div></div>
+    <script type="module" src="/src/main.jsx?t=1790780150617"></script>
+  
+
+</body></html>

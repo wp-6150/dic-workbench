@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIC 课设工作台</title>
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+
+<div class="shell">
+  <!-- ============================ 侧栏 ============================ -->
+  <aside class="nav">
+    <div class="nav-brand">
+      <div class="mark"><i></i>DIC 课设工作台</div>
+      <div class="sub" id="nav-course">基于 DuoDIC 的独立 3D-DIC 系统搭建与集成</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">总览</div>
+      <div class="nav-i" data-v="overview"><span class="idx">◆</span>整个课设的进度<span class="dot" id="d-overview"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-a">A · 标定与三维重建</div>
+      <div class="nav-i" data-v="a-flow"><span class="idx">①</span>总览流程<span class="dot" id="d-a-flow"></span></div>
+      <div class="nav-i" data-v="a-terms"><span class="idx">②</span>名词解释<span class="dot" id="d-a-terms"></span></div>
+      <div class="nav-i" data-v="a-labs"><span class="idx">③</span>实验<span class="dot" id="d-a-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-b">B · 2D-DIC 引擎</div>
+      <div class="nav-i" data-v="b-flow"><span class="idx">①</span>总览流程<span class="dot" id="d-b-flow"></span></div>
+      <div class="nav-i" data-v="b-terms"><span class="idx">②</span>名词解释<span class="dot" id="d-b-terms"></span></div>
+      <div class="nav-i" data-v="b-labs"><span class="idx">③</span>实验<span class="dot" id="d-b-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-c">C · 后处理与封装</div>
+      <div class="nav-i" data-v="c-flow"><span class="idx">①</span>总览流程<span class="dot" id="d-c-flow"></span></div>
+      <div class="nav-i" data-v="c-terms"><span class="idx">②</span>名词解释<span class="dot" id="d-c-terms"></span></div>
+      <div class="nav-i" data-v="c-labs"><span class="idx">③</span>实验<span class="dot" id="d-c-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">工具</div>
+      <div class="nav-i on" data-v="upload"><span class="idx">▲</span>结果上传<span class="dot" id="d-upload"></span></div>
+      <div class="nav-i" data-v="sync"><span class="idx">⇄</span>协同同步<span class="dot" id="d-sync"></span></div>
+    </div>
+
+    <div class="nav-foot">
+      <span id="db-stat" class="mono tiny">0 实验 · 0 上传</span>
+      <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
+    </div>
+  </aside>
+
+  <!-- ============================ 主区 ============================ -->
+  <div class="main">
+    <header class="top">
+      <h1 id="vtitle">结果上传</h1>
+      <span class="crumb" id="vsub">按实验类型 + 用户自动归档</span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
+      <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
+      <input type="file" id="import-file" accept="application/json" class="hide">
+    </header>
+
+    <main class="body" id="body">
+      <!-- ---------------------------- 总览：整个课设 ---------------------------- -->
+      <section class="view" id="v-overview">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b id="ov-final">最终交付：独立 DIC 系统（.exe）—— 输入散斑图像 + 标定参数，输出 3D 位移场、应变场、可视化动画</b>
+        </div></div>
+
+        <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
+        <div class="grid g3" id="ov-parts"><div class="card"><div class="card-b">
+        <div class="row">
+          <span class="badge lg">A</span>
+          <b style="font-size:var(--fs-15)">立体视觉标定与三维重建</b>
+          <span class="spacer"></span>
+          <span class="mono tiny muted">0/5 步</span>
+        </div>
+        <p class="dim small mt3">相机模型、镜头畸变、张正友标定、立体标定、立体三角化与误差分析。产出标定参数与 3D 点云，是整条 DIC 链路的第一环。</p>
+        <div class="mt4"><div class="bar"><i style="width:0%"></i></div>
+          <div class="row mt2">
+            <span class="tiny muted">实验待添加</span>
+            <span class="spacer"></span><span class="tiny mono">0%</span>
+          </div></div>
+        <div class="tiny muted mt3 mono">student_A/：calibration.py · stereo_reconstruct.py · capture.py · validate.py</div>
+      </div></div><div class="card"><div class="card-b">
+        <div class="row">
+          <span class="badge lg">B</span>
+          <b style="font-size:var(--fs-15)">2D-DIC 图像匹配引擎</b>
+          <span class="spacer"></span>
+          <span class="mono tiny muted">0/5 步</span>
+        </div>
+        <p class="dim small mt3">子集与相关函数（ZNCC/ZNSSD）、形函数、IC-GN 逆组合高斯-牛顿优化器、可靠性引导种子传播与 Bicubic 亚像素插值。把左右图像对变成 2D 匹配点。</p>
+        <div class="mt4"><div class="bar"><i style="width:0%"></i></div>
+          <div class="row mt2">
+            <span class="tiny muted">实验待添加</span>
+            <span class="spacer"></span><span class="tiny mono">0%</span>
+          </div></div>
+        <div class="tiny muted mt3 mono">student_B/：subset.py · correlation.py · icgn.py · seed_propagation.py · dic2d.py</div>
+      </div></div><div class="card"><div class="card-b">
+        <div class="row">
+          <span class="badge lg">C</span>
+          <b style="font-size:var(--fs-15)">变形后处理与系统封装</b>
+          <span class="spacer"></span>
+          <span class="mono tiny muted">0/5 步</span>
+        </div>
+        <p class="dim small mt3">变形梯度 F → Cauchy-Green C → 应变 E/e、TCPE 三角面应变分析、SVD 刚体运动消除、结果导出与 GUI 封装。最终输出应变场与独立可执行系统。</p>
+        <div class="mt4"><div class="bar"><i style="width:0%"></i></div>
+          <div class="row mt2">
+            <span class="tiny muted">实验待添加</span>
+            <span class="spacer"></span><span class="tiny mono">0%</span>
+          </div></div>
+        <div class="tiny muted mt3 mono">student_C/：deformation.py · tcp_strain.py · rbm.py · export.py · gui/</div>
+      </div></div></div>
+
+        <div class="sec-t"><h2>数据接口链</h2><span class="hint">三人协作的粘合剂 —— 改接口 = 全员返工，改前必须三方确认</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"><thead><tr><th>接口</th><th>生产者</th><th>消费者</th><th>格式</th></tr></thead><tbody><tr><td>标定结果</td>
+        <td><span class="badge">A</span></td>
+        <td class="dim">B / C</td>
+        <td class="mono small">JSON {K1, K2, R, t, dist1, dist2}</td></tr><tr><td>2D 匹配点</td>
+        <td><span class="badge">B</span></td>
+        <td class="dim">A（验证）/ C（重建）</td>
+        <td class="mono small">.npy (N_frames, N_points, 2) per camera</td></tr><tr><td>3D 点云 + 面片</td>
+        <td><span class="badge">A</span></td>
+        <td class="dim">C</td>
+        <td class="mono small">.npz {points3D, faces, corr_coeff}</td></tr><tr><td>变形 / 应变结果</td>
+        <td><span class="badge">C</span></td>
+        <td class="dim">最终输出</td>
+        <td class="mono small">.csv + .npz</td></tr></tbody></table></div></div>
+
+        <div class="sec-t"><h2>今日三件事</h2><span class="hint">跨三个部分，按推进顺序排</span></div>
+        <div class="card"><div class="card-b flush" id="ov-todo"><div class="step">
+      <div class="no">1</div>
+      <div><h3>A1 硬件搭建与图像采集<span class="badge muted">待办</span></h3>
+        <div class="dim small">标定图 ≥ 15 张，单帧标定板完整落在画面内、约占 1/3～2/3，多帧累计覆盖 &gt; 90%；散斑变形前后各 ≥ 1 张</div></div>
+    </div><div class="step">
+      <div class="no">2</div>
+      <div><h3>实验板块填写<span class="badge muted">待办</span></h3>
+        <div class="dim small">A/B/C 各部分的实验 —— 项目名称 / 流程 / 实验数据 / 结果，由你自己添加</div></div>
+    </div><div class="step">
+      <div class="no">3</div>
+      <div><h3>上传一条 DIC 结果<span class="badge muted">待办</span></h3>
+        <div class="dim small">参数引用必填，归档路径自动拼接</div></div>
+    </div></div></div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 流程 ------------------------ -->
+      <!-- A / B / C 三份同构，由 app.js 按 part 渲染 -->
+      <section class="view" id="v-a-flow" data-part="A">
+        <div id="flow-head-A"><div class="card mt2"><div class="card-b">
+      <div class="row"><span class="badge lg">A</span>
+        <b style="font-size:var(--fs-17)">立体视觉标定与三维重建</b></div>
+      <p class="dim small mt3">相机模型、镜头畸变、张正友标定、立体标定、立体三角化与误差分析。产出标定参数与 3D 点云，是整条 DIC 链路的第一环。</p>
+      <div class="row mt3">
+        <span class="tiny muted mono">student_A/：calibration.py · stereo_reconstruct.py · capture.py · validate.py</span>
+      </div>
+      <div class="tiny muted mt2">关键库：opencv-python（calibrateCamera / stereoCalibrate / triangulatePoints / undistortPoints）</div>
+    </div></div></div>
+        <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+        <div class="card"><div class="card-b flush" id="flow-steps-A"><div class="step todo">
+      <div class="no">1</div>
+      <div>
+        <h3>硬件搭建与图像采集<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="a1" data-st="todo">待办</span><span class="chip " data-step="a1" data-st="doing">进行中</span><span class="chip " data-step="a1" data-st="done">已完成</span><span class="chip " data-step="a1" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>相机 ×2（或手机手动模式）、棋盘格标定板、散斑试件、LED 补光</dd>
+          <dt>输出</dt><dd><span class="mono">02-images/chessboard/*.png · 02-images/speckle/*.png</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">相机 SDK / OpenCV VideoCapture；锁定曝光、光圈、对焦，全程不再动</span></dd>
+          <dt>验收线</dt><dd>标定图 ≥ 15 张，单帧标定板完整落在画面内、约占 1/3～2/3，多帧累计覆盖 &gt; 90%；散斑变形前后各 ≥ 1 张</dd>
+          <dt>坑</dt><dd>自动曝光 / 自动对焦会让两帧亮度与对焦不一致，相关系数直接崩 —— 《学生自学手册》A.1</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">2</div>
+      <div>
+        <h3>单相机内参与畸变测定<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="a2" data-st="todo">待办</span><span class="chip " data-step="a2" data-st="doing">进行中</span><span class="chip " data-step="a2" data-st="done">已完成</span><span class="chip " data-step="a2" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>棋盘格图 + 板格物理尺寸（9×6 @ 25mm）</dd>
+          <dt>输出</dt><dd><span class="mono">01-calibration/intrinsics/intrinsics.json（K + dist）</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">cv2.findChessboardCorners → cornerSubPix → calibrateCamera（MATLAB：detectCheckerboardPoints → estimateCameraParameters）</span></dd>
+          <dt>验收线</dt><dd>RMS &lt; 0.3 px；|fx−fy|/fx &lt; 1%；单张突刺 &lt; 2×均值；角点抖动 &lt; 0.05 px</dd>
+          <dt>坑</dt><dd>MATLAB 的 IntrinsicMatrix 是 K 的转置、畸变顺序也不同 —— 讲义 §1.6/§2.7。K 与 dist 是同一次 calibrateCamera 的两个输出，**不是两次实验**</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">3</div>
+      <div>
+        <h3>立体标定（R / t）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="a3" data-st="todo">待办</span><span class="chip " data-step="a3" data-st="doing">进行中</span><span class="chip " data-step="a3" data-st="done">已完成</span><span class="chip " data-step="a3" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>双相机对同一棋盘格同步采集，保证共视区</dd>
+          <dt>输出</dt><dd><span class="mono">01-calibration/extrinsics/extrinsics.json（R, t, 基线）</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">cv2.stereoCalibrate（MATLAB：stereoCalibrator / estimateStereoParameters）</span></dd>
+          <dt>验收线</dt><dd>立体重投影误差 &lt; 0.5 px；基线与实测差 &lt; 1 mm</dd>
+          <dt>坑</dt><dd>单相机把标定板平面取作世界系时 solvePnP 求出的板位姿本身就是外参，是可以做的；真正做不了的是**两相机共享同一个世界系** —— 各算各的自洽却互不相容，拼起来穿模。先约定世界系</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">4</div>
+      <div>
+        <h3>立体三角化 → 3D 点云<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="a4" data-st="todo">待办</span><span class="chip " data-step="a4" data-st="doing">进行中</span><span class="chip " data-step="a4" data-st="done">已完成</span><span class="chip " data-step="a4" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>标定参数 + 左右相机的 2D 匹配点（来自 B 部分）</dd>
+          <dt>输出</dt><dd><span class="mono">03-results/pointcloud/*.npz {points3D, faces, corr_coeff}</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">cv2.undistortPoints → cv2.triangulatePoints（MATLAB：triangulate）</span></dd>
+          <dt>验收线</dt><dd>三角化 3D 点误差 &lt; 0.001 m（A 子系统的验收指标）</dd>
+          <dt>坑</dt><dd>先去畸变再三角化；直接拿原图点三角化会引入系统性偏差 —— 《三角化算例：畸变与校正》</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">5</div>
+      <div>
+        <h3>标定与重建验证<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="a5" data-st="todo">待办</span><span class="chip " data-step="a5" data-st="doing">进行中</span><span class="chip " data-step="a5" data-st="done">已完成</span><span class="chip " data-step="a5" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>全部标定产物 + 验证用棋盘格 / 已知长度的靶标</dd>
+          <dt>输出</dt><dd><span class="mono">validate 报告（重投影误差分布 + 3D 点误差）</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">cv2.projectPoints 回投比对；已知长度靶标实测</span></dd>
+          <dt>验收线</dt><dd>RMS &lt; 0.3 px 且 3D 点误差 &lt; 0.001 m **同时**满足；Python ↔ MATLAB 内参差 &lt; 1%</dd>
+          <dt>坑</dt><dd>RMS 好 ≠ 参数准：姿态覆盖不足时两者不对应 —— 《重投影误差算例》§4.3</dd>
+        </dl>
+      </div>
+    </div></div></div>
+      <div class="sec-t"><h2>验收线</h2><span class="hint">工作台与毕设标准的唯一接口 —— 改标准只改这里</span></div>
+       <div class="card" id="accept-card"><div class="card-b flush tbl-wrap"><table class="tbl">
+        <thead><tr><th>验收项</th><th>标准</th><th>为什么卡这一条</th></tr></thead><tbody><tr><td>重投影误差 RMS</td><td class="num">rms_px &lt; 0.3</td><td class="dim">内参质量底线</td></tr><tr><td>fx 与 fy 一致性</td><td class="num">|fx−fy|/fx &lt; 1%</td><td class="dim">像元方形度</td></tr><tr><td>单张图突刺</td><td class="num">&lt; 2× 均值</td><td class="dim">剔除异常图</td></tr><tr><td>角点抖动</td><td class="num">&lt; 0.05 px</td><td class="dim">亚像素稳定性</td></tr><tr><td>标定板覆盖度</td><td class="num">多帧累计 &gt; 90%</td><td class="dim">口径为累计覆盖，非单帧面积占比</td></tr><tr><td>fx 重复性</td><td class="num">σ_fx &lt; 0.5%</td><td class="dim">多次标定的一致度</td></tr><tr><td>Python ↔ MATLAB</td><td class="num">内参差 &lt; 1%</td><td class="dim">双实现对标</td></tr><tr><td>三角化 3D 点误差</td><td class="num">&lt; 0.001 m</td><td class="dim">A 子系统验收指标</td></tr></tbody></table></div></div></section>
+
+      <section class="view" id="v-b-flow" data-part="B">
+        <div id="flow-head-B"><div class="card mt2"><div class="card-b">
+      <div class="row"><span class="badge lg">B</span>
+        <b style="font-size:var(--fs-17)">2D-DIC 图像匹配引擎</b></div>
+      <p class="dim small mt3">子集与相关函数（ZNCC/ZNSSD）、形函数、IC-GN 逆组合高斯-牛顿优化器、可靠性引导种子传播与 Bicubic 亚像素插值。把左右图像对变成 2D 匹配点。</p>
+      <div class="row mt3">
+        <span class="tiny muted mono">student_B/：subset.py · correlation.py · icgn.py · seed_propagation.py · dic2d.py</span>
+      </div>
+      <div class="tiny muted mt2">关键库：numpy · scipy.ndimage.map_coordinates（Bicubic）</div>
+    </div></div></div>
+        <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+        <div class="card"><div class="card-b flush" id="flow-steps-B"><div class="step todo">
+      <div class="no">1</div>
+      <div>
+        <h3>子集与相关函数（ZNCC / ZNSSD）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="b1" data-st="todo">待办</span><span class="chip " data-step="b1" data-st="doing">进行中</span><span class="chip " data-step="b1" data-st="done">已完成</span><span class="chip " data-step="b1" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>参考图 / 变形图、子集尺寸（如 41×41）</dd>
+          <dt>输出</dt><dd><span class="mono">纯 NumPy 的 ZNCC / ZNSSD 实现</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">手写 NumPy 版；OpenCV matchTemplate 对照验证</span></dd>
+          <dt>验收线</dt><dd>与 OpenCV 参考实现的互相关系数差 &lt; 1e-6</dd>
+          <dt>坑</dt><dd>直接算互相关会被两幅图的亮度差异污染 —— 必须先减去子集均值再归一化</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">2</div>
+      <div>
+        <h3>形函数：零阶 → 一阶<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="b2" data-st="todo">待办</span><span class="chip " data-step="b2" data-st="doing">进行中</span><span class="chip " data-step="b2" data-st="done">已完成</span><span class="chip " data-step="b2" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>子集内的位移场假设</dd>
+          <dt>输出</dt><dd><span class="mono">一阶形函数 warp（6 参数 p = [u, ux, uy, v, vx, vy]）</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">Ncorr 跑简单案例，导出位移场观察形函数效果</span></dd>
+          <dt>验收线</dt><dd>纯平移工况下零阶与一阶结果一致（自检）</dd>
+          <dt>坑</dt><dd>大变形 + 旋转的工况下零阶形函数根本不收敛；一阶是工程默认</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">3</div>
+      <div>
+        <h3>IC-GN 优化器（核心）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="b3" data-st="todo">待办</span><span class="chip " data-step="b3" data-st="doing">进行中</span><span class="chip " data-step="b3" data-st="done">已完成</span><span class="chip " data-step="b3" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>形函数、参考子集梯度</dd>
+          <dt>输出</dt><dd><span class="mono">icgn.py：给定初值 → 收敛的 p</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">Hessian 用参考图**预计算一次**；每轮只重算误差梯度</span></dd>
+          <dt>验收线</dt><dd>与 Pan et al. (2013) 的数值算例对齐；收敛判据 ‖Δp‖ &lt; 1e-3 px</dd>
+          <dt>坑</dt><dd>Hessian 必须用参考图算（逆组合的意义所在）；弄反了就退化成普通 FA-GN，每轮重算 6×6 Hessian，慢一个量级</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">4</div>
+      <div>
+        <h3>种子传播 + Bicubic 亚像素<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="b4" data-st="todo">待办</span><span class="chip " data-step="b4" data-st="doing">进行中</span><span class="chip " data-step="b4" data-st="done">已完成</span><span class="chip " data-step="b4" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>可靠性排序的种子点、整幅图像</dd>
+          <dt>输出</dt><dd><span class="mono">全场位移场初值传播链</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">scipy.ndimage.map_coordinates（order=3）；从可靠性最高的种子点环形向外传播</span></dd>
+          <dt>验收线</dt><dd>亚像素精度 &lt; 0.01 px（合成平移工况）</dd>
+          <dt>坑</dt><dd>插值用 order=3（Bicubic）；order=1 双线性会直接丢掉亚像素精度</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">5</div>
+      <div>
+        <h3>散斑质量评估与位移场输出<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="b5" data-st="todo">待办</span><span class="chip " data-step="b5" data-st="doing">进行中</span><span class="chip " data-step="b5" data-st="done">已完成</span><span class="chip " data-step="b5" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>散斑图像对</dd>
+          <dt>输出</dt><dd><span class="mono">dic2d.py：ref/cur → 位移场 (N_points, 2) + 质量图</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">OpenCV 梯度 / 熵 / 自相关分析散斑质量</span></dd>
+          <dt>验收线</dt><dd>输出位移场与 DuoDIC STEP2（Ncorr）在同工况下趋势一致</dd>
+          <dt>坑</dt><dd>散斑颗粒过大 / 过小、对比度低都会让相关失败 —— 先评质量再跑全场，不要盲跑</dd>
+        </dl>
+      </div>
+    </div></div></div>
+      </section>
+
+      <section class="view" id="v-c-flow" data-part="C">
+        <div id="flow-head-C"><div class="card mt2"><div class="card-b">
+      <div class="row"><span class="badge lg">C</span>
+        <b style="font-size:var(--fs-17)">变形后处理与系统封装</b></div>
+      <p class="dim small mt3">变形梯度 F → Cauchy-Green C → 应变 E/e、TCPE 三角面应变分析、SVD 刚体运动消除、结果导出与 GUI 封装。最终输出应变场与独立可执行系统。</p>
+      <div class="row mt3">
+        <span class="tiny muted mono">student_C/：deformation.py · tcp_strain.py · rbm.py · export.py · gui/</span>
+      </div>
+      <div class="tiny muted mt2">关键库：numpy · scipy.linalg.svd · matplotlib · PySide6 · pyinstaller</div>
+    </div></div></div>
+        <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+        <div class="card"><div class="card-b flush" id="flow-steps-C"><div class="step todo">
+      <div class="no">1</div>
+      <div>
+        <h3>变形度量理论（F → C → 应变）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="c1" data-st="todo">待办</span><span class="chip " data-step="c1" data-st="doing">进行中</span><span class="chip " data-step="c1" data-st="done">已完成</span><span class="chip " data-step="c1" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>三个相邻点的位移、初始坐标</dd>
+          <dt>输出</dt><dd><span class="mono">deformation.py：变形梯度 F → Cauchy-Green C → 主拉伸 λ → 应变 E/e</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">纸笔手算一个三角形变形全流程，再在 DuoDIC 的 triSurfaceDeformation 设断点验证</span></dd>
+          <dt>验收线</dt><dd>手算结果与 triSurfaceDeformation.m 输出一致</dd>
+          <dt>坑</dt><dd>F 里混着刚体旋转，**不能直接当应变用** —— 必须经过 C = FᵀF 把旋转洗掉</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">2</div>
+      <div>
+        <h3>TCPE 三角面应变分析（核心）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="c2" data-st="todo">待办</span><span class="chip " data-step="c2" data-st="doing">进行中</span><span class="chip " data-step="c2" data-st="done">已完成</span><span class="chip " data-step="c2" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>3D 点云 + 三角面片 + 每点位移</dd>
+          <dt>输出</dt><dd><span class="mono">tcp_strain.py：每个三角面的应变时程</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">解译 triSurfaceDeformation.m 每一行；读 Solav 2014 / 2016</span></dd>
+          <dt>验收线</dt><dd>与 DuoDIC STEP4 输出一致；均匀应变工况误差 &lt; 5%</dd>
+          <dt>坑</dt><dd>退化三角形（三点近共线）会让 F 病态 —— 面片生成阶段就要剔除，别等算应变时才发现</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">3</div>
+      <div>
+        <h3>SVD 刚体运动消除<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="c3" data-st="todo">待办</span><span class="chip " data-step="c3" data-st="doing">进行中</span><span class="chip " data-step="c3" data-st="done">已完成</span><span class="chip " data-step="c3" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>带整体运动的位移场</dd>
+          <dt>输出</dt><dd><span class="mono">rbm.py：消除刚体运动后的纯变形场</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">SVD 求最优刚体变换（rigidTransformation.m）</span></dd>
+          <dt>验收线</dt><dd>纯刚体运动的输入 → 消除后应变 ≈ 0</dd>
+          <dt>坑</dt><dd>试件整体平移 / 旋转不是变形；不消除的话，刚体运动会**淹掉**真实的应变信号</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">4</div>
+      <div>
+        <h3>结果导出（CSV / VTK / JSON）<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="c4" data-st="todo">待办</span><span class="chip " data-step="c4" data-st="doing">进行中</span><span class="chip " data-step="c4" data-st="done">已完成</span><span class="chip " data-step="c4" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>应变场 + 点云</dd>
+          <dt>输出</dt><dd><span class="mono">export.py：.csv / .npz / VTK</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">对齐数据接口约定：变形/应变结果为 .csv + .npz</span></dd>
+          <dt>验收线</dt><dd>ParaView 能直接打开 VTK；CSV 列名与接口约定一致</dd>
+          <dt>坑</dt><dd>导出格式是三人协作的**最后一环**，列名和单位一变，前面所有人的对接全部返工</dd>
+        </dl>
+      </div>
+    </div><div class="step todo">
+      <div class="no">5</div>
+      <div>
+        <h3>GUI 与 PyInstaller 封装<span class="badge muted">待办</span>
+          <span class="spacer"></span>
+          <span class="row tight" style="gap:4px"><span class="chip on" data-step="c5" data-st="todo">待办</span><span class="chip " data-step="c5" data-st="doing">进行中</span><span class="chip " data-step="c5" data-st="done">已完成</span><span class="chip " data-step="c5" data-st="blocked">受阻</span></span>
+        </h3>
+        <dl class="kv">
+          <dt>输入</dt><dd>完整流水线（标定 → DIC → 后处理）</dd>
+          <dt>输出</dt><dd><span class="mono">PySide6 GUI + 独立 .exe（DIC_Civil）</span></dd>
+          <dt>关键调用</dt><dd><span class="mono">标签页：标定 / DIC / 后处理 / 结果；matplotlib 嵌入；PyInstaller --onefile</span></dd>
+          <dt>验收线</dt><dd>双击 .exe 在无 Python 环境的机器上跑通全流程</dd>
+          <dt>坑</dt><dd>PyInstaller 对 matplotlib / numpy 的隐藏依赖很多 —— 先打包 Hello World 成功，再打全流水线</dd>
+        </dl>
+      </div>
+    </div></div></div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 名词解释 ------------------------ -->
+      <section class="view" id="v-a-terms" data-part="A">
+        <div id="terms-A" class="term-host">
+    <div class="callout mt2"><span class="ic"></span><div>
+      <b>费曼五段卡</b>：① 白话讲给 12 岁的人 ② 类比 ③ 公式（自研极简 LaTeX 渲染 · 离线可用）
+      ④ <b>代码落点</b>（必须指名具体函数，不许写「见相关代码」）⑤ 自测题。
+    </div></div>
+    <div class="row mt4"><span class="chip on" data-tg="all">全部 10</span><span class="chip " data-tg="坐标系基础">坐标系基础 4</span><span class="chip " data-tg="成像模型">成像模型 1</span><span class="chip " data-tg="标定参数">标定参数 1</span><span class="chip " data-tg="畸变">畸变 1</span><span class="chip " data-tg="标定方法">标定方法 2</span><span class="chip " data-tg="质量评估">质量评估 1</span></div>
+    <div class="mt4" style="display:flex;flex-direction:column;gap:16px">
+      <div class="term">
+          <div class="term-h">
+            <span class="t">四个坐标系</span>
+            <span class="en">World / Camera / Image / Pixel Frames</span>
+            <span class="badge">坐标系基础</span>
+            <span class="spacer"></span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">相机拍一张照片，一个点要「搬家」四次：世界系（在试件上自己定的原点）→ 相机系（以镜头光心为原点、z 轴朝前）→ 图像系（单位毫米）→ 像素系（以图像左上角为原点、单位像素）。标定的全部内容，就是把这条搬家链条上的未知数求出来。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">寄快递：寄件地址（世界系）→ 分拣中心坐标（相机系）→ 派送单上的位置（图像系）→ 门牌号（像素系）。每一站都换一种「写地址的方式」。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="txt">世界系</span><span class="sp"> </span>(<i>X</i><sub><i>w</i></sub>,<i>Y</i><sub><i>w</i></sub>,<i>Z</i><sub><i>w</i></sub>) <span>⇒</span> <span class="txt">相机系</span><span class="sp"> </span>(<i>X</i><sub><i>c</i></sub>,<i>Y</i><sub><i>c</i></sub>,<i>Z</i><sub><i>c</i></sub>) <span>⇒</span> <span class="txt">图像系</span><span class="sp"> </span>(<i>x</i>,<i>y</i>) <span>⇒</span> <span class="txt">像素系</span><span class="sp"> </span>(<i>u</i>,<i>v</i>)</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">OpenCV <code class="t">projectPoints</code> 的输入（世界系点）与输出（像素系点）；MATLAB <code class="t">cameraParams</code> 里各字段的单位就是按这四系标的</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">标定板的世界系原点一般定在哪里？cx、cy 的「搬家」发生在哪两个坐标系之间？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">齐次坐标</span>
+            <span class="en">Homogeneous Coordinates</span>
+            <span class="badge">坐标系基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 四个坐标系</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">给点末尾多补一个 1：(x, y) 变成 (x, y, 1)。好处是平移从「加一个向量」变成「乘一个矩阵」—— 平移、旋转、缩放全部统一成矩阵乘法，一长串变换就能一口气连乘起来。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">把「先转 30°、再平移 2cm」这种操作步骤，写成一张张「变换卡」叠在一起，最后一次性抽完 —— 齐次坐标就是让这些卡片能相乘的统一格式。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>x</i>'</span><span class="mc"><i>y</i>'</span><span class="mc">1</span></span></span>=<span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(3,auto)"><span class="mc"><span class="txt">cos</span><span>θ</span></span><span class="mc">-<span class="txt">sin</span><span>θ</span></span><span class="mc"><i>t</i><sub><i>x</i></sub></span><span class="mc"><span class="txt">sin</span><span>θ</span></span><span class="mc"><span class="txt">cos</span><span>θ</span></span><span class="mc"><i>t</i><sub><i>y</i></sub></span><span class="mc">0</span><span class="mc">0</span><span class="mc">1</span></span></span><span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>x</i></span><span class="mc"><i>y</i></span><span class="mc">1</span></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">手写 3×3 变换矩阵乘法练一次；OpenCV <code class="t">cv2.perspectiveTransform</code> 内部就是齐次矩阵；MATLAB <code class="t">hom2cart</code> / <code class="t">cart2hom</code> 负责来回换</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">(x, y, 2) 和 (2x, 2y, 2) 表示的是同一个点吗？为什么齐次坐标「差一个倍数不算错」？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">旋转矩阵与外参</span>
+            <span class="en">Rotation Matrix &amp; Extrinsics</span>
+            <span class="badge">坐标系基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 四个坐标系</span><span class="badge">前置 · 齐次坐标</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">外参 = 相机在世界里的「站位和朝向」：R 管 3 根坐标轴怎么转，t 管原点挪多远。每换一个拍摄角度，外参就变一次 —— 所以标定要拍十几张不同姿态的图，每张都有自己的外参。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">站在原地转身体（R）再走两步（t）：「朝向 + 位置」两件事就完全确定了你相对于房间的姿态。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><b class="bf">X</b><sub><i>c</i></sub>=<b class="bf">R</b><span class="sp"> </span><b class="bf">X</b><sub><i>w</i></sub>+<b class="bf">t</b>,<span class="sp"> </span> <b class="bf">R</b><sup><span>⊤</span></sup><b class="bf">R</b>=<b class="bf">I</b>,<span class="sp"> </span><span class="txt">det</span><b class="bf">R</b>=1</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.solvePnP</code> 返回 <code class="t">rvec/tvec</code>（rvec 是罗德里格斯旋转向量，用 <code class="t">cv2.Rodrigues</code> 转成 R）；MATLAB <code class="t">cameraParams.RotationMatrices</code> / <code class="t">TranslationVectors</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">rvec 和 R 是什么关系？如果算出来的 det(R) = −1 说明发生了什么（提示：镜像）？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">归一化平面</span>
+            <span class="en">Normalized Image Plane</span>
+            <span class="badge">坐标系基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 内参矩阵 K</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">把相机系坐标整体除以 z（这个点沿光轴离镜头多远），落到 z = 1 的平面上，得到「比例坐标」。畸变就是在这一层加进去的 —— 所以它跟物体远近无关，只跟点偏离光轴多少有关。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">皮影戏：不管木偶离幕布多远，先按比例「投影到同一块幕布」上再讨论形状歪没歪。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>x</i>=<span class="frac"><span class="num"><i>X</i><sub><i>c</i></sub></span><span class="den"><i>Z</i><sub><i>c</i></sub></span></span>,<span class="sp"> </span> <i>u</i>=<i>f</i><sub><i>x</i></sub><span class="sp"> </span><i>x</i>+<i>c</i><sub><i>x</i></sub>,<span class="sp"> </span> <i>v</i>=<i>f</i><sub><i>y</i></sub><span class="sp"> </span><i>y</i>+<i>c</i><sub><i>y</i></sub></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">畸变系数 <code class="t">dist=[k1,k2,p1,p2,k3]</code> 作用在归一化坐标 (x, y) 上，不是直接作用在像素 (u, v) 上 —— 这是读 <code class="t">cv2.projectPoints</code> 文档最容易漏的一句</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么 k₁ 乘的是 x² 而不是 u²？如果先加畸变再除 z，会出什么问题？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">针孔模型</span>
+            <span class="en">Pinhole Model</span>
+            <span class="badge">成像模型</span>
+            <span class="spacer"></span><span class="badge">前置 · 四个坐标系</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">把相机看成一个很小的孔，光线只能从孔里进去，物体上的每个点都在底片上落成一个点。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">暗房小孔成像 —— 孔越小，像越清楚，但进的光也越少。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>s</i><span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>u</i></span><span class="mc"><i>v</i></span><span class="mc">1</span></span></span> = <i>K</i><span class="sp"> </span>[<i>R</i><span class="sp"> </span>|<span class="sp"> </span><i>t</i>]<span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>X</i></span><span class="mc"><i>Y</i></span><span class="mc"><i>Z</i></span><span class="mc">1</span></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">K 与 [R|t] 的乘法；OpenCV <code class="t">projectPoints</code>，MATLAB <code class="t">worldToImage</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么针孔模型里没有镜头？加了透镜之后，这个模型还能用吗？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">内参矩阵 K</span>
+            <span class="en">Intrinsic Matrix</span>
+            <span class="badge">标定参数</span>
+            <span class="spacer"></span><span class="badge">前置 · 针孔模型</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">把「毫米」换成「像素」的那张换算表，一共四个数：fx、fy 管缩放，cx、cy 管中心在哪。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">像把一张照片按不同倍率放大时，尺子的刻度也跟着变 —— K 就是那把尺子。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>K</i>=<span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(3,auto)"><span class="mc"><i>f</i><sub><i>x</i></sub></span><span class="mc">0</span><span class="mc"><i>c</i><sub><i>x</i></sub></span><span class="mc">0</span><span class="mc"><i>f</i><sub><i>y</i></sub></span><span class="mc"><i>c</i><sub><i>y</i></sub></span><span class="mc">0</span><span class="mc">0</span><span class="mc">1</span></span></span>,<span class="sp"> </span> <i>f</i><sub><i>x</i></sub>=<i>f</i>/<i>d</i><sub><i>x</i></sub></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.calibrateCamera</code> 返回的<b>第 2 个</b>值（第 1 个是 <code class="t">retval</code>，即重投影误差 RMS）；MATLAB <code class="t">cameraParams.IntrinsicMatrix</code>（<b>是 K 的转置</b>）</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">把 MATLAB 的 IntrinsicMatrix 不转置直接当 OpenCV 的 K 用，重投影误差会变大吗？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">径向畸变</span>
+            <span class="en">Radial Distortion</span>
+            <span class="badge">畸变</span>
+            <span class="spacer"></span><span class="badge">前置 · 内参矩阵 K</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">镜头边缘会把直线掰弯：中间鼓出来叫桶形，凹进去叫枕形。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">方格纸贴在气球上吹气，中间还好，越往边上越歪 —— 所以公式里全是 r²、r⁴、r⁶。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>x</i><sub><i>d</i></sub>=<i>x</i>(1+<i>k</i><sub>1</sub><i>r</i><sup>2</sup>+<i>k</i><sub>2</sub><i>r</i><sup>4</sup>+<i>k</i><sub>3</sub><i>r</i><sup>6</sup>),<span class="sp"> </span> <i>r</i><sup>2</sup>=<i>x</i><sup>2</sup>+<i>y</i><sup>2</sup></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">OpenCV <code class="t">dist=[k1,k2,p1,p2,k3]</code>；MATLAB <code class="t">RadialDistortion=[k1,k2,k3]</code> + <code class="t">TangentialDistortion=[p1,p2]</code>（<b>顺序不同</b>）</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么先归一化再套畸变？k₁ &lt; 0 对应桶形还是枕形？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">张正友标定法</span>
+            <span class="en">Zhang's Method</span>
+            <span class="badge">标定方法</span>
+            <span class="spacer"></span><span class="badge">前置 · 内参矩阵 K</span><span class="badge">前置 · 径向畸变</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">用一张平面棋盘格，从不同角度拍十几张，就能把相机参数算出来，不用昂贵的三维标定块。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">像用一把尺子量十几次同一个物体，每次换个角度，靠多余的约束把误差挤掉。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="txt">每张图求 </span><i>H</i> <span class="sp"> </span><span>⇒</span><span class="sp"> </span> <i>h</i><sub>1</sub><sup><span>⊤</span></sup> <i>K</i><sup>-<span>⊤</span></sup><i>K</i><sup>-1</sup><i>h</i><sub>2</sub>=0,<span class="sp"> </span> <i>h</i><sub>1</sub><sup><span>⊤</span></sup> <i>K</i><sup>-<span>⊤</span></sup><i>K</i><sup>-1</sup><i>h</i><sub>1</sub>=<i>h</i><sub>2</sub><sup><span>⊤</span></sup> <i>K</i><sup>-<span>⊤</span></sup><i>K</i><sup>-1</sup><i>h</i><sub>2</sub></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.calibrateCamera</code> 内部：先 <code class="t">findHomography</code> 闭式解初值，再 LM 精化</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么至少需要 3 张不同姿态的图？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">重投影误差</span>
+            <span class="en">Reprojection Error</span>
+            <span class="badge">质量评估</span>
+            <span class="spacer"></span><span class="badge">前置 · 张正友标定法</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">把算出来的三维点按参数投回图像，看它和真实检测到的角点差多远 —— 差得越小，参数越可信。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">像照着地图走一遍，看终点和实际位置差多少；差得多说明地图画错了。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>E</i>=<span class="sqrt"><span class="rad">√</span><span class="rud"><span class="frac"><span class="num">1</span><span class="den"><i>N</i></span></span><span class="bigop"><span class="op">∑</span><span class="lims"><span><i>N</i></span><span><i>i</i>=1</span></span></span>‖<span class="hat">p</span><sub><i>i</i></sub>-<i>p</i><sub><i>i</i></sub>‖<sup>2</sup></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.calibrateCamera</code> 的 <code class="t">ret</code>（第 1 个返回值）；MATLAB <code class="t">cameraParams.ReprojectionErrors</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">RMS 很小就一定说明参数准吗？（提示：姿态覆盖不足时）</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">平面单应性</span>
+            <span class="en">Homography</span>
+            <span class="badge">标定方法</span>
+            <span class="spacer"></span><span class="badge">前置 · 针孔模型</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">一张平面上的点，投影到另一张平面上的对应关系，用一个 3×3 矩阵就能描述。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">像把一张纸的照片贴在墙上，四个角一对，整张纸的位置就定死了。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>u</i></span><span class="mc"><i>v</i></span><span class="mc">1</span></span></span><span>∼</span> <i>H</i><span class="mtx brk"><span class="mtx-in" style="grid-template-columns:repeat(1,auto)"><span class="mc"><i>X</i></span><span class="mc"><i>Y</i></span><span class="mc">1</span></span></span>,<span class="sp"> </span> <i>H</i>=<i>K</i>[<i>r</i><sub>1</sub><span class="sp"> </span><i>r</i><sub>2</sub><span class="sp"> </span><i>t</i>]</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.findHomography</code>；MATLAB <code class="t">estimateGeometricTransform2D</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么标定板必须放在平面上，而不是随便一个三维物体？</div></div>
+          </div>
+        </div>
+    </div></div>
+      </section>
+      <section class="view" id="v-b-terms" data-part="B">
+        <div id="terms-B" class="term-host">
+    <div class="callout mt2"><span class="ic"></span><div>
+      <b>费曼五段卡</b>：① 白话讲给 12 岁的人 ② 类比 ③ 公式（自研极简 LaTeX 渲染 · 离线可用）
+      ④ <b>代码落点</b>（必须指名具体函数，不许写「见相关代码」）⑤ 自测题。
+    </div></div>
+    <div class="row mt4"><span class="chip on" data-tg="all">全部 7</span><span class="chip " data-tg="匹配基础">匹配基础 3</span><span class="chip " data-tg="相关函数">相关函数 1</span><span class="chip " data-tg="变形描述">变形描述 1</span><span class="chip " data-tg="优化算法">优化算法 1</span><span class="chip " data-tg="求解策略">求解策略 1</span></div>
+    <div class="mt4" style="display:flex;flex-direction:column;gap:16px">
+      <div class="term">
+          <div class="term-h">
+            <span class="t">散斑与子集</span>
+            <span class="en">Speckle Pattern &amp; Subset</span>
+            <span class="badge">匹配基础</span>
+            <span class="spacer"></span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">在试件表面喷一层随机黑白点（散斑），在参考图上取一小块窗口（如 41×41 像素）当作「指纹」，去变形后的图里找它挪到了哪。散斑三条底线：随机、对比度足、斑点大小适中 —— 散斑质量直接决定 DIC 的上限。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">指纹破案：窗口就是从现场揭下来的一小块指纹（灰度分布），变形后的图是人群，要在里面找到「最像」的那个人。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="txt">子集</span>=(2<i>M</i>+1)<span>×</span>(2<i>M</i>+1)<span class="sp"> </span><span class="txt">像素</span>,<span class="sp"> </span> <b class="bf">f</b>=(<i>f</i><sub>1</sub>,<i>f</i><sub>2</sub>,<span>…</span>,<i>f</i><sub><i>n</i></sub>)</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">自研 <code class="t">subset.py</code>（子集提取与可视化）；散斑对比度先拿 <code class="t">cv2.meanStdDev</code> / 直方图粗查；Ncorr 的 ROI 与 subset size 设置</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">窗口太大和太小各有什么问题？（提示：太大抹平局部变形，太小指纹不唯一）</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">双线性插值</span>
+            <span class="en">Bilinear Interpolation</span>
+            <span class="badge">匹配基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 散斑与子集</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">变形后的子集中心不一定正好落在整数像素上（比如落在 120.6, 87.3），那一位置的灰度就得用周围 4 个整数像素按距离「加权摊」出来。没有插值，亚像素精度根本无从谈起。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">站在两块地砖交界线上，问你脚下的「地砖颜色」—— 只能按你离每块砖中心的远近按比例混一混。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>f</i>=(1-<i>a</i>)(1-<i>b</i>)<span class="sp"> </span><i>f</i><sub>00</sub>+<i>a</i>(1-<i>b</i>)<span class="sp"> </span><i>f</i><sub>10</sub>+(1-<i>a</i>)<span class="sp"> </span><i>b</i><span class="sp"> </span><i>f</i><sub>01</sub>+<i>ab</i><span class="sp"> </span><i>f</i><sub>11</sub></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">cv2.remap</code> / <code class="t">cv2.warpAffine</code> 的插值参数；自研 <code class="t">warp.py</code> 要求手写一遍双线性（理解 f00–f11 四角权重）</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么整像素搜索可以不插值、亚像素必须插值？最邻近插值会把误差放大成什么样？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">整像素与亚像素</span>
+            <span class="en">Integer &amp; Sub-pixel Displacement</span>
+            <span class="badge">匹配基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 双线性插值</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">整像素搜索只能告诉你窗口挪了「3 个像素」，但真实位移可能是 3.42 —— 整数部分靠粗搜索，小数部分靠「把窗口搬到 3 像素处，再用形函数 + 优化微调」，直到打分不再上涨。DIC 敢说 0.01 像素精度，说的就是小数部分。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">先问「你在哪个路口」（整像素），再问「路口中心往东多少米」（亚像素）—— 两级定位，缺一不可。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>u</i>=<i>u</i><sub><span class="txt">整</span></sub>+<span>Δ</span> <i>u</i>,<span class="sp"> </span> <span>Δ</span> <i>u</i><span>∈</span>(-1,1)<span class="sp"> </span><span class="txt">px</span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">整像素粗搜可用 <code class="t">cv2.matchTemplate</code>；亚像素由 IC-GN 收敛给出（自研 <code class="t">icgn.py</code>），收敛判据 <code class="t">|dp| &lt; tol</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么亚像素部分不能靠继续加密搜索网格来做？（提示：计算量与精度上限）</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">ZNCC</span>
+            <span class="en">Zero-mean Normalized Cross Correlation</span>
+            <span class="badge">相关函数</span>
+            <span class="spacer"></span><span class="badge">前置 · 散斑与子集</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">在参考图上取一个小窗口（子集），到变形图里找「最像」的位置。ZNCC 是打分方法：先把两个窗口各自减掉自己的平均值，再算相关 —— 亮度整体变了也不影响打分。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">两张透明胶片对着光比花纹：先把各自的底色调一致，再看花纹重合程度。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>C</i>=<span class="frac"><span class="num"><span class="bigop"><span class="op">∑</span></span>(<i>f</i>-<span class="ovl"> </span><i>f</i>)(<i>g</i>-<span class="ovl"> </span><i>g</i>)</span><span class="den"><span class="sqrt"><span class="rad">√</span><span class="rud"><span class="bigop"><span class="op">∑</span></span>(<i>f</i>-<span class="ovl"> </span><i>f</i>)<sup>2</sup><span class="bigop"><span class="op">∑</span></span>(<i>g</i>-<span class="ovl"> </span><i>g</i>)<sup>2</sup></span></span></span></span><span>∈</span>[-1,1]</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">学习任务：纯 NumPy 手写一个；工程对照 <code class="t">cv2.matchTemplate(TM_CCOEFF_NORMED)</code>；Ncorr 内部为 ZNCC/ZNSSD</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么必须减均值？C = 1、0、−1 分别是什么含义？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">形函数</span>
+            <span class="en">Shape Function</span>
+            <span class="badge">变形描述</span>
+            <span class="spacer"></span><span class="badge">前置 · ZNCC</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">子集的变形不只是整体挪动，还会转、会拉、会歪。形函数就是描述「小窗口里的每个点怎么跟着动」的数学假设。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">一小块果冻被推了一把：整体挪了是零阶；同时被拉长、转了角度，是一阶。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><i>x</i>'=<i>x</i>+<i>u</i>+<i>u</i><sub><i>x</i></sub><span>Δ</span> <i>x</i>+<i>u</i><sub><i>y</i></sub><span>Δ</span> <i>y</i>,<span class="sp"> </span><span class="sp"> </span> <b class="bf">p</b>=[<i>u</i>,<span class="sp"> </span><i>u</i><sub><i>x</i></sub>,<span class="sp"> </span><i>u</i><sub><i>y</i></sub>,<span class="sp"> </span><i>v</i>,<span class="sp"> </span><i>v</i><sub><i>x</i></sub>,<span class="sp"> </span><i>v</i><sub><i>y</i></sub>]</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">一阶 6 参数形函数的 warp；Ncorr 默认一阶</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">什么工况下零阶（纯平移）就够用？什么时候必须上一阶？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">IC-GN</span>
+            <span class="en">Inverse Compositional Gauss-Newton</span>
+            <span class="badge">优化算法</span>
+            <span class="spacer"></span><span class="badge">前置 · 形函数</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">迭代求「最像的位置和变形」的算法。聪明之处：Hessian 矩阵只用参考图算<b>一次</b>，之后每轮迭代只重算误差，速度远快于普通高斯-牛顿。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">下山前先把这座山的坡度表做好（只做一次），之后每步只看自己站在哪，不用重新测绘整座山。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span>Δ</span><b class="bf">p</b>=<b class="bf">H</b><sup>-1</sup><span class="bigop"><span class="op">∑</span></span> <span>∇</span> <i>f</i><span class="sp"> </span><span class="frac"><span class="num"><span>∂</span> <i>W</i></span><span class="den"><span>∂</span> <b class="bf">p</b></span></span><span class="sp"> </span>(<i>g</i>-<i>f</i>(<i>W</i>)),<span class="sp"> </span> <b class="bf">p</b><span>←</span><b class="bf">p</b><span>⊗</span><span>Δ</span><b class="bf">p</b></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">icgn.py</code>（本课设核心）；出处 Pan et al., 2013</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么 Hessian 能预计算？（提示：逆组合把 warp 参数化在参考图上）</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">种子传播</span>
+            <span class="en">Reliability-guided Seed Propagation</span>
+            <span class="badge">求解策略</span>
+            <span class="spacer"></span><span class="badge">前置 · IC-GN</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">先在全场最可靠的一个点上算出变形，把它的结果当作邻居的初值，一圈一圈往外推 —— 每个点都从「已经算好的邻居」出发，几乎不会掉进错误的极值。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">一颗石子激起涟漪：中心最可信，一圈圈往外扩散，每圈都拿上一圈当初值。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><b class="bf">p</b><sub>0</sub>(<span class="txt">邻居</span>)=<b class="bf">p</b><sup>*</sup>(<span class="txt">当前种子</span>)</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">seed_propagation.py</code>；Ncorr 的可靠性引导策略</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么从可靠性最高的点开始？如果按从左到右的固定顺序传播会出什么问题？</div></div>
+          </div>
+        </div>
+    </div></div>
+      </section>
+      <section class="view" id="v-c-terms" data-part="C">
+        <div id="terms-C" class="term-host">
+    <div class="callout mt2"><span class="ic"></span><div>
+      <b>费曼五段卡</b>：① 白话讲给 12 岁的人 ② 类比 ③ 公式（自研极简 LaTeX 渲染 · 离线可用）
+      ④ <b>代码落点</b>（必须指名具体函数，不许写「见相关代码」）⑤ 自测题。
+    </div></div>
+    <div class="row mt4"><span class="chip on" data-tg="all">全部 6</span><span class="chip " data-tg="力学基础">力学基础 2</span><span class="chip " data-tg="变形度量">变形度量 2</span><span class="chip " data-tg="应变计算">应变计算 1</span><span class="chip " data-tg="误差处理">误差处理 1</span></div>
+    <div class="mt4" style="display:flex;flex-direction:column;gap:16px">
+      <div class="term">
+          <div class="term-h">
+            <span class="t">位移与应变</span>
+            <span class="en">Displacement &amp; Strain</span>
+            <span class="badge">力学基础</span>
+            <span class="spacer"></span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">位移是「这个点挪了多少」，应变是「相邻点挪的量不一样多」—— 材料被拉、压、剪了。整个试件一起平移时，每个点挪得一样多，位移很大但应变为零。DIC 输出的是位移场，最后要的是应变场。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">一列火车出发：每节车厢都往前挪 100 米（位移相同），车厢之间没有互相拉扯（应变为零）；急刹车时前车停后车还在动，车钩受拉 —— 应变只关心「差多少」。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span>ε</span><sub><i>xx</i></sub>=<span class="frac"><span class="num"><span>∂</span> <i>u</i></span><span class="den"><span>∂</span> <i>x</i></span></span>,<span class="sp"> </span><span class="sp"> </span> <span>ε</span><sub><i>yy</i></sub>=<span class="frac"><span class="num"><span>∂</span> <i>v</i></span><span class="den"><span>∂</span> <i>y</i></span></span>,<span class="sp"> </span><span class="sp"> </span> <span>γ</span><sub><i>xy</i></sub>=<span class="frac"><span class="num"><span>∂</span> <i>u</i></span><span class="den"><span>∂</span> <i>y</i></span></span>+<span class="frac"><span class="num"><span>∂</span> <i>v</i></span><span class="den"><span>∂</span> <i>x</i></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code">自研 <code class="t">strain.py</code>（位移场差分求应变）；对照 MATLAB <code class="t">gradient</code>；注意先去刚体运动（t14）再差分</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">整个试件平移 1 mm，应变是多少？位移场有噪声时，直接差分会发生什么（提示：噪声被放大）？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">主应变</span>
+            <span class="en">Principal Strain</span>
+            <span class="badge">力学基础</span>
+            <span class="spacer"></span><span class="badge">前置 · 位移与应变</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">同一块材料，换个方向量，应变数值就不一样。其中「拉得最狠的那个方向」上的应变叫第一主应变 —— 它跟坐标系怎么摆无关，是材料自己的量。裂纹开裂方向往往垂直于第一主应变方向。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">斜着撕开一袋零食最省力 —— 沿「最容易被拉开」的方向用力。主应变就是帮你在所有方向里找出这个「最狠方向」的数学工具。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span>ε</span><sub>1,2</sub>=<span class="frac"><span class="num"><span>ε</span><sub><i>xx</i></sub>+<span>ε</span><sub><i>yy</i></sub></span><span class="den">2</span></span><span>±</span><span class="sqrt"><span class="rad">√</span><span class="rud">(<span class="frac"><span class="num"><span>ε</span><sub><i>xx</i></sub>-<span>ε</span><sub><i>yy</i></sub></span><span class="den">2</span></span>)<sup>2</sup>+(<span class="frac"><span class="num"><span>γ</span><sub><i>xy</i></sub></span><span class="den">2</span></span>)<sup>2</sup></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">np.linalg.eigh</code>（对称应变矩阵特征值 = 主应变）；Ncorr / 商用软件输出的 max principal 即第一主应变云图</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么主应变不随坐标系旋转改变？最大剪应变与两个主应变是什么关系（提示：(ε₁−ε₂)/2）？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">变形梯度 F</span>
+            <span class="en">Deformation Gradient</span>
+            <span class="badge">变形度量</span>
+            <span class="spacer"></span><span class="badge">前置 · 位移与应变</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">描述一小块材料被拉伸、剪切、旋转了多少的矩阵，由相邻点的位移算出来。它是从「位移」通往「应变」的第一步。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">画在橡胶上的小三角形，拉扯后变成另一个三角形 —— F 就是这两个三角形之间的「变换说明书」。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><b class="bf">F</b>=<span class="frac"><span class="num"><span>∂</span> <b class="bf">x</b></span><span class="den"><span>∂</span> <b class="bf">X</b></span></span>=<b class="bf">I</b>+<span class="frac"><span class="num"><span>∂</span> <b class="bf">u</b></span><span class="den"><span>∂</span> <b class="bf">X</b></span></span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">deformation.py</code>；MATLAB 侧 <code class="t">triSurfaceDeformation.m</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">F 里混着刚体旋转，为什么不能直接拿它当应变用？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">Cauchy-Green 张量</span>
+            <span class="en">Right Cauchy-Green Tensor</span>
+            <span class="badge">变形度量</span>
+            <span class="spacer"></span><span class="badge">前置 · 变形梯度 F</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">把 F 里的刚体旋转「洗掉」、只留下真正拉伸的那一步。应变从它出发才算得干净。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">把一块橡皮先转 90° 再拉长 —— C 只关心拉长了多少，不管转没转。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><b class="bf">C</b>=<b class="bf">F</b><sup><span>⊤</span></sup><b class="bf">F</b>,<span class="sp">  </span> <b class="bf">E</b>=<span class="frac"><span class="num">1</span><span class="den">2</span></span>(<b class="bf">C</b>-<b class="bf">I</b>)</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">deformation.py</code>：F → C → 主拉伸 λ → Green-Lagrange 应变 E</span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">E = 0 时材料一定没变形吗？（提示：纯刚体旋转下 C = I）</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">TCPE</span>
+            <span class="en">Triangular Computer Perception Engine / 三角面应变</span>
+            <span class="badge">应变计算</span>
+            <span class="spacer"></span><span class="badge">前置 · Cauchy-Green 张量</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">不用逐点差分，而是用三角面片上三个点的位移直接求这一小片的应变 —— 对散斑噪声明显更稳。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">三脚架：三条腿的位置一定，整个面的姿态和拉伸就完全确定了。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="txt">三角形三顶点</span> <span>⇒</span> <b class="bf">F</b> <span>⇒</span> <b class="bf">C</b> <span>⇒</span> <b class="bf">E</b><span class="sp"> </span>(<span class="txt">Solav 2014/2016</span>)</div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">tcp_strain.py</code>（核心）；MATLAB 侧 <code class="t">triSurfaceDeformation.m</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么三个点就能完全确定这一片面的应变状态？三点近似共线时会出什么问题？</div></div>
+          </div>
+        </div><div class="term">
+          <div class="term-h">
+            <span class="t">刚体运动消除</span>
+            <span class="en">Rigid Body Motion Removal</span>
+            <span class="badge">误差处理</span>
+            <span class="spacer"></span><span class="badge">前置 · 变形梯度 F</span>
+          </div>
+          <div class="term-b">
+            <div class="feyn"><div class="lab"><span class="n">①</span>白话</div>
+                <div class="val">试件整体平移、整体旋转都不是变形。先把这部分「整体运动」估计出来减掉，剩下的才是真正的应变。</div></div><div class="feyn"><div class="lab"><span class="n">②</span>类比</div>
+                <div class="val">拍照时手抖了 —— 人没动，照片糊了。先把「手抖」这个整体运动估计出来减掉。</div></div>
+            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+              <div class="val"><div class="formula fx-wrap"><span class="bigop"><span class="op"><span class="txt">min</span></span><span class="lims"><span><b class="bf">R</b>,<b class="bf">t</b></span></span></span><span class="sp"> </span>‖<b class="bf">U</b>-(<b class="bf">R</b><b class="bf">X</b>+<b class="bf">t</b>)‖,<span class="sp"> </span> <span class="txt">SVD 求最优刚体变换</span></div></div></div>
+            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+              <div class="val"><span class="code"><code class="t">rbm.py</code>；MATLAB 侧 <code class="t">rigidTransformation.m</code></span></div></div>
+            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
+              <div class="val">为什么用 SVD 能求最优刚体变换？如果实验夹持端完全固定，还需要这一步吗？</div></div>
+          </div>
+        </div>
+    </div></div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 实验 ------------------------ -->
+      <section class="view" id="v-a-labs" data-part="A">
+        <div class="lab-host" data-lab-part="A">
+    
+    <div class="row mt2">
+      <div class="field" style="flex:1;min-width:220px">
+        <input class="input" data-lab-q="1" placeholder="搜索实验名称 / 标签…" value="">
+      </div>
+      <div class="row tight"><span class="chip on" data-lf="all">全部 0</span></div>
+      <span class="spacer"></span>
+      <button class="btn primary" data-new="1">+ 新建实验</button>
+    </div>
+    <div class="mt4"><div class="empty">
+      <div class="big">A 部分的实验板块是空的</div>
+      <div class="sm">内容由你自己添加，工作台只提供结构和归档。</div>
+      <button class="btn primary" data-new="1">+ 新建第一个实验</button>
+      <div class="box">每个实验要填四样东西：<br>
+        ① 项目名称　② 流程（分步）<br>
+        ③ 实验数据（量 / 值 / 单位）　④ 结果（指标 / 判定）<br><br>
+        填完可导出 labs.json 进 Git，换台电脑 import 就能接着用。</div>
+    </div></div></div>
+      </section>
+      <section class="view" id="v-b-labs" data-part="B">
+        <div class="lab-host" data-lab-part="B">
+    <div class="callout mt2"><span class="ic"></span><div>
+        2D-DIC 图像匹配引擎的实验内容<b>后续开发</b> —— 结构现在就有，可以先建占位条目。
+      </div></div>
+    <div class="row mt2">
+      <div class="field" style="flex:1;min-width:220px">
+        <input class="input" data-lab-q="1" placeholder="搜索实验名称 / 标签…" value="">
+      </div>
+      <div class="row tight"><span class="chip on" data-lf="all">全部 0</span></div>
+      <span class="spacer"></span>
+      <button class="btn primary" data-new="1">+ 新建实验</button>
+    </div>
+    <div class="mt4"><div class="empty">
+      <div class="big">B 部分的实验板块是空的</div>
+      <div class="sm">内容后续开发 —— 现在也可以先建占位条目，结构是现成的。</div>
+      <button class="btn primary" data-new="1">+ 新建第一个实验</button>
+      <div class="box">每个实验要填四样东西：<br>
+        ① 项目名称　② 流程（分步）<br>
+        ③ 实验数据（量 / 值 / 单位）　④ 结果（指标 / 判定）<br><br>
+        填完可导出 labs.json 进 Git，换台电脑 import 就能接着用。</div>
+    </div></div></div>
+      </section>
+      <section class="view" id="v-c-labs" data-part="C">
+        <div class="lab-host" data-lab-part="C">
+    <div class="callout mt2"><span class="ic"></span><div>
+        变形后处理与系统封装的实验内容<b>后续开发</b> —— 结构现在就有，可以先建占位条目。
+      </div></div>
+    <div class="row mt2">
+      <div class="field" style="flex:1;min-width:220px">
+        <input class="input" data-lab-q="1" placeholder="搜索实验名称 / 标签…" value="">
+      </div>
+      <div class="row tight"><span class="chip on" data-lf="all">全部 0</span></div>
+      <span class="spacer"></span>
+      <button class="btn primary" data-new="1">+ 新建实验</button>
+    </div>
+    <div class="mt4"><div class="empty">
+      <div class="big">C 部分的实验板块是空的</div>
+      <div class="sm">内容后续开发 —— 现在也可以先建占位条目，结构是现成的。</div>
+      <button class="btn primary" data-new="1">+ 新建第一个实验</button>
+      <div class="box">每个实验要填四样东西：<br>
+        ① 项目名称　② 流程（分步）<br>
+        ③ 实验数据（量 / 值 / 单位）　④ 结果（指标 / 判定）<br><br>
+        填完可导出 labs.json 进 Git，换台电脑 import 就能接着用。</div>
+    </div></div></div>
+      </section>
+
+      <!-- ------------------------ 工具 · 结果上传 ------------------------ -->
+      <section class="view on" id="v-upload">
+        <div class="callout warn mt2"><span class="ic"></span><div>
+          <b>参数引用是必填项</b>：没选参数引用，提交按钮直接置灰。理由 ——
+          内参变了位移场就变了，三个月后没人能凭记忆复原是哪一版标定参数。
+        </div></div>
+
+        <div class="sec-t"><h2>上传一条结果</h2><span class="hint">归档路径自动拼接，不许手填</span></div>
+        <div class="card"><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>实验类型<span class="req">*</span></label>
+              <select class="select" id="u-type"><option value="calibration">标定参数（内参 / 畸变 / 外参）</option><option value="speckle">散斑图像（原始散斑图）</option><option value="displacement">位移场（U / V 位移场）</option><option value="strain">应变场（Exx / Eyy / Exy）</option><option value="correlation">相关系数云图（ZNCC 相关云图）</option></select></div>
+            <div class="field"><label>成员<span class="req">*</span></label>
+              <select class="select" id="u-member">
+                <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              </select></div>
+            <div class="field"><label>日期<span class="req">*</span></label>
+              <input class="input mono" id="u-date" placeholder="2026-09-28"></div>
+            <div class="field"><label>版本<span class="req">*</span></label>
+              <input class="input mono" id="u-version" value="v1.0"></div>
+            <div class="field full"><label>参数引用<span class="req">*</span></label>
+              <input class="input mono err" id="u-params" list="params-list" placeholder="records/2026-09-28_studio-pc.json">
+              <datalist id="params-list"></datalist>
+              <span class="hint" id="u-params-hint">还没有档案就先手填一个路径（如 records/2026-09-28_studio-pc.json），它只是引用标签，不要求文件此刻已存在。</span></div>
+            <div class="field full"><label>摘要描述</label>
+              <textarea class="textarea" id="u-summary" placeholder="单相机内参测定，24 张棋盘格，锁定曝光与对焦"></textarea></div>
+            <div class="field full"><label>结果指标</label>
+              <input class="input mono" id="u-metrics" placeholder="rms_px=0.24; fx=1250.31; fy=1250.02; k1=-0.2814"></div>
+            <div class="field full"><label>文件</label>
+              <input type="file" class="input" id="u-file" multiple="">
+              <span class="hint">文件会落到 uploads/&lt;实验类型&gt;/&lt;成员&gt;/&lt;日期&gt;_&lt;版本&gt;/</span></div>
+          </div>
+
+          <div class="hr"></div>
+          <div class="row">
+            <div class="field" style="flex:1;min-width:260px">
+              <label>归档路径预演</label>
+              <div class="code" id="u-preview">（参数不全，无法拼接）</div>
+            </div>
+            <button class="btn primary" id="u-submit" style="align-self:flex-end" disabled="" title="参数引用必填">提交</button>
+          </div>
+          <div id="u-errors" class="mt2"><div class="inline-err">· 参数引用必填 —— 内参变了位移场就变了，必须能追溯是哪一版标定参数</div></div>
+        </div></div>
+
+        <div class="sec-t"><h2>已上传</h2><span class="hint">按实验类型 + 用户归档</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="up-list"><tbody><tr><td colspan="8" class="dim small" style="padding:20px 12px">
+         还没有上传记录。填完上面的表单点「提交」，归档路径会自动拼好并落库。</td></tr></tbody></table></div></div>
+      </section>
+
+      <!-- ------------------------ 工具 · 协同同步 ------------------------ -->
+      <section class="view" id="v-sync">
+        <div class="callout mt2 ok" id="lan-share" style="display:none"><span class="ic"></span><div>
+          <b>同一校园网的同学直接访问：</b><span class="mono" id="lan-urls">…</span>
+          <div class="tiny muted mt2">首次访问时服务器电脑会弹 Windows 防火墙询问，点「允许访问」即可；换网络后 IP 会变，以本页显示为准。</div>
+        </div></div>
+        <div class="row mt2">
+          <span class="small muted">同步动作在这里登记 —— 谁、什么时候、把哪批数据推到了哪条通道</span>
+          <span class="spacer"></span>
+          <button class="btn primary" id="sync-add">+ 记录一次同步</button>
+        </div>
+        <div class="grid g2 mt4">
+          <div class="card"><div class="card-b">
+            <div class="row"><span class="badge lg">SMB 共享目录</span><span class="spacer"></span><span class="tiny muted">二进制通道</span></div>
+            <div class="formula mt3">\\10.20.30.40\dic-course\</div>
+            <p class="dim small mt3">走散斑原图、棋盘格图、云图 PNG —— GB 级二进制，传输快，<b>但没版本历史</b>。</p>
+          </div></div>
+          <div class="card"><div class="card-b">
+            <div class="row"><span class="badge lg">内网 Git</span><span class="spacer"></span><span class="tiny muted">文本通道</span></div>
+            <div class="formula mt3">http://10.20.30.41/git/dic-course.git</div>
+            <p class="dim small mt3">走参数 JSON、元数据、结果表、文档 —— 有版本历史、能合并、<b>能检测冲突</b>。</p>
+          </div></div>
+        </div>
+        <div class="callout mt4"><span class="ic"></span><div>
+          两者靠 <span class="mono">manifest.json</span> 里的 <span class="mono">path</span> +
+          <span class="mono">sha256</span> 关联 —— <b>Git 里只存清单与哈希，照片不进 Git</b>。
+        </div></div>
+
+        <div class="sec-t"><h2>冲突台账</h2><span class="hint">三类：参数 / 图像 / 结果。任何冲突都不许静默覆盖</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="cf-list"><tbody><tr><td colspan="7" class="dim small" style="padding:20px 12px">
+         暂无冲突。导入同名实验时会自动登记一条冲突（策略：两份都留，绝不静默覆盖）。</td></tr></tbody></table></div></div>
+
+        <div class="sec-t"><h2>同步日志</h2></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="sy-list"><tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">还没有同步记录。</td></tr></tbody></table></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============================ 实验编辑弹层 ============================ -->
+<div class="mask" id="lab-mask">
+  <div class="modal">
+    <div class="modal-h">
+      <h2 id="lab-modal-t">新建实验</h2>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" id="lab-close">✕</button>
+    </div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>所属部分<span class="req">*</span></label>
+          <select class="select" id="f-part">
+            <option value="A">A · 立体视觉标定与三维重建</option>
+            <option value="B">B · 2D-DIC 图像匹配引擎</option>
+            <option value="C">C · 变形后处理与系统封装</option>
+          </select></div>
+        <div class="field"><label>状态</label>
+          <select class="select" id="f-status">
+            <option value="planned">planned 未开展</option>
+            <option value="running">running 进行中</option>
+            <option value="done">done 已完成</option>
+            <option value="blocked">blocked 受阻</option>
+            <option value="dropped">dropped 已放弃</option>
+          </select></div>
+        <div class="field"><label>负责人</label>
+          <select class="select" id="f-owner">
+            <option value="">未指定</option>
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+          </select></div>
+        <div class="field"><label>标签</label>
+          <input class="input" id="f-tags" placeholder="标定, 内参 （逗号分隔）"></div>
+        <div class="field full"><label>项目名称<span class="req">*</span></label>
+          <input class="input" id="f-name" placeholder="单相机内参测定"></div>
+        <div class="field full"><label>目的 / 想验证什么</label>
+          <textarea class="textarea" id="f-goal" placeholder="例如：验证 24 张棋盘格姿态是否足够把 fx 的不确定度压到 0.5% 以内"></textarea></div>
+        <div class="field full"><label>方法一句话</label>
+          <input class="input" id="f-method" placeholder="张正友标定法，OpenCV calibrateCamera"></div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">流程</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="step">+ 加一步</button></div>
+      <div class="rep" id="rep-steps"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">实验数据</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="data">+ 加一条</button></div>
+      <div class="rep" id="rep-data"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">结果</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="result">+ 加一条</button></div>
+      <div class="rep" id="rep-results"></div>
+    </div>
+    <div class="modal-f">
+      <span class="tiny muted" id="lab-modal-hint"></span>
+      <span class="spacer"></span>
+      <button class="btn danger hide" id="lab-del">删除</button>
+      <button class="btn" id="lab-cancel">取消</button>
+      <button class="btn primary" id="lab-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 采集登记弹层 ============================ -->
+<div class="mask" id="sample-mask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-h"><h2>登记一次采集</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="sample-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>成员<span class="req">*</span></label>
+          <select class="select" id="s-member"><option>A</option><option>B</option><option>C</option></select></div>
+        <div class="field"><label>类型<span class="req">*</span></label>
+          <select class="select" id="s-kind">
+            <option value="chessboard">chessboard 棋盘格</option>
+            <option value="speckle">speckle 散斑</option>
+          </select></div>
+        <div class="field"><label>张数</label><input class="input mono" id="s-count" value="24"></div>
+        <div class="field"><label>路径</label><input class="input mono" id="s-path" placeholder="02-images/chessboard/A"></div>
+        <div class="field full"><label>备注</label><input class="input" id="s-note" placeholder="锁定曝光与对焦；9×6@25mm 陶瓷板"></div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="spacer"></span>
+      <button class="btn" data-close="sample-mask">取消</button>
+      <button class="btn primary" id="s-save">保存</button></div>
+  </div>
+</div>
+
+<!-- ============================ 同步登记弹层 ============================ -->
+<div class="mask" id="sync-mask">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-h"><h2>记录一次同步</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="sync-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>通道<span class="req">*</span></label>
+          <select class="select" id="y-channel">
+            <option value="smb">smb — 共享目录（走二进制）</option>
+            <option value="git">git — 内网 Git（走清单）</option>
+          </select></div>
+        <div class="field"><label>动作</label>
+          <select class="select" id="y-action">
+            <option value="push">push 上传</option>
+            <option value="pull">pull 拉取</option>
+            <option value="scan">scan 扫描比对</option>
+          </select></div>
+        <div class="field full"><label>端点</label>
+          <input class="input mono" id="y-endpoint" placeholder="\\10.20.30.40\dic-course\"></div>
+        <div class="field"><label>文件数</label><input class="input mono" id="y-count" value="0"></div>
+        <div class="field"><label>结果</label>
+          <select class="select" id="y-result">
+            <option value="ok">ok</option>
+            <option value="partial">partial 部分成功</option>
+            <option value="failed">failed 失败</option>
+          </select></div>
+        <div class="field full"><label>备注</label>
+          <input class="input" id="y-message" placeholder="例如：A 的棋盘格 24 张已推送到共享目录"></div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="spacer"></span>
+      <button class="btn" data-close="sync-mask">取消</button>
+      <button class="btn primary" id="y-save">保存</button></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="/static/js/data.js"></script>
+<script src="/static/js/latex.js"></script>
+<script src="/static/js/app.js"></script>
+
+
+</body></html>

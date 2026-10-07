@@ -1,0 +1,62 @@
+{
+  "kind": "dic-workbench-labs",
+  "version": 1,
+  "exported_at": "2026-10-03 21:56:06",
+  "count": 1,
+  "labs": [
+    {
+      "id": "lab-0001",
+      "seq": 1,
+      "name": "单相机内参测定",
+      "goal": "验证 24 张棋盘格姿态是否足够把 fx 不确定度压到 0.5% 以内",
+      "method": "张正友标定法，OpenCV calibrateCamera",
+      "steps": [
+        {
+          "no": 1,
+          "title": "拍标定图",
+          "detail": "锁定曝光与对焦"
+        },
+        {
+          "no": 2,
+          "title": "检测角点",
+          "detail": "findChessboardCorners + cornerSubPix"
+        },
+        {
+          "no": 3,
+          "title": "解 K 与畸变",
+          "detail": "calibrateCamera 一次同时得到 K 和 dist"
+        }
+      ],
+      "data": [
+        {
+          "name": "fx",
+          "value": "1250.31",
+          "unit": "px",
+          "note": ""
+        },
+        {
+          "name": "图像数",
+          "value": "24",
+          "unit": "张",
+          "note": "覆盖 92%"
+        }
+      ],
+      "results": [
+        {
+          "key": "rms_px",
+          "value": "0.24",
+          "verdict": "pass",
+          "note": "阈值 0.3"
+        }
+      ],
+      "status": "done",
+      "owner": "A",
+      "tags": [
+        "标定",
+        "内参"
+      ],
+      "created_at": "2026-10-03 21:55:52",
+      "updated_at": "2026-10-03 21:55:52"
+    }
+  ]
+}

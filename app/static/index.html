@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIC 课设工作台</title>
+<!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <!-- ============================ 侧栏 ============================ -->
+  <!-- ≤700px 时侧栏收成抽屉：#nav-btn 打开，点遮罩或按 Esc 收起。
+       宽屏（>880px）上同一个按钮把侧栏折成图标条，给流程/名词页的分栏对照腾宽度。 -->
+  <div class="nav-scrim" id="nav-scrim"></div>
+  <aside class="nav" id="nav">
+    <div class="nav-brand">
+      <div class="mark"><i></i>DIC 课设工作台</div>
+      <div class="sub" id="nav-course">基于 DuoDIC 的独立 3D-DIC 系统</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">总览</div>
+      <div class="nav-i on" data-v="overview"><span class="idx">◆</span><span class="lbl">整个课设的进度</span><span class="dot" id="d-overview"></span></div>
+    </div>
+
+    <!-- 讲义与资料：老师放的 Word / Markdown / PDF，学生第一个要看的东西。
+         迭代10 前它只活在「讲课台 → 已有讲义」那层表单里，学生侧没有任何入口。 -->
+    <div class="nav-group">
+      <div class="nav-group-t">讲义与资料</div>
+      <div class="nav-i" data-v="docs" title="老师放的讲义正文与附件（Word / Markdown / PDF）">
+        <span class="idx">▤</span><span class="lbl">讲义与附件</span><span class="dot" id="d-docs"></span></div>
+    </div>
+
+    <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
+         只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-a">A · 标定与三维重建</div>
+      <div class="nav-i" data-v="a-flow" title="A 部分 · 总览流程"><span class="idx">A1</span><span class="lbl">总览流程</span><span class="dot" id="d-a-flow"></span></div>
+      <div class="nav-i" data-v="a-terms" title="A 部分 · 名词解释"><span class="idx">A2</span><span class="lbl">名词解释</span><span class="dot" id="d-a-terms"></span></div>
+      <div class="nav-i" data-v="a-labs" title="A 部分 · 实验"><span class="idx">A3</span><span class="lbl">实验</span><span class="dot" id="d-a-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-b">B · 2D-DIC 引擎</div>
+      <div class="nav-i" data-v="b-flow" title="B 部分 · 总览流程"><span class="idx">B1</span><span class="lbl">总览流程</span><span class="dot" id="d-b-flow"></span></div>
+      <div class="nav-i" data-v="b-terms" title="B 部分 · 名词解释"><span class="idx">B2</span><span class="lbl">名词解释</span><span class="dot" id="d-b-terms"></span></div>
+      <div class="nav-i" data-v="b-labs" title="B 部分 · 实验"><span class="idx">B3</span><span class="lbl">实验</span><span class="dot" id="d-b-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t" id="gt-c">C · 后处理与封装</div>
+      <div class="nav-i" data-v="c-flow" title="C 部分 · 总览流程"><span class="idx">C1</span><span class="lbl">总览流程</span><span class="dot" id="d-c-flow"></span></div>
+      <div class="nav-i" data-v="c-terms" title="C 部分 · 名词解释"><span class="idx">C2</span><span class="lbl">名词解释</span><span class="dot" id="d-c-terms"></span></div>
+      <div class="nav-i" data-v="c-labs" title="C 部分 · 实验"><span class="idx">C3</span><span class="lbl">实验</span><span class="dot" id="d-c-labs"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">工具</div>
+      <div class="nav-i" data-v="upload"><span class="idx">▲</span><span class="lbl">结果上传</span><span class="dot" id="d-upload"></span></div>
+      <div class="nav-i" data-v="sync"><span class="idx">⇄</span><span class="lbl">协同同步</span><span class="dot" id="d-sync"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">老师</div>
+      <div class="nav-i" data-v="teacher"><span class="idx">✦</span><span class="lbl">讲课台</span><span class="dot" id="d-teacher"></span></div>
+    </div>
+
+    <div class="nav-foot">
+      <span id="db-stat" class="mono tiny">连接中…</span>
+      <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
+    </div>
+  </aside>
+
+  <!-- ============================ 主区 ============================ -->
+  <div class="main">
+    <header class="top">
+      <button class="btn sm ghost" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏">☰</button>
+      <h1 id="vtitle">总览</h1>
+      <span class="crumb" id="vsub"></span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
+      <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
+      <input type="file" id="import-file" accept="application/json" class="hide">
+    </header>
+
+    <main class="body" id="body">
+      <!-- ---------------------------- 总览：整个课设 ---------------------------- -->
+      <section class="view on" id="v-overview">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b id="ov-final"></b>
+        </div></div>
+        <div class="row mt3">
+          <button class="btn primary" id="dossier-btn">⬇ 导出交付包（zip）</button>
+          <span class="tiny muted">实验记录 + 上传台账 + 已归档文件 + 自动生成的交付说明 —— 中期/答辩前点一下，拿到能直接交的文件</span>
+        </div>
+
+        <div class="sec-t"><h2>现在什么状态</h2><span class="hint">实时读自已有的进度 / 实验 / 上传 / 冲突 / 草稿表 —— 没有新增任何接口或数据表</span></div>
+        <div class="grid g4" id="ov-status"><div class="empty sm">读取中…</div></div>
+
+        <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
+        <div class="grid g3" id="ov-parts"></div>
+
+        <div class="sec-t"><h2>数据接口链</h2><span class="hint">三人协作的粘合剂 —— 改接口 = 全员返工，改前必须三方确认</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"></table></div></div>
+
+        <div class="sec-t"><h2>今日三件事</h2><span class="hint">跨三个部分，按推进顺序排</span></div>
+        <div class="card"><div class="card-b flush" id="ov-todo"></div></div>
+
+        <div class="sec-t"><h2>老师布置</h2><span class="hint">任务与待完成的实验 —— 由老师在「讲课台」发布</span></div>
+        <div class="card"><div class="card-b flush" id="ov-teacher"></div></div>
+      </section>
+
+      <!-- ------------------------ 讲义与资料（迭代10，只读） ------------------------ -->
+      <!-- 学生在自己那一侧第一次有了"老师发的文件在哪"的答案。讲义正文用自研极简
+           Markdown 渲染（md.js），附件按类型分流打开：PDF 走浏览器内置阅读器
+           （<iframe>，零第三方资产），图片 <img>，其余一律给下载 + 一句说明。 -->
+      <section class="view" id="v-docs">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b>老师放的讲义与附件</b> —— 讲义正文由老师在「讲课台」发布，这里<b>只读</b>，
+          没有编辑入口。附件是真落盘在 <span class="mono">handouts/</span> 的原始文件，
+          <b>不联网、不引外部字体或阅读器</b>。
+        </div></div>
+        <div class="row mt3" id="docs-filter"></div>
+        <div id="docs-list" class="mt3"></div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 流程 ------------------------ -->
+      <!-- A / B / C 三份同构，由 app.js 按 part 渲染 -->
+      <section class="view" id="v-a-flow" data-part="A">
+        <div id="flow-head-A"></div>
+        <div class="split" id="flow-split-A">
+          <div class="split-main">
+            <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+            <div class="card"><div class="card-b flush" id="flow-steps-A"></div></div>
+          </div>
+          <aside class="dock" id="flow-dock-A"></aside>
+        </div>
+      </section>
+
+      <section class="view" id="v-b-flow" data-part="B">
+        <div id="flow-head-B"></div>
+        <div class="split" id="flow-split-B">
+          <div class="split-main">
+            <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+            <div class="card"><div class="card-b flush" id="flow-steps-B"></div></div>
+          </div>
+          <aside class="dock" id="flow-dock-B"></aside>
+        </div>
+      </section>
+
+      <section class="view" id="v-c-flow" data-part="C">
+        <div id="flow-head-C"></div>
+        <div class="split" id="flow-split-C">
+          <div class="split-main">
+            <div class="sec-t"><h2>流程步骤</h2><span class="hint">输入 / 输出 / 关键调用 / 验收线 / 坑 —— 点右上角 chip 可改状态</span></div>
+            <div class="card"><div class="card-b flush" id="flow-steps-C"></div></div>
+          </div>
+          <aside class="dock" id="flow-dock-C"></aside>
+        </div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 名词解释 ------------------------ -->
+      <!-- 名词卡 = 输入 + 输出：先自己复述（四问），再对账。评分完全离线，
+           没有可复现的理解证据就不写「已掌握」。 -->
+      <section class="view" id="v-a-terms" data-part="A">
+        <div class="terms-bar">
+          <button class="btn sm" id="recite-mode-btn-A" data-recite-mode title="先自己讲一遍，再对照卡片">◑ 复述模式（先盖住答案）</button>
+          <span class="tiny muted" id="recite-stat-A">复述记录读取中…</span>
+        </div>
+        <div id="terms-A" class="term-host"></div>
+      </section>
+      <section class="view" id="v-b-terms" data-part="B">
+        <div class="terms-bar">
+          <button class="btn sm" id="recite-mode-btn-B" data-recite-mode title="先自己讲一遍，再对照卡片">◑ 复述模式（先盖住答案）</button>
+          <span class="tiny muted" id="recite-stat-B">复述记录读取中…</span>
+        </div>
+        <div id="terms-B" class="term-host"></div>
+      </section>
+      <section class="view" id="v-c-terms" data-part="C">
+        <div class="terms-bar">
+          <button class="btn sm" id="recite-mode-btn-C" data-recite-mode title="先自己讲一遍，再对照卡片">◑ 复述模式（先盖住答案）</button>
+          <span class="tiny muted" id="recite-stat-C">复述记录读取中…</span>
+        </div>
+        <div id="terms-C" class="term-host"></div>
+      </section>
+
+      <!-- ------------------------ 各部分 · 实验 ------------------------ -->
+      <section class="view" id="v-a-labs" data-part="A">
+        <div class="lab-host" data-lab-part="A"></div>
+      </section>
+      <section class="view" id="v-b-labs" data-part="B">
+        <div class="lab-host" data-lab-part="B"></div>
+      </section>
+      <section class="view" id="v-c-labs" data-part="C">
+        <div class="lab-host" data-lab-part="C"></div>
+      </section>
+
+      <!-- ------------------------ 工具 · 结果上传 ------------------------ -->
+      <section class="view" id="v-upload">
+        <div class="callout warn mt2"><span class="ic"></span><div>
+          <b>参数引用是必填项</b>：没选参数引用，提交按钮直接置灰。理由 ——
+          内参变了位移场就变了，三个月后没人能凭记忆复原是哪一版标定参数。
+        </div></div>
+
+        <div class="sec-t"><h2>上传一条结果</h2><span class="hint">归档路径自动拼接，不许手填</span></div>
+        <div class="card"><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>实验类型<span class="req">*</span></label>
+              <select class="select" id="u-type"></select></div>
+            <div class="field"><label>关联实验（可选）</label>
+              <select class="select" id="u-lab"><option value="">暂不关联</option></select>
+              <span class="hint">把这次结果挂到"实验"板块的某个实验下，交接时对得上号</span></div>
+            <div class="field"><label>成员<span class="req">*</span></label>
+              <select class="select" id="u-member">
+                <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              </select></div>
+            <div class="field"><label>日期<span class="req">*</span></label>
+              <input class="input mono" id="u-date" placeholder="2026-09-28"></div>
+            <div class="field"><label>版本<span class="req">*</span></label>
+              <input class="input mono" id="u-version" value="v1.0"></div>
+            <div class="field full"><label>参数引用<span class="req">*</span></label>
+              <input class="input mono" id="u-params" list="params-list"
+                     placeholder="records/2026-09-28_studio-pc.json">
+              <datalist id="params-list"></datalist>
+              <span class="hint" id="u-params-hint">指向这次结果所用的那一版标定参数文件</span></div>
+            <div class="field full"><label>摘要描述</label>
+              <textarea class="textarea" id="u-summary" placeholder="单相机内参测定，24 张棋盘格，锁定曝光与对焦"></textarea></div>
+            <div class="field full"><label>结果指标</label>
+              <input class="input mono" id="u-metrics" placeholder="rms_px=0.24; fx=1250.31; fy=1250.02; k1=-0.2814"></div>
+            <div class="field full"><label>文件</label>
+              <input type="file" class="input" id="u-file" multiple>
+              <span class="hint">文件会落到 uploads/&lt;实验类型&gt;/&lt;成员&gt;/&lt;日期&gt;_&lt;版本&gt;/</span></div>
+          </div>
+
+          <div class="hr"></div>
+          <div class="row">
+            <div class="field" style="flex:1;min-width:260px">
+              <label>归档路径预演</label>
+              <div class="code" id="u-preview">—</div>
+            </div>
+            <button class="btn primary" id="u-submit" style="align-self:flex-end">提交</button>
+          </div>
+          <div id="u-errors" class="mt2"></div>
+        </div></div>
+
+        <div class="sec-t"><h2>已上传</h2><span class="hint">按实验类型 + 用户归档</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="up-list"></table></div></div>
+      </section>
+
+      <!-- ------------------------ 工具 · 协同同步 ------------------------ -->
+      <section class="view" id="v-sync">
+        <div class="callout mt2 ok" id="lan-share" style="display:none"><span class="ic"></span><div>
+          <b>同一校园网的同学直接访问：</b><span class="lan-list" id="lan-urls">…</span>
+          <button class="btn sm" id="lan-copy" type="button">复制地址</button>
+          <div class="tiny muted mt2">首次访问时服务器电脑会弹 Windows 防火墙询问，点「允许访问」即可；换网络后 IP 会变，以本页显示为准。</div>
+        </div></div>
+        <div class="row mt2">
+          <span class="small muted">同步动作在这里登记 —— 谁、什么时候、把哪批数据推到了哪条通道</span>
+          <span class="spacer"></span>
+          <button class="btn primary" id="sync-add">+ 记录一次同步</button>
+        </div>
+        <div class="grid g2 mt4">
+          <div class="card"><div class="card-b">
+            <div class="row"><span class="badge lg">SMB 共享目录</span><span class="spacer"></span><span class="tiny muted">二进制通道 · 示例地址</span></div>
+            <div class="formula mt3">\\10.20.30.40\dic-course\</div>
+            <p class="dim small mt3">走散斑原图、棋盘格图、云图 PNG —— GB 级二进制，传输快，<b>但没版本历史</b>。上面是<b>示例占位地址</b>，按小组实际共享路径替换（记录同步时填真实地址即可）。</p>
+          </div></div>
+          <div class="card"><div class="card-b">
+            <div class="row"><span class="badge lg">内网 Git</span><span class="spacer"></span><span class="tiny muted">文本通道 · 示例地址</span></div>
+            <div class="formula mt3">http://10.20.30.41/git/dic-course.git</div>
+            <p class="dim small mt3">走参数 JSON、元数据、结果表、文档 —— 有版本历史、能合并、<b>能检测冲突</b>。同样是<b>示例占位地址</b>，按小组实际仓库替换。</p>
+          </div></div>
+        </div>
+        <div class="callout mt4"><span class="ic"></span><div>
+          两者靠 <span class="mono">manifest.json</span> 里的 <span class="mono">path</span> +
+          <span class="mono">sha256</span> 关联 —— <b>Git 里只存清单与哈希，照片不进 Git</b>。
+        </div></div>
+
+        <div class="sec-t"><h2>冲突台账</h2><span class="hint">三类：参数 / 图像 / 结果。任何冲突都不许静默覆盖</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="cf-list"></table></div></div>
+
+        <div class="sec-t"><h2>同步日志</h2></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="sy-list"></table></div></div>
+      </section>
+
+      <!-- ==================== 老师 · 讲课台 ==================== -->
+      <section class="view" id="v-teacher">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b>讲课台（老师用）</b> —— 放讲义 → 自动生成名词解释草稿（费曼五段）→ 审阅发布 → 布置任务与实验。<br>
+          生成是<b>规则的搬运</b>：只把讲义里已经写着的话搬到卡片对应那一栏；讲义里没写的段落留空，
+          标成「待补充」—— 不替你编，也不联网。
+        </div></div>
+
+        <!-- ① 放讲义 -->
+        <div class="sec-t"><h2>① 放讲义</h2>
+          <span class="hint">支持 markdown 与 <span class="mono">$公式$</span>；「## 术语名」的小节标题会被直接当成术语</span></div>
+        <div class="card"><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>讲义标题<span class="req">*</span></label>
+              <input class="input" id="h-title" placeholder="第二部分讲义 · 2D-DIC 匹配引擎"></div>
+            <div class="field"><label>归属部分<span class="req">*</span></label>
+              <select class="select" id="h-part">
+                <option value="A">A · 立体视觉标定与三维重建</option>
+                <option value="B">B · 2D-DIC 图像匹配引擎</option>
+                <option value="C">C · 变形后处理与系统封装</option>
+              </select></div>
+            <div class="field full"><label>讲义正文<span class="req">*</span></label>
+              <textarea class="textarea mono" id="h-body" rows="10" placeholder="## 3.1 子集（Subset）
+
+子集是指在参考图像上以某个点为中心、取一个 (2M+1)×(2M+1) 的方形窗口。
+就像用放大镜看报纸：放大镜太大，一格里混进了不同行的字。
+代码落点：`cv2.matchTemplate`"></textarea>
+              <span class="hint">抽得最准的三种写法：① 「## 术语名」小节标题 ② 「X 是 …」完整定义句 ③ 行内代码 `` `函数名` `` 与 <span class="mono">$$公式$$</span></span></div>
+            <div class="field full"><label>附件（可选）</label>
+              <input type="file" class="input" id="h-file" multiple>
+              <span class="hint">PDF / 图片等原始讲义落到 <span class="mono">handouts/</span>，正文以左框为准</span></div>
+          </div>
+          <div class="hr"></div>
+          <div class="row">
+            <button class="btn primary" id="h-save">保存讲义</button>
+            <button class="btn" id="h-analyze">先看看能抽出什么</button>
+            <button class="btn hide" id="h-cancel">取消编辑</button>
+            <span class="tiny muted" id="h-analysis"></span>
+          </div>
+        </div></div>
+
+        <div class="sec-t"><h2>已有讲义</h2><span class="hint">点「解析生成」把讲义变成名词卡草稿</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="h-list"></table></div></div>
+
+        <!-- ② 名词卡草稿 -->
+        <div class="sec-t"><h2>② 名词解释草稿（费曼五段）</h2>
+          <span class="hint">逐张审阅：缺的段落补上，确认了再发布</span></div>
+        <div class="row" id="d-chips"></div>
+        <div class="card mt3"><div class="card-b">
+          <div class="row">
+            <button class="btn primary" id="d-batch">发布全部高置信</button>
+            <span class="tiny muted">发布 = 写进 <span class="mono">data/terms.json</span>（改前自动备份 + 留台账），
+              学生一刷新就能在对应部分的「名词解释」页看到</span>
+          </div>
+        </div></div>
+        <div id="d-list" class="mt4"></div>
+
+        <!-- ③ 布置任务 -->
+        <div class="sec-t"><h2>③ 布置任务</h2><span class="hint">学生在总览页的「老师布置」里看得到</span></div>
+        <div class="card"><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>任务标题<span class="req">*</span></label>
+              <input class="input" id="t-title" placeholder="第 6 周：完成一阶形函数推导并跑通最小算例"></div>
+            <div class="field"><label>归属部分</label>
+              <select class="select" id="t-part">
+                <option value="A">A</option><option value="B" selected>B</option><option value="C">C</option>
+              </select></div>
+            <div class="field"><label>截止日期</label>
+              <input class="input mono" id="t-due" placeholder="2026-10-18"></div>
+            <div class="field"><label>关联实验（可选）</label>
+              <select class="select" id="t-lab"><option value="">不关联</option></select></div>
+            <div class="field full"><label>要求说明</label>
+              <textarea class="textarea" id="t-brief" placeholder="交什么、怎么算完成 —— 写清判定标准，学生不用猜。"></textarea></div>
+          </div>
+          <div class="row mt3"><button class="btn primary" id="t-add">发布任务</button></div>
+        </div></div>
+        <div class="card mt4"><div class="card-b flush tbl-wrap"><table class="tbl" id="t-list"></table></div></div>
+
+        <!-- ④ 发布实验 -->
+        <div class="sec-t"><h2>④ 发布实验</h2>
+          <span class="hint">发布后直接落到该部分的「实验」页 —— 学生只需填数据与结果</span></div>
+        <div class="card"><div class="card-b">
+          <div class="form-grid">
+            <div class="field"><label>实验名称<span class="req">*</span></label>
+              <input class="input" id="l-name" placeholder="一阶形函数实现与收敛性验证"></div>
+            <div class="field"><label>归属部分</label>
+              <select class="select" id="l-part">
+                <option value="A">A</option><option value="B" selected>B</option><option value="C">C</option>
+              </select></div>
+            <div class="field full"><label>目的 / 想验证什么</label>
+              <input class="input" id="l-goal" placeholder="验证纯平移下能否收敛到亚像素"></div>
+            <div class="field full"><label>方法一句话</label>
+              <input class="input" id="l-method" placeholder="IC-GN，5×5 子集，初值为 0"></div>
+            <div class="field full"><label>流程（每行一步，写成「做什么 | 怎么做」）</label>
+              <textarea class="textarea mono" id="l-steps" rows="4" placeholder="构造测试图像 | 生成带已知位移的散斑图&#10;跑 IC-GN | 记录迭代次数与残差曲线"></textarea></div>
+          </div>
+          <div class="row mt3"><button class="btn primary" id="l-add">发布到实验板块</button></div>
+        </div></div>
+        <div class="card mt4"><div class="card-b flush tbl-wrap"><table class="tbl" id="l-list"></table></div></div>
+
+        <!-- ⑥ 复述掌握情况（升级描述 §3.1：老师要看的是「谁讲明白了」，不是「谁点过按钮」） -->
+        <div class="sec-t"><h2>复述掌握情况</h2>
+          <span class="hint">每张卡按最新一次复述算：四项全过且有可复现证据才记「已掌握」；没过的一栏写着缺什么</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="rc-list"></table></div></div>
+
+        <!-- ⑦ 台账 -->
+        <div class="sec-t"><h2>内容台账</h2>
+          <span class="hint">每次改资料都留痕：改了什么、改前的备份在哪</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="a-list"></table></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============================ 实验编辑弹层 ============================ -->
+<div class="mask" id="lab-mask">
+  <div class="modal">
+    <div class="modal-h">
+      <h2 id="lab-modal-t">新建实验</h2>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" id="lab-close">✕</button>
+    </div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>所属部分<span class="req">*</span></label>
+          <select class="select" id="f-part">
+            <option value="A">A · 立体视觉标定与三维重建</option>
+            <option value="B">B · 2D-DIC 图像匹配引擎</option>
+            <option value="C">C · 变形后处理与系统封装</option>
+          </select></div>
+        <div class="field"><label>状态</label>
+          <select class="select" id="f-status">
+            <option value="planned">planned 未开展</option>
+            <option value="running">running 进行中</option>
+            <option value="done">done 已完成</option>
+            <option value="blocked">blocked 受阻</option>
+            <option value="dropped">dropped 已放弃</option>
+          </select></div>
+        <div class="field"><label>负责人</label>
+          <select class="select" id="f-owner">
+            <option value="">未指定</option>
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+          </select></div>
+        <div class="field"><label>标签</label>
+          <input class="input" id="f-tags" placeholder="标定, 内参 （逗号分隔）"></div>
+        <div class="field full"><label>项目名称<span class="req">*</span></label>
+          <input class="input" id="f-name" placeholder="单相机内参测定"></div>
+        <div class="field full"><label>目的 / 想验证什么</label>
+          <textarea class="textarea" id="f-goal" placeholder="例如：验证 24 张棋盘格姿态是否足够把 fx 的不确定度压到 0.5% 以内"></textarea></div>
+        <div class="field full"><label>方法一句话</label>
+          <input class="input" id="f-method" placeholder="张正友标定法，OpenCV calibrateCamera"></div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">流程</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="step">+ 加一步</button></div>
+      <div class="rep" id="rep-steps"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">实验数据</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="data">+ 加一条</button></div>
+      <div class="rep" id="rep-data"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">结果</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="result">+ 加一条</button></div>
+      <div class="rep" id="rep-results"></div>
+    </div>
+    <div class="modal-f">
+      <span class="tiny muted" id="lab-modal-hint"></span>
+      <span class="spacer"></span>
+      <button class="btn danger hide" id="lab-del">删除</button>
+      <button class="btn" id="lab-cancel">取消</button>
+      <button class="btn primary" id="lab-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 采集登记弹层已删除：入口从未存在、接口不可达，属死链路（迭代05 冗余审查 R2） -->
+
+<!-- ============================ 同步登记弹层 ============================ -->
+<div class="mask" id="sync-mask">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-h"><h2>记录一次同步</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="sync-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>通道<span class="req">*</span></label>
+          <select class="select" id="y-channel">
+            <option value="smb">smb — 共享目录（走二进制）</option>
+            <option value="git">git — 内网 Git（走清单）</option>
+          </select></div>
+        <div class="field"><label>动作</label>
+          <select class="select" id="y-action">
+            <option value="push">push 上传</option>
+            <option value="pull">pull 拉取</option>
+            <option value="scan">scan 扫描比对</option>
+          </select></div>
+        <div class="field full"><label>端点</label>
+          <input class="input mono" id="y-endpoint" placeholder="\\10.20.30.40\dic-course\"></div>
+        <div class="field"><label>文件数</label><input class="input mono" id="y-count" value="0"></div>
+        <div class="field"><label>结果</label>
+          <select class="select" id="y-result">
+            <option value="ok">ok</option>
+            <option value="partial">partial 部分成功</option>
+            <option value="failed">failed 失败</option>
+          </select></div>
+        <div class="field full"><label>备注</label>
+          <input class="input" id="y-message" placeholder="例如：A 的棋盘格 24 张已推送到共享目录"></div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="spacer"></span>
+      <button class="btn" data-close="sync-mask">取消</button>
+      <button class="btn primary" id="y-save">保存</button></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="/static/js/data.js"></script>
+<script src="/static/js/latex.js"></script>
+<script src="/static/js/md.js"></script>
+<script src="/static/js/anim.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+==================================================================
+t17  term='旋转矩阵与外参'  en='Rotation Matrix & Extrinsics'
+  term_keys(term)   = ['旋转矩阵与外参', '旋转矩阵', '旋转', '外参']
+  extract_en(en)    = []
+  extract_symbols(formula) = ['\\det', 'det']
+  extract_code_ids(code)   = ['MATLAB', 'Rodrigues', 'RotationMatrices', 'TranslationVectors', 'cameraParams', 'rvec', 'solvePnP', 'tvec']
+  terminology_of(card, 全部答案) = (0.3333333333333333, ['术语名'], ['公式符号', '代码标识符'])
+  答案里的英文 = []
+  答案里的符号 = []
+  scores={'accuracy': 0.583, 'structure': 1.0, 'terms': 0.333, 'transfer': 8}
+  shortcuts=[]
+    准确性: passed=True  detail=None
+    结构: passed=True  detail=None
+    术语: passed=True  detail=None
+    迁移: passed=True  detail=None
+  verdict='已掌握'
+  ---------- 用例原文 ----------
+  q1: '1. 外参记的是相机站在世界坐标里的位置和朝向。\n2. 做三维重建时不知道这个姿态，标定板上的点和照片像素就没法对齐。'
+  q2: '1. 先把坐标轴转过去，这一步是旋转矩阵 R。\n2. 再把原点挪多远，这一步是平移向量 t。两者合起来才把点送进相机系。'
+  q3: '1. 相机一换机位，位置和朝向就都变了，所以外参也跟着变一次。\n2. 同一个姿态如果写出两份不同的值，那一定是哪一步算错了。'
+  q4: '1. 我的实验里摆棋盘格换机位，每一张正好对应一套不同的位置和朝向。\n2. 算完我会把重投影误差对照验收指标看一遍，超了就重拍。'
+==================================================================
+t18  term='归一化平面'  en='Normalized Image Plane'
+  term_keys(term)   = ['归一化平面', '归一化']
+  extract_en(en)    = []
+  extract_symbols(formula) = ['X_c', 'Xc', 'Z_c', 'Zc', 'c_x', 'c_y', 'cx', 'cy', 'f_x', 'f_y', 'fx', 'fy']
+  extract_code_ids(code)   = ['dist', 'projectPoints']
+  terminology_of(card, 全部答案) = (0.3333333333333333, ['术语名'], ['公式符号', '代码标识符'])
+  答案里的英文 = []
+  答案里的符号 = ['k1', 'k2']
+  scores={'accuracy': 0.875, 'structure': 1.0, 'terms': 0.333, 'transfer': 6}
+  shortcuts=[]
+    准确性: passed=True  detail=None
+    结构: passed=True  detail=None
+    术语: passed=True  detail=None
+    迁移: passed=True  detail=None
+  verdict='已掌握'
+  ---------- 用例原文 ----------
+  q1: '1. 直接拿像素去算畸变不行，因为像素的疏密会跟着分辨率变。\n2. 先把尺度统一掉，畸变才有稳定的参照，这是归一化的意义。'
+  q2: '1. 把坐标的每个分量都除掉它的 z 值，尺度就落到了同一档。\n2. 结果是一组比例坐标 z=1；畸变系数 k1、k2 作用在这组坐标上，不是像素上。'
+  q3: '1. 它只跟点偏出光轴多少有关，跟物体放多远没关系。\n2. 换个镜头焦距就得把畸变系数重标一遍，否则边缘对不上。'
+  q4: '1. 我的实验里标定板只铺满画面中间，角落那点畸变根本没人管。\n2. 所以我专门补拍了几帧边角，把这些图像一起写进我的实验记录。'
+==================================================================
+t15  term='四个坐标系'  en='World / Camera / Image / Pixel Frames'
+  term_keys(term)   = ['四个坐标系', '坐标系']
+  extract_en(en)    = ['Camera']
+  extract_symbols(formula) = ['Rightarrow', 'X_c', 'X_w', 'Xc', 'Xw', 'Y_c', 'Y_w', 'Yc', 'Yw', 'Z_c', 'Z_w', 'Zc', 'Zw', '\\Rightarrow']
+  extract_code_ids(code)   = ['MATLAB', 'OpenCV', 'cameraParams', 'projectPoints']
+  terminology_of(card, 全部答案) = (0.25, ['术语名'], ['英文名', '公式符号', '代码标识符'])
+  答案里的英文 = []
+  答案里的符号 = []
+  scores={'accuracy': 0.708, 'structure': 1.0, 'terms': 0.25, 'transfer': 7}
+  shortcuts=[]
+    准确性: passed=True  detail=None
+    结构: passed=True  detail=None
+    术语: passed=True  detail=None
+    迁移: passed=True  detail=None
+  verdict='已掌握'
+  ---------- 用例原文 ----------
+  q1: '1. 一个点从试件走到照片上，中间要过好几套坐标系。\n2. 缺了任何一站，像素和实物尺寸的对应关系就说不清楚。'
+  q2: '1. 世界系的原点是自己在试件上定的；相机系把原点放在镜头光心上，z 轴顺着光轴朝前。\n2. 图像系的单位是毫米；像素系把原点放在图像左上角，单位是像素。'
+  q3: '1. 中间任何一站都不能省。跳过图像系直接用像素，尺度就对不上。\n2. 整条链条在白板上都推不出来，更别说拿它去验收。'
+  q4: '1. 我的实验里棋盘格角点先在像素系点出来，最后要换回世界系才知道实际多长。\n2. 这一步要是对不上，验收指标里的尺寸误差就解释不了。'

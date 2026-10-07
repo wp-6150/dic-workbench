@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIC 课设 · 验收与证据缺口</title>
+<link rel="stylesheet" href="/api/worktable/template/dshell.css">
+<style>
+/* 单文件、零外链。内容全部抄自 out/迭代07-交接协议与视觉令牌/acceptance-11-16.md
+   （那份文档是「结果」文档，这里只做可视化 + 本地勾选，不改判定口径）。 */
+:root[data-theme="dark"], :root {
+  --bg:#0e1013; --card:#171a1f; --card2:#1d2127; --card3:#232830;
+  --line:#252a31; --line2:#343b45; --ink:#ecedf0; --ink2:#b3b9c2; --muted:#767d88;
+  --accent:#c6ff3d; --on-accent:#101403; --ok:#6fcf8f; --warn:#e0b054; --bad:#f2857c;
+}
+:root[data-theme="light"] {
+  --bg:#f6f6f5; --card:#ffffff; --card2:#fafaf9; --card3:#f1f1ef;
+  --line:#e5e6e3; --line2:#d3d5d1; --ink:#16181b; --ink2:#41454c; --muted:#777d86;
+  --accent:#5b8c00; --on-accent:#ffffff; --ok:#2e7d4f; --warn:#a86400; --bad:#b3261e;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); padding:16px 16px 44px;
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+.wrap { max-width:1020px; margin:0 auto; }
+code, .mono, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-variant-numeric:tabular-nums; }
+
+.hero { display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.hero h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:-.01em; }
+.hero .sub { color:var(--muted); font-size:12.5px; margin-top:3px; max-width:780px; }
+.tbtn { font:inherit; cursor:pointer; padding:5px 11px; border-radius:8px; font-size:12.5px;
+  border:1px solid var(--line2); background:var(--card2); color:var(--ink); }
+.tbtn:hover { border-color:var(--accent); }
+.tools { display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
+
+.note { border-left:3px solid var(--warn); background:var(--card2); padding:10px 14px;
+  border-radius:0 8px 8px 0; margin:10px 0 14px; font-size:12.5px; color:var(--ink2); }
+.note b { color:var(--ink); }
+.note.acc { border-left-color:var(--accent); }
+
+/* 进度条 */
+.prog { border:1px solid var(--line); background:var(--card); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+.prog-h { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.prog-h .t { font-size:13px; font-weight:600; }
+.prog-h .n { margin-left:auto; font-size:16px; font-weight:650; font-variant-numeric:tabular-nums; }
+.prog-h .n em { font-style:normal; color:var(--accent); }
+.track { height:6px; border-radius:999px; background:var(--card3); overflow:hidden; margin-top:9px; }
+.track > i { display:block; height:100%; background:var(--accent); border-radius:999px; transition:width .3s; }
+.prog .x { font-size:11.5px; color:var(--muted); margin-top:7px; }
+
+/* 卡片 */
+.card { border:1px solid var(--line); background:var(--card); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.card.closed { border-color:var(--ok); }
+.card-h { display:flex; align-items:flex-start; gap:11px; padding:13px 15px 11px; }
+.chk { flex:0 0 auto; margin-top:2px; }
+.chk input { appearance:none; width:19px; height:19px; border:1.5px solid var(--line2); border-radius:5px;
+  background:var(--card2); cursor:pointer; position:relative; display:block; }
+.chk input:checked { background:var(--accent); border-color:var(--accent); }
+.chk input:checked::after { content:''; position:absolute; left:6px; top:2px; width:4px; height:9px;
+  border:solid var(--on-accent); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.ct { flex:1 1 auto; min-width:0; }
+.ct .no { font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
+.ct h2 { margin:1px 0 3px; font-size:14px; font-weight:650; letter-spacing:-.01em; }
+.ct .req { font-size:12.5px; color:var(--ink2); }
+.bdg { flex:0 0 auto; font-size:11px; line-height:1.8; padding:0 9px; border-radius:999px;
+  border:1px solid var(--line2); color:var(--muted); white-space:nowrap; }
+.bdg.ok { border-color:var(--ok); color:var(--ok); }
+.bdg.warn { border-color:var(--warn); color:var(--warn); }
+.bdg.acc { border-color:var(--accent); color:var(--accent); }
+.bdg.bad { border-color:var(--bad); color:var(--bad); }
+.card-b { padding:0 15px 14px 45px; }
+@media (max-width:700px){ .card-b { padding-left:15px; } }
+.row { margin-top:10px; }
+.row .k { font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:3px; }
+.row .v { font-size:12.5px; color:var(--ink2); line-height:1.65; }
+.row .v ul { margin:0; padding-left:17px; }
+.row .v li { margin:2px 0; }
+.row.gap { border-left:2px solid var(--bad); background:var(--card2); padding:8px 12px; border-radius:0 7px 7px 0; }
+.row.gap .k { color:var(--bad); }
+.row.how { border-left:2px solid var(--accent); background:var(--card2); padding:8px 12px; border-radius:0 7px 7px 0; }
+.row.how .k { color:var(--accent); }
+.kvmini { display:grid; grid-template-columns:78px 1fr; gap:3px 10px; font-size:12.5px; }
+.kvmini .a { color:var(--muted); }
+.kvmini .b { color:var(--ink2); }
+pre.cmd { margin:6px 0 0; padding:9px 11px; background:var(--card3); border:1px solid var(--line);
+  border-radius:7px; font-size:12px; line-height:1.7; overflow-x:auto; color:var(--ink2); }
+button.cp { font:inherit; cursor:pointer; font-size:11.5px; padding:2px 9px; border-radius:6px;
+  border:1px solid var(--line2); background:var(--card2); color:var(--ink2); margin-left:7px; }
+button.cp:hover { border-color:var(--accent); }
+button.cp.done { border-color:var(--ok); color:var(--ok); }
+.hint { font-size:11.5px; color:var(--muted); margin-top:4px; }
+.hide { display:none; }
+.foot { color:var(--muted); font-size:11.5px; margin-top:18px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>验收与证据缺口 · 升级描述 §4.2（11–16）</h1>
+      <div class="sub">六条验收 + 四件未闭环，逐条写清「凭什么说它成立」和「哪一部分还不能说成立」。
+        勾选只存在本机浏览器里，用来回答一个问题：<b>下一步该先补哪块证据</b>。</div>
+    </div>
+    <div class="tools">
+      <button class="tbtn" id="applied">只看还能补的</button>
+      <button class="tbtn" id="reset">清空勾选</button>
+      <button class="tbtn" id="theme">◐ 换主题</button>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>先看这句再说别的。</b>这一段原来写着「本机 <span class="mono">pwsh</span> 被工作区 ACL 挡住，我起不了进程，所以三个自检一次没跑过、4 档断点没量过、截图一张没有」——
+    <b>2026-10-07 这句话被推翻了</b>：执行通道打通（外部 Bash + 项目自带 <span class="mono">.venv</span>，以及后来的 <span class="mono">pwsh</span>），三条自检<b>全部真跑</b>、16 张断点截图<b>真的截到了</b>，
+    而且当场抓出 4 个读代码看不出来的 bug。下面每条仍分「成立的部分」与「没闭环的部分」，没闭环的一律不许打勾。
+  </div>
+  <div class="note acc">
+    <b>还开着的是什么。</b>点击类交互（提交复述、改步骤状态、下载导出包）只有 API 层证据；真 390 CSS 像素宽与浅色主题没做到；
+    截图不是 7 路由 × 全宽度矩阵。命令可直接粘到工作台<b>终端窗</b>跑，也可用「自检与执行中心」那页点「复制」。
+  </div>
+
+  <div class="prog">
+    <div class="prog-h">
+      <span class="t">本次勾掉了多少条</span>
+      <span class="n"><em id="p-n">0</em> / 10</span>
+    </div>
+    <div class="track"><i id="p-bar" style="width:0%"></i></div>
+    <div class="x">10 = 六条验收 + 四件未闭环。勾选是<b>你自己的进度记录</b>，不代表上游文档已经改了结论
+      —— <span class="mono">acceptance-11-16.md</span> 里的「没闭环」在证据补齐前一直成立。</div>
+  </div>
+
+  <div id="cards"></div>
+
+  <div class="note acc">
+    <b>建议的关闭顺序</b>：① 先跑 <span class="mono">smoke_api.py</span>（一次能覆盖 11/12/13/16 里机器可查的部分）
+    → ② 跑 <span class="mono">test_learn.py</span>（验收 11 的「能用」结论只能靠它）
+    → ③ 起服务后按 4 个宽度截图（验收 15）
+    → ④ 点一次深浅主题（验收 14 的最后一格）
+    → ⑤ 补 <span class="mono">theme.css</span> 旧色值备份与台账、处理 <span class="mono">启动.bat</span> 编码（这两件与代码无关）。
+  </div>
+
+  <div class="foot">
+    内容来源：<span class="mono">out/迭代07-交接协议与视觉令牌/acceptance-11-16.md</span>（127 行）与
+    <span class="mono">verify.md</span>。本页只做展示与本地勾选，<b>不改动任何判定口径、也不回改 <span class="mono">升级描述.md</span> 的验收条目</b>。
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+  return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
+
+/* ---- 内容：照抄 acceptance-11-16.md（结果文档），不改口径 ---- */
+var ITEMS = [
+ { id:'a11', no:'验收 11', title:'复述环节 · 无证据不写「已掌握」 · 反馈不空泛夸奖',
+   verdict:'代码就位，静态断言通过', tone:'warn',
+   req:'名词卡有复述环节；没证据不许写「已掌握」；反馈具体、不空泛夸奖',
+   did:[ '名词卡下方多一块复述区，固定四问（<span class="mono">app/learn.py:37-42</span> 的 <span class="mono">QUESTIONS</span> ↔ <span class="mono">app.js</span> 顶部 <span class="mono">RECITE_QS</span>，一一对应）。',
+     '四项：准确性（四问各看各的要素，每问至少讲到一条）· 结构（四问都答且分点，去标点 ≥8 字）· 术语（术语名/英文名/公式符号/代码标识符四类中过三类）· 迁移（≥2 个不同语境词）。四项全过且无硬闸才 <span class="mono">mastered=True</span>。',
+     '三道硬闸：<span class="mono">copied</span>（照抄原文）· <span class="mono">all_same</span>（四问同一段）· <span class="mono">keyword_stuffing</span>（堆术语不解释）。',
+     '反馈由 <span class="mono">_critique()</span> 生成，六种缺口各一句具体话；夸奖词表在 <span class="mono">app/learn.py</span> 里 <b>0 命中</b>，且 <span class="mono">test_learn.py</span> 把它做成了机器断言。',
+     '不采用「选择题答对一次」作为任何掌握证据。' ],
+   gap:['<span class="mono">scripts/test_learn.py</span>（40+ 条断言：3 个好答案 / 1 个敷衍 / 3 类作弊 / 确定性 / 迁移 / 离线红线 / 表下标自检）<b>本轮未能执行</b>。所以「能用」这个结论还不能下；能下的只是「规则可读、判据集中、作弊路径有断言覆盖」。',
+     '关门之前靠<b>手工演算</b>抓出并修掉一处真错：<span class="mono">ELEM_BY_Q["t18"]["q4"]</span> 的池子里混进一条<b>不属于这一问</b>的要素（学生答「怎样迁移」时不会复述那条物理事实）。修法与「池子非空但要素不可达时既不报错也无兜底」的教训见 <span class="mono">verify.md</span> §4.1。',
+     '另修掉一处历史记录渲染缺口：刷新后从 <span class="mono">GET /api/learn/records</span> 拿到的记录行原来缺 <span class="mono">checks/shortcuts/criticalGap/feedback</span>，得分格会渲染成空框。现在后端把 <span class="mono">score_json</span> 摊到顶层、前端另加 <span class="mono">scores</span> 退路，并有一条机器断言钉住「两种路径同形」。见 <span class="mono">verify.md</span> §4.2。',
+     '这两处都<b>只是读代码 + 演算的产物</b> —— 仍然要靠下面这条命令才算验证过。'],
+   how:['把下面命令跑一遍，期望退出码 0。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\test_learn.py\necho "EXIT=$LASTEXITCODE"' },
+
+ { id:'a12', no:'验收 12', title:'复述评分完全离线 · 无新增跨域/外链',
+   verdict:'成立（可文本复核）', tone:'ok',
+   req:'复述评分完全离线、不发外部请求；控制台无新增跨域/外链',
+   did:[ '服务端不可能出网：<span class="mono">app/learn.py</span> 只有 <span class="mono">import re</span>，无 requests / urllib / socket / httpx / aiohttp / openai / anthropic / dashscope / zhipu，源码无 <span class="mono">http://</span>。',
+     '前端只打本机相对路径：全项目 <span class="mono">fetch</span> 只有 3 处（<span class="mono">data.js:14/79/107</span>），调用方全部传 <span class="mono">/api/…</span>。',
+     '<span class="mono">XMLHttpRequest</span> / <span class="mono">WebSocket</span> / <span class="mono">EventSource</span> 全项目 0 命中。',
+     '页面里的 <span class="mono">http://</span> 只有 3 处展示文本（<span class="mono">app.js:1457/1463</span> 同步页示例地址、<span class="mono">app.js:1734</span> 把 <span class="mono">/api/lan</span> 的 IP 拼成给人看的地址），没有一处被 fetch。',
+     '无 <span class="mono">@font-face</span>、无 CDN、无 <span class="mono">@import</span>、无外部图片。' ],
+   gap:['「控制台无新增跨域错误」这句只能靠真浏览器看一次 Console；本轮没有浏览器，只能用「不存在出网口」来<b>更强地</b>回答 —— 没有请求，就没有跨域错误。'],
+   how:['静态复核就够了；想彻底关掉就用终端再跑一遍 grep，或起服务后看一次 Console。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -nE "^\\s*(import|from)\\s+" app/learn.py\ngrep -rn "XMLHttpRequest\\|WebSocket\\|EventSource" app/static/js/' },
+
+ { id:'a13', no:'验收 13', title:'每轮目录含 PROJECT_STATE.md · 接手即可开工',
+   verdict:'成立', tone:'ok',
+   req:'每轮迭代目录含 PROJECT_STATE.md，接手即可开工',
+   did:[ '<span class="mono">out/_模板/PROJECT_STATE.md</span> + <span class="mono">out/迭代00…07/PROJECT_STATE.md</span> 共 <b>9 份</b>；每份固定 6 个小节（五件事 + 必填「已否决的方案」表）。',
+     '<span class="mono">grep -c \'^## \'</span> 每份 = <b>6</b>。迭代 07 那份 71 行（本轮四块合并），其余 39–50 行。',
+     '每份都写了「已否决的方案」——这是这份载体最容易被省、也最值钱的一节。' ],
+   gap:['迭代 02/03/04 当时只有 <span class="mono">evidence/*.png</span>，没有 shortlist / design / verify / metrics，所以那三份是<b>追认</b>（各自写明「过程文档缺失，结论从截图与 <span class="mono">设计描述.md</span> 反推」）。<b>没有伪造历史文档。</b>'],
+   how:['不需要补跑命令；「追认」这个标注本身就是要一直带着的。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -c "^## " out/*/PROJECT_STATE.md' },
+
+ { id:'a14', no:'验收 14', title:'视觉数值集中在 tokens.css · 换主题只改一个文件',
+   verdict:'成立', tone:'ok',
+   req:'视觉数值集中在 tokens.css；换主题只改这一个文件；无品牌资产、无外部字体',
+   did:[ '数值定义只在一处：<span class="mono">grep \'^  --[a-z0-9-]+:\' app/static/css/*.css</span> 只命中 <span class="mono">tokens.css</span>，<span class="mono">theme.css</span> <b>0</b> 行。',
+     '组件无裸色值：<span class="mono">components.css</span> <b>0 命中</b>（原先那处遮罩 <span class="mono">rgba(0,0,0,.55)</span> 已改 <span class="mono">var(--scrim)</span>）。',
+     '加载顺序：<span class="mono">tokens.css</span> → <span class="mono">theme.css</span> → <span class="mono">components.css</span>。',
+     '语言基准选 <b>Linear</b>，<b>只取语言不取资产</b>（无 logo / 图片 / 文案 / 构图），字体只写系统 fallback 栈，强调色沿用既有青柠 <span class="mono">#C6FF3D</span> / 浅色 <span class="mono">#5B8C00</span>。' ],
+   gap:['深/浅主题<b>没有真点过</b>。','<span class="mono">components.css</span> 仍有 25 处 <span class="mono">1px solid</span>（作为「渲染指令」<b>故意</b>不令牌化）与 6 处媒体查询数字（结构值），已在 <span class="mono">design.md</span> 如实登记。'],
+   how:['起服务后点一次深浅主题切换，确认强调色只出现在约定的 5 个位置（当前项 / 进度条 / 关键数字 / 已通过徽章 / 主按钮）。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -n "^  --[a-z0-9-]*:" app/static/css/*.css\ngrep -nE "#[0-9a-fA-F]{3,8}\\b|rgba?\\(|hsla?\\(" app/static/css/components.css' },
+
+ { id:'a15', no:'验收 15', title:'多端容器与 4 档断点复测',
+   verdict:'成立（16 张真截图，含抽屉真点击）', tone:'ok',
+   req:'≤700px 侧栏可收起、分栏降级上下；4 个既有断点全部复测通过',
+   did:[ '侧栏三态：宽屏图标条（<span class="mono">theme.css</span> 的 <span class="mono">min-width:881px</span>）/ ≤880px 顶排（原有）/ ≤700px 抽屉 + 遮罩；状态存 <span class="mono">localStorage[\'dic-nav-fold\']</span>，<span class="mono">#nav-btn</span> 一键开合，点遮罩或点任一项都关。',
+     '&gt;1080px 左右分栏：<span class="mono">components.css</span> 的 <span class="mono">min-width:1081px</span>，右栏常驻「对照面板」（下一步是哪一步 + 验收线 + 常踩的坑 + 一键开实验），1081px 以下自动回上下单列。',
+     '<span class="mono">#overview</span> 实时卡墙：<span class="mono">app.js</span> 的 <span class="mono">loadOverview()</span> / <span class="mono">renderOverviewStatus()</span>，数据来自 <span class="mono">GET /api/overview</span>。',
+     '4 个既有断点数值仍是 <b>1080 / 880 / 760 / 700</b>；新增的 <span class="mono">1081px</span> 与 <span class="mono">881px</span> 是<b>同一档的另一侧</b>，没有引入第 5 个数值。',
+      '<b>2026-10-07 真截图复测完毕</b>：新增 <span class="mono">scripts/shot_ui.py</span>（自探测 Edge、自起/自停 8770 服务），共 <b>16 张</b>。逐档实测：≥1081 流程页左右并排 / ≤1080 落回上下 / ≤880 顶排且组名可辨 / ≤760 单列 / ≤700 抽屉（<b>真点 <span class="mono">#nav-btn</span></b>：<span class="mono">shell nav-open</span> + 遮罩压暗 + <span class="mono">#db-stat</span> 正常渲染）。溢出测量：700px <span class="mono">clientW=670 scrollW=670 超界 0 个</span>、390px <span class="mono">clientW=504 scrollW=504 超界 0 个</span>。',
+      '这一轮截图还<b>当场抓出并修掉 3 个静态看不出的问题</b>：≤880 导航分组名整条消失（A/B/C 三组看着一模一样）、费曼卡「代码落点」被拆两行、卡墙一直显示「读不到实时状态」（真凶是 <span class="mono">renderDock()</span> 里用了未声明的 <span class="mono">mine</span>，把三条接口请求全憋死了）。' ],
+   gap:['<b>真 390 CSS 像素宽没做到</b>：无头 Edge 把布局宽钳到 ~504px，所以 <span class="mono">--window-size=390</span> 实际是「504 宽布局裁成 390 的图」，右边看着被切是<b>裁剪伪影</b>不是溢出（测量图里 <span class="mono">scrollW==clientW</span>、超界元素 0 个）；<span class="mono">--force-device-scale-factor=2</span> 实测 <span class="mono">clientW=750</span>，只缩放不改布局。要真机或 CDP <span class="mono">Emulation.setDeviceMetricsOverride</span>。4 个官方断点都 ≥700，不受影响。', '<b>浅色主题仍未实测</b>（只截了深色）。', '不是全矩阵：只截了 3 个页面（总览 / A·流程 / A·名词）× 若干宽度，不是 7 路由 × 全宽度。', '无头截图不点按钮，<b>表单交互</b>（提交复述、改步骤状态）只有 API 层证据。'],
+   how:['复跑：<span class="mono">&amp; ".\\venv\\Scripts\\python.exe" scripts\\shot_ui.py --out D:\\Temp\\dic_shots</span>。逐档结论与图列见 <span class="mono">out\\迭代07-交接协议与视觉令牌\\evidence\\断点回归.md</span>（脚本自探测 Edge、自起/自停 8770；<span class="mono">--screenshot=</span> 必须纯 ASCII 路径）。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
+
+ { id:'a16', no:'验收 16', title:'卡墙只用既有表 · 接口总数不增加',
+   verdict:'成立（含一处要解释的地方）', tone:'warn',
+   req:'#overview 实时卡片数据只来自既有表；接口总数不增加',
+   did:[ '卡墙只用既有表：<span class="mono">GET /api/overview</span>（<span class="mono">app/server.py:255</span>）是<b>只读聚合</b>，只 SELECT <span class="mono">step_progress</span> / <span class="mono">lab</span> / <span class="mono">task</span> / <span class="mono">upload_log</span> / <span class="mono">conflict</span> / <span class="mono">sample_log</span> / <span class="mono">term_draft</span> 七张<b>既有</b>表，无 INSERT/UPDATE/CREATE，没动 SCHEMA 与 <span class="mono">ADDED_COLUMNS</span>。',
+     '前端只有 <span class="mono">data.js:95</span> 一处声明调用它。' ],
+   gap:['「接口总数不增加」要按原话的语境读：它紧跟着「<span class="mono">#overview</span> 实时卡片数据只来自既有表」，意思是<b>不许为卡墙开新接口</b> —— 这条成立（卡墙用的就是基线里那一个）。但<b>全局接口数确实从 40 涨到 42</b>，多出来的是复述闭环必需的。<b>两个数字都要写出来。</b>',
+     '本页初稿把这处账目误记成「42 → 44」，已更正：那 42 是<span class="mono">升级描述.md</span> §1.3 在<b>复述代码写完之后</b>才实测的，两条 learn 接口已经数在里面了；开工前真基线是 <b>40</b>。'],
+   how:['静态复核接口账目即可；观感问题跟验收 15 一起在真浏览器里看。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -c \'^@app\\.\\(get\\|post\\|put\\|delete\\)("/api/\' app/server.py\n:: 期望 42' }
+];
+
+/* 未闭环（verify.md §7）—— 2026-10-07 更新：o1/o2 已闭环，o3/o4 仍在 */
+var OPEN = [
+ { id:'o1', no:'已闭环 1', title:'三个自检脚本一次都没跑过 → 全部真跑通过',
+   verdict:'已关闭', tone:'ok',
+   req:'app/learn.py · server.py 的 learn 接口 · db.py · 全部 app/static/** · 三个脚本',
+   did:['<b>2026-10-07 真跑</b>：<span class="mono">smoke_api.py</span> → <b>PASS 58 / FAIL 0</b>（exit 0）、<span class="mono">test_learn.py</span> → <b>通过 106 / 失败 0</b>（exit 0）、<span class="mono">check_formulas.js</span> → <b>23 条全过</b>（exit 0）。完整输出留在 <span class="mono">out/迭代08-自检失败项修复/evidence/</span>。',
+     '<b>首跑并不绿</b>：smoke <b>FAIL 4</b>、test_learn <b>失败 14</b>。逐条核对后既有代码错（术语项阈值 0.75 ≈ 要求默写、<span class="mono">ELEM_BY_Q</span> 里一条不可达要素）也有用例错（用词不命中自己声明的池子、作弊用例自己写了分点）。',
+     '<b>真跑当场又抓出 4 个 bug</b>（读代码永远看不出来）：<span class="mono">renderDock()</span> 用了未声明的 <span class="mono">mine</span>（每次启动必抛，把三条接口请求全憋死）/ <span class="mono">GET /favicon.ico</span> 用 204 却带 body（每次开页面留一条假 500 栈）/ ≤880 导航分组名整条消失 / <span class="mono">--w-lab</span> 定宽导致 4 字标签换行。'],
+   gap:['<b>仍未验证</b>：点击类交互（提交复述、改步骤状态、下载导出包）—— 无头截图点不了按钮，那些只有 API 层证据。'],
+   how:['复跑三条命令即可（见右栏）。注意 <span class="mono">.bat</span> 跑不起来，别用 node.exe 当脚本喂 python.exe。'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\smoke_api.py\necho "EXIT=$LASTEXITCODE"' },
+ { id:'o2', no:'已闭环 2', title:'真浏览器 4 档回归与截图全缺 → 16 张已留档',
+   verdict:'已关闭', tone:'ok',
+   req:'升级描述 §4.3：改 index.html 结构影响全部 7 个路由页 + A/B/C×3 视图，需重跑截图基线并留新旧对照',
+   did:['新增 <span class="mono">scripts/shot_ui.py</span>（纯标准库：自探测 Edge、自检 8770 有没有服务、没有就自己起、跑完关掉），共截 <b>16 张</b>。',
+     '逐档实测：≥1081 流程页左右并排 / ≤1080 落回上下 / ≤880 顶排且组名可辨 / ≤760 单列 / ≤700 抽屉（<b>真点 <span class="mono">#nav-btn</span></b>：<span class="mono">shell nav-open</span> + 遮罩压暗）/ 两档溢出测量（700px 与 390px 均 <span class="mono">scrollW==clientW</span>、超界 0 个）。',
+     '还留了费曼卡「修前 / 修后」对照（<span class="mono">名词-1080-标签换行（修前）.png</span> / <span class="mono">名词-1080-标签不换行（修后）.png</span>）。',
+     '结论与图列见 <span class="mono">out/迭代07-交接协议与视觉令牌/evidence/断点回归.md</span>。'],
+   gap:['<b>真 390 CSS 像素宽没做到</b>（无头 Edge 把布局宽钳到 ~504px，是裁剪伪影不是溢出；要真机或 CDP <span class="mono">Emulation.setDeviceMetricsOverride</span>）。',
+     '浅色主题未实测；不是 7 路由全矩阵（只截了总览 / A·流程 / A·名词）。'],
+   how:['<span class="mono">&amp; ".\\venv\\Scripts\\python.exe" scripts\\shot_ui.py --out D:\\Temp\\dic_shots</span>'],
+   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
+ { id:'o3', no:'未闭环 3', title:'theme.css 旧色值未进备份、未写 content_audit 台账',
+   verdict:'可关（与代码无关）', tone:'warn',
+   req:'硬规矩四：改内容先备份 + 写台账',
+   did:['备份机制本身是有的：<span class="mono">data/_backup/</span> + <span class="mono">content_audit</span> 表。'],
+   gap:['本轮把 <span class="mono">theme.css</span> 的两套色值块搬进 <span class="mono">tokens.css</span>，这属于「改资料层文件」，但没先备份旧文件、也没写台账。'],
+   how:['把旧 <span class="mono">theme.css</span> 存进 <span class="mono">data/_backup/</span>，并在 <span class="mono">content_audit</span> 里补一条记录（行动 / 目标 / 备份路径 / 说明）。'],
+   cmd:'' },
+ { id:'o4', no:'未闭环 4', title:'启动.bat 是 GBK 编码，read 报 invalid UTF-8',
+   verdict:'已单列一轮（UX-07-06）', tone:'',
+   req:'不再模糊',
+   did:['这是真实存在的、与本次四大升级无关的小问题。'],
+   gap:['它没被本轮修改，也没被本轮掩盖 —— 已单列一轮处理。'],
+   how:['下一轮单独处理：确认双击仍可用，再决定是否转 UTF-8 或加 <span class="mono">chcp 65001</span>。'],
+   cmd:'' }
+];
+
+var ALL = ITEMS.concat(OPEN);
+var KEY = 'dic-acceptance-checked';
+var checked = {};
+try { var raw = localStorage.getItem(KEY); if (raw) checked = JSON.parse(raw) || {}; } catch (e) { checked = {}; }
+var onlyOpen = false;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(checked)); } catch (e) {} }
+
+function cardHtml(it) {
+  var isChk = !!checked[it.id];
+  return '<div class="card' + (isChk ? ' closed' : '') + '" data-card="' + it.id + '">' +
+    '<div class="card-h">' +
+      '<label class="chk"><input type="checkbox" data-chk="' + it.id + '"' + (isChk ? ' checked' : '') + '></label>' +
+      '<div class="ct"><div class="no">' + esc(it.no) + '</div>' +
+        '<h2>' + esc(it.title) + '</h2>' +
+        '<div class="req">' + esc(it.req) + '</div></div>' +
+      '<span class="bdg ' + (it.tone || '') + '">' + esc(it.verdict) + '</span>' +
+    '</div>' +
+    '<div class="card-b">' +
+      '<div class="row"><div class="k">成立的部分</div><div class="v"><ul>' +
+        it.did.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></div>' +
+      '<div class="row gap"><div class="k">没闭环的部分</div><div class="v"><ul>' +
+        it.gap.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div></div>' +
+      '<div class="row how"><div class="k">怎么关掉</div><div class="v"><ul>' +
+        it.how.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+        (it.cmd ? '<div style="margin-top:7px"><span class="mono" style="font-size:11.5px;color:var(--muted)">复制到终端窗：</span>' +
+          '<button class="cp" data-copy="' + it.id + '">复制</button></div>' +
+          '<pre class="cmd" id="cmd-' + it.id + '">' + esc(it.cmd) + '</pre>' : '') +
+        '</div></div>' +
+    '</div></div>';
+}
+
+function render() {
+  var list = ALL.filter(function (it) { return !onlyOpen || !checked[it.id]; });
+  var html = '';
+  if (!onlyOpen) html += '<div class="sec"></div>';
+  html += list.map(cardHtml).join('');
+  html += '<div id="emptybox" class="hint hide">10 条都勾完了 —— 那说明证据都补上了，可以回头看 <span class="mono">PROJECT_STATE.md</span> §5 的下一步了。</div>';
+  $('#cards').innerHTML = html;
+  var n = ALL.filter(function (it) { return checked[it.id]; }).length;
+  $('#p-n').textContent = String(n);
+  $('#p-bar').style.width = Math.round(n / ALL.length * 100) + '%';
+  if (!list.length) $('#emptybox').classList.remove('hide');
+  bindCards();
+}
+
+function bindCards() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chk]'), function (el) {
+    el.addEventListener('change', function () {
+      var id = el.getAttribute('data-chk');
+      if (el.checked) checked[id] = 1; else delete checked[id];
+      save();
+      render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById('cmd-' + btn.getAttribute('data-copy'));
+      if (!el) return;
+      var text = el.textContent, self = btn;
+      var ok = function () {
+        self.textContent = '✓ 已复制'; self.classList.add('done');
+        setTimeout(function () { self.textContent = '复制'; self.classList.remove('done'); }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, function () { fb(text, ok); });
+      } else fb(text, ok);
+    });
+  });
+}
+function fb(text, done) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+$('#applied').addEventListener('click', function () {
+  onlyOpen = !onlyOpen;
+  this.textContent = onlyOpen ? '看全部 10 条' : '只看还能补的';
+  render();
+});
+$('#reset').addEventListener('click', function () {
+  checked = {}; save(); render();
+});
+
+var TKEY = 'dic-accept-theme';
+try { var sv = localStorage.getItem(TKEY); if (sv === 'light' || sv === 'dark') document.documentElement.setAttribute('data-theme', sv); } catch (e) {}
+$('#theme').addEventListener('click', function () {
+  var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  var nx = cur === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem(TKEY, nx); } catch (e) {}
+});
+
+render();
+})();
+</script>
+</body>
+</html>

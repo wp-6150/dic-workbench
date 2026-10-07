@@ -82,7 +82,8 @@ DIC课设工作台/
 ├── dic.db                【记录】不可再生：实验 / 上传 / 冲突 / 同步 / 步骤进度
 ├── records/              标定档案（每次标定一份，上传页「参数引用」的候选来源）
 ├── uploads/              上传的真实文件（按类型/成员/日期_版本）
-├── scripts/              内容修复与自检脚本（fix_content_01.py / check_formulas.js）
+├── scripts/              自检脚本（smoke_api.py / test_learn.py / check_formulas.js /
+│                         layout_regression.py 布局几何回归 / shot_ui.py 断点截图 / cdp.js 驱动）
 ├── out/                  迭代00-历史截图 / 迭代01~05-各轮体验迭代的全部产物
 ├── 使用说明.md            面向三名组员的操作手册（先看这个）
 ├── 项目描述.md            要做什么

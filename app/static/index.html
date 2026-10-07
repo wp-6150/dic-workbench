@@ -73,6 +73,7 @@
 
     <div class="nav-foot">
       <span id="db-stat" class="mono tiny">连接中…</span>
+      <button class="btn sm ghost" id="fb-open" title="提个意见 —— 只存在这台电脑上，不会联网">✎</button>
       <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
     </div>
   </aside>
@@ -419,10 +420,20 @@
           <span class="hint">每张卡按最新一次复述算：四项全过且有可复现证据才记「已掌握」；没过的一栏写着缺什么</span></div>
         <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="rc-list"></table></div></div>
 
-        <!-- ⑦ 台账 -->
+        <!-- ⑧ 台账 -->
         <div class="sec-t"><h2>内容台账</h2>
           <span class="hint">每次改资料都留痕：改了什么、改前的备份在哪</span></div>
         <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="a-list"></table></div></div>
+
+        <!-- ⑧ 用户反馈（迭代15）—— 迭代环的真人输入口 -->
+        <div class="sec-t"><h2>用户反馈</h2>
+          <span class="hint">同学/老师自己提的意见（只存在本机）。导出 NDJSON 就能直接进迭代事件池</span></div>
+        <div class="row">
+          <span class="tiny muted" id="fb-stat">读取中…</span>
+          <span class="spacer"></span>
+          <button class="btn sm" id="fb-export" title="导出成事件池能直接吃的 NDJSON">⬇ 导出 NDJSON</button>
+        </div>
+        <div class="card mt3"><div class="card-b flush tbl-wrap"><table class="tbl" id="fb-list"></table></div></div>
       </section>
     </main>
   </div>
@@ -533,6 +544,70 @@
 </div>
 
 <div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ============================ 提个意见（迭代15） ============================ -->
+<!-- 迭代环的真人输入口。字段与 agent小组-体验反馈迭代.md §2 的事件格式对齐，
+     所以「导出 NDJSON」出来的东西可以直接进 out/迭代NN-*/events.json 池子。 -->
+<div class="mask" id="fb-mask">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-h"><h2>提个意见</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="fb-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="callout"><span class="ic"></span><div>
+        只存在<b>这台电脑</b>上（<span class="mono">dic.db</span>），<b>不会联网、也不用注册</b>。
+        写<b>你遇到的现象</b>就够了 —— <b>不用替我们想方案</b>，想了方案反而会把线索弄丢。
+      </div></div>
+      <div class="form-grid mt3">
+        <div class="field"><label>你当时在哪个页面</label>
+          <input class="input" id="fb-screen" placeholder="自动填当前页面"></div>
+        <div class="field"><label>你的身份（可不说）</label>
+          <select class="select" id="fb-persona">
+            <option value="unknown">不说</option>
+            <option value="newbie">第一次用，靠猜</option>
+            <option value="sprint">赶进度，盯着交材料</option>
+            <option value="fragment">手机上瞄一眼</option>
+            <option value="scholar">要搞懂才敢用</option>
+            <option value="cross">力学强、编程弱</option>
+            <option value="rush">答辩前赶材料</option>
+            <option value="teacher">老师</option>
+          </select></div>
+        <div class="field full"><label>你当时想干什么<span class="req">*</span></label>
+          <input class="input" id="fb-task"
+                 placeholder="例如：把这次内参测定的结果填进表单、提交归档完就走"></div>
+        <div class="field full"><label>实际发生了什么<span class="req">*</span></label>
+          <textarea class="textarea" id="fb-observed" rows="3"
+                    placeholder="只写你看到的现象。例如：点了提交按钮没有反应，也没提示我缺什么"></textarea>
+          <span class="hint">不要写"应该加个下拉框"这类方案 —— 那是我们要想的事</span></div>
+        <div class="field full"><label>你期望它怎么样</label>
+          <input class="input" id="fb-expect" placeholder="例如：点一下就把结果归档掉"></div>
+        <div class="field"><label>卡在哪一类</label>
+          <select class="select" id="fb-friction">
+            <option value="">说不清</option>
+            <option value="找不到">找不到入口</option>
+            <option value="看不懂">看不懂</option>
+            <option value="慢">太慢 / 多绕一步</option>
+            <option value="误触">点错 / 误触</option>
+            <option value="打断">被打断 / 状态丢了</option>
+          </select></div>
+        <div class="field"><label>有多影响你</label>
+          <select class="select" id="fb-severity">
+            <option value="5">5 · 做不下去了</option>
+            <option value="4">4 · 能做完但要绕路</option>
+            <option value="3" selected>3 · 明显卡手，反复出现</option>
+            <option value="2">2 · 别扭一下就好了</option>
+            <option value="1">1 · 只是不好看</option>
+          </select></div>
+        <div class="field full"><label>想被回访就留个联系方式（可不填）</label>
+          <input class="input" id="fb-contact" placeholder="QQ / 微信 / 手机号；不填就是匿名的"></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <span class="tiny muted" id="fb-hint"></span><span class="spacer"></span>
+      <button class="btn" data-close="fb-mask">取消</button>
+      <button class="btn primary" id="fb-save">提交</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============================ 配图放大（lightbox） ============================ -->
 <div class="lightbox" id="lightbox" hidden>

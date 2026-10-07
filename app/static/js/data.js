@@ -105,6 +105,16 @@
         (q && q.term_id ? '?term_id=' + encodeURIComponent(q.term_id) : '')),
     },
 
+    /* 用户反馈（迭代15）：只落本机 dic.db，不联网、不要账号。
+       导出用 `exportUrl()` 直接拿 NDJSON —— 形状对齐事件池，导出后能直接进 events.json。 */
+    feedback: {
+      add:       (b) => req('POST', '/api/feedback', b),
+      list:      (q) => req('GET', '/api/feedback'
+        + (q && q.status ? '?status=' + encodeURIComponent(q.status) : '')),
+      setStatus: (id, b) => req('POST', '/api/feedback/' + id + '/status', b),
+      exportUrl: () => '/api/feedback?fmt=ndjson&limit=2000',
+    },
+
     /* 总览实时状态卡墙：只读聚合，全部来自既有表，没有新表 */
     overview: () => req('GET', '/api/overview'),
 

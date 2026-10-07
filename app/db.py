@@ -246,6 +246,29 @@ CREATE TABLE IF NOT EXISTS learn_recite (
 );
 CREATE INDEX IF NOT EXISTS idx_recite_term ON learn_recite(term_id);
 CREATE INDEX IF NOT EXISTS idx_recite_created ON learn_recite(created_at);
+
+-- 用户反馈（迭代15）：**同学/老师直接提的意见**。
+-- 为什么要有它：迭代环的输入一直是"按六个画像代写的事件"（见 out/迭代10、迭代11 的 events.json），
+-- 优先级公式算得再准，输入是编的，输出就只是"我以为的痛点"。这张表是**真人输入口**。
+-- 字段刻意对齐《agent小组-体验反馈迭代.md》§2 的事件格式 ——
+-- 导出成 NDJSON 后可以直接进 out/迭代NN-*/events.json 池子，不用再转一道。
+CREATE TABLE IF NOT EXISTS feedback (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    persona     TEXT NOT NULL DEFAULT 'unknown',  -- sprint/fragment/newbie/scholar/cross/rush/teacher/unknown
+    screen      TEXT NOT NULL DEFAULT '',         -- 提的时候在哪个页面（#overview / #a-terms …）
+    task        TEXT NOT NULL DEFAULT '',         -- 你当时想干什么
+    observed    TEXT NOT NULL,                    -- 实际发生了什么（**只写现象，不写方案**）
+    expectation TEXT NOT NULL DEFAULT '',         -- 你期望它怎么样
+    friction    TEXT NOT NULL DEFAULT '',         -- 误触 | 找不到 | 慢 | 看不懂 | 打断
+    severity    INTEGER NOT NULL DEFAULT 2,       -- 1~5，与迭代表一致
+    contact     TEXT NOT NULL DEFAULT '',         -- 可选：想被回访就留联系方式
+    ua          TEXT NOT NULL DEFAULT '',         -- 浏览器/系统；只帮复现，不做统计
+    status      TEXT NOT NULL DEFAULT 'new',      -- new | triaged | fixed | wontfix
+    note        TEXT NOT NULL DEFAULT '',         -- 处理批注（谁、为什么这么处理）
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at);
+CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status);
 """
 
 
@@ -314,8 +337,8 @@ def init_db() -> None:
             except sqlite3.OperationalError:
                 pass
     conn.execute(
-        "INSERT INTO app_meta(key, value) VALUES('schema_version', '4') "
-        "ON CONFLICT(key) DO UPDATE SET value='4'"
+        "INSERT INTO app_meta(key, value) VALUES('schema_version', '5') "
+        "ON CONFLICT(key) DO UPDATE SET value='5'"
     )
 
 
@@ -341,6 +364,10 @@ def health() -> dict:
         "recite": conn.execute("SELECT COUNT(*) c FROM learn_recite").fetchone()["c"],
         "recite_mastered": conn.execute(
             "SELECT COUNT(*) c FROM learn_recite WHERE mastered=1").fetchone()["c"],
+        # 迭代15：真人反馈条数 —— 迭代报告要拿它算"这轮的输入里有多少是真人的"
+        "feedback_new": conn.execute(
+            "SELECT COUNT(*) c FROM feedback WHERE status='new'").fetchone()["c"],
+        "feedback_all": conn.execute("SELECT COUNT(*) c FROM feedback").fetchone()["c"],
     }
 
 

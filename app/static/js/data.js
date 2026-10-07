@@ -16,7 +16,10 @@
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
     if (!res.ok) {
-      const msg = (data && (data.detail || data.error)) || ('HTTP ' + res.status);
+      // 服务端的失败提示统一是「出了什么事 —— 下一步怎么办」（见 server.py 的 _err）。
+      // 兜底这条只在"服务没走到 _err 就出错"时才用，所以也要给下一步，而不是光报个状态码。
+      const msg = (data && (data.detail || data.error)) ||
+        ('请求失败（HTTP ' + res.status + '，服务没给原因） —— 请重试一次；仍不行就重启「启动.bat」');
       const err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
       err.status = res.status;
       err.payload = data;

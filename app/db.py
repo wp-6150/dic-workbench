@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -343,6 +344,14 @@ def init_db() -> None:
 
 
 def health() -> dict:
+    """服务与记录库的体检。
+
+    `latency_ms` 是**这一次体检本身**的耗时（连接 + 全部计数查询）——
+    它同时是"记录库还活着吗"的指标：校园网多人共用时，如果这个数突然从个位数
+    涨到几百毫秒，说明有别的进程在长时间占着写锁（WAL 下读不受影响，
+    但 `busy_timeout` 兜不住的极端情况会先在这里露头）。
+    """
+    t0 = time.perf_counter()
     conn = connect()
     tables = [r["name"] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
@@ -368,6 +377,7 @@ def health() -> dict:
         "feedback_new": conn.execute(
             "SELECT COUNT(*) c FROM feedback WHERE status='new'").fetchone()["c"],
         "feedback_all": conn.execute("SELECT COUNT(*) c FROM feedback").fetchone()["c"],
+        "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
     }
 
 

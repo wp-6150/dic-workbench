@@ -52,6 +52,22 @@ _LISTEN_PORT = 8770
 
 app = FastAPI(title="DIC 课设工作台", docs_url=None, redoc_url=None)
 
+
+# ---------------------------------------------------------------------------
+# 统一的失败提示口径（迭代17 · P3-3）
+# ---------------------------------------------------------------------------
+# 规则只有一条：**说清楚出了什么事 + 下一步怎么办**，两者用「 —— 」隔开。
+# 为什么非要两段：这个工作台的三个人都只见过界面、没读过代码，报错只说
+# "参数引用必填" 会让人去猜"那我该填什么"；只说"请填一个路径" 又不知道刚才错在哪。
+# 前端 `data.js` 把 `detail` 原样弹成 toast，所以这里写成一句人话就能直接用。
+#
+# 纪律：`app/server.py` 里**不许再直接 `raise HTTPException`** ——
+# 一律走 `_err()`，由 `scripts/smoke_api.py` 的「错误口径」断言机器把关。
+def _err(status: int, what: str, todo: str) -> HTTPException:
+    """构造一条两段式错误：出了什么事 —— 下一步怎么办。"""
+    return HTTPException(status, f"{what} —— {todo}")
+
+
 # ---------------------------------------------------------------------------
 # 资料层：data/*.json（可以随时重新生成，不含任何记录）
 # ---------------------------------------------------------------------------
@@ -177,7 +193,7 @@ def _audit(conn, action: str, target: str, ref: str = "", source: str = "",
 def _clean_draft(payload: dict) -> dict:
     term = (payload.get("term") or "").strip()
     if not term:
-        raise HTTPException(400, "术语名必填")
+        raise _err(400, "术语名必填", "请填一个学生能看懂的术语名，再点保存")
     part = (payload.get("part") or "A").strip().upper()
     if part not in ("A", "B", "C"):
         part = "A"
@@ -426,7 +442,7 @@ def _clean_lab(payload: dict) -> dict:
 
     name = (payload.get("name") or "").strip()
     if not name:
-        raise HTTPException(400, "项目名称必填")
+        raise _err(400, "项目名称必填", "实验列表按名称区分，请填一个能认出来的名字")
     status = payload.get("status") or "planned"
     if status not in ("planned", "running", "done", "blocked", "dropped"):
         status = "planned"
@@ -473,7 +489,7 @@ def api_lab_create(payload: dict):
 def api_lab_update(lid: str, payload: dict):
     conn = db.connect()
     if not conn.execute("SELECT 1 FROM lab WHERE id=?", (lid,)).fetchone():
-        raise HTTPException(404, "实验不存在")
+        raise _err(404, "实验不存在", "它可能已被删除；请刷新页面后重试")
     f = _clean_lab(payload)
     with db.tx() as c:
         c.execute(
@@ -514,7 +530,7 @@ def api_labs_import(payload: dict):
     """导入：合并策略是「按 name 判重，冲突两份都留」，绝不静默覆盖。"""
     incoming = payload.get("labs") if isinstance(payload, dict) else payload
     if not isinstance(incoming, list):
-        raise HTTPException(400, "格式不对：需要 {labs:[...]} 或 [...]")
+        raise _err(400, "文件格式不对（需要 {labs:[...]} 或 [...]）", "请用实验页「导出 labs.json」导出的那份原样导入，不要手工改结构")
     added, skipped, conflicted = 0, 0, []
     with db.tx() as conn:
         existing = {r["name"]: r["id"] for r in conn.execute("SELECT id,name FROM lab")}
@@ -643,9 +659,9 @@ def api_upload_add(payload: dict):
     version = (payload.get("version") or "").strip() or "v1.0"
     params_ref = (payload.get("params_ref") or "").strip()
     if not lab_type or member not in ("A", "B", "C") or not DATE_RE.match(date):
-        raise HTTPException(400, "实验类型 / 成员 / 日期 不合法")
+        raise _err(400, "实验类型 / 成员 / 日期 不合法", "请把这三项都选全再提交（日期用 YYYY-MM-DD）")
     if not params_ref:
-        raise HTTPException(400, "参数引用必填")
+        raise _err(400, "参数引用必填", "请在下拉里选一个已有档案，或先手填一个路径标签（不要求文件此刻存在）")
     ap = archive_path(lab_type, member, date, version)
     with db.tx() as conn:
         cur = conn.execute(
@@ -671,7 +687,7 @@ async def api_upload_file(file: UploadFile = File(...),
     """真实落盘：uploads/<实验类型>/<成员>/<日期>_<版本>/<原文件名>"""
     date = date or datetime.now().strftime("%Y-%m-%d")
     if member not in ("A", "B", "C"):
-        raise HTTPException(400, "成员必须是 A / B / C")
+        raise _err(400, "成员必须是 A / B / C", "请重新选择上传人再提交")
     folder = os.path.join(UPLOADS, archive_path(lab_type, member, date, version).rstrip("/"))
     os.makedirs(folder, exist_ok=True)
     raw = await file.read()
@@ -693,7 +709,7 @@ def api_conflicts():
 def api_conflict_resolve(cid: int, payload: dict):
     res = payload.get("resolution") or "manual"
     if res not in ("kept_both", "taken_newer", "manual"):
-        raise HTTPException(400, "resolution 不合法")
+        raise _err(400, "resolution 不合法", "只能选 kept_both（两份都留）/ taken_newer（取较新）/ manual（人工）之一")
     with db.tx() as conn:
         conn.execute(
             "UPDATE conflict SET resolution=?, decided_by=?, decided_at=? WHERE id=?",
@@ -732,7 +748,7 @@ def api_feedback_add(payload: dict):
     """
     observed = (payload.get("observed") or "").strip()
     if len(observed) < 4:
-        raise HTTPException(400, "「发生了什么」请至少写清楚一点（4 个字以上）")
+        raise _err(400, "「实际发生了什么」写得太短（不足 4 个字）", "请把那一下看到的、点了没反应的现象写清楚一点，不要写你觉得该怎么改")
     persona = (payload.get("persona") or "unknown").strip()
     if persona not in FEEDBACK_PERSONAS:
         persona = "unknown"
@@ -810,15 +826,15 @@ def api_feedback_status(fid: int, payload: dict):
     """
     st = (payload.get("status") or "").strip()
     if st not in FEEDBACK_STATUS:
-        raise HTTPException(400, "status 只能是 %s" % "/".join(FEEDBACK_STATUS))
+        raise _err(400, "status 不在允许的范围里", "只能是 %s 之一" % " / ".join(FEEDBACK_STATUS))
     note = (payload.get("note") or "").strip()
     if st in ("fixed", "wontfix") and not note:
-        raise HTTPException(400, "标记为 %s 时必须写一句处理说明" % st)
+        raise _err(400, "标记为 %s 时缺一句处理说明" % st, "请写一句当时为什么这样处理（三个月后还看得懂的那种）")
     with db.tx() as conn:
         cur = conn.execute("UPDATE feedback SET status=?, note=? WHERE id=?",
                            (st, note[:500], fid))
         if cur.rowcount == 0:
-            raise HTTPException(404, "反馈不存在")
+            raise _err(404, "反馈不存在", "它可能已被删除；请刷新讲课台的反馈列表后重试")
     return {"ok": True, "id": fid, "status": st}
 
 
@@ -910,7 +926,7 @@ def api_export_dossier():
 def api_sync_add(payload: dict):
     ch = payload.get("channel")
     if ch not in ("smb", "git"):
-        raise HTTPException(400, "channel 必须是 smb / git")
+        raise _err(400, "channel 不在允许的范围里", "只能选 smb（局域网共享）或 git（版本库）之一")
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO sync_log(channel,action,endpoint,file_count,bytes,result,message,"
@@ -925,7 +941,7 @@ def api_sync_add(payload: dict):
 def api_step_set(sid: str, payload: dict):
     st = payload.get("status")
     if st not in ("todo", "doing", "done", "blocked", "na"):
-        raise HTTPException(400, "status 不合法")
+        raise _err(400, "status 不合法", "只能是 todo（没做）/ doing（在做）/ done（做完）/ blocked（卡住）/ na（不适用）之一")
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO step_progress(step_id,status,note,updated_at) VALUES(?,?,?,?) "
@@ -956,7 +972,7 @@ def api_handout_save(payload: dict):
     """新建（不带 id）或更新（带 id）一份讲义。"""
     title = (payload.get("title") or "").strip()
     if not title:
-        raise HTTPException(400, "讲义标题必填 —— 学生按标题找讲义")
+        raise _err(400, "讲义标题必填", "学生是按标题找讲义的，请填一个明确的标题")
     part = (payload.get("part") or "A").strip().upper()
     if part not in ("A", "B", "C"):
         part = "A"
@@ -966,7 +982,7 @@ def api_handout_save(payload: dict):
     with db.tx() as conn:
         if hid:
             if not conn.execute("SELECT 1 FROM handout WHERE id=?", (hid,)).fetchone():
-                raise HTTPException(404, "讲义不存在")
+                raise _err(404, "讲义不存在", "它可能已被删除；请刷新讲课台的讲义列表后重试")
             conn.execute(
                 "UPDATE handout SET title=?,part=?,body=?,files=?,updated_at=? WHERE id=?",
                 (title, part, body, json.dumps(files, ensure_ascii=False), now(), hid))
@@ -986,7 +1002,7 @@ def api_handout_get(hid: str):
     conn = db.connect()
     row = conn.execute("SELECT * FROM handout WHERE id=?", (hid,)).fetchone()
     if not row:
-        raise HTTPException(404, "讲义不存在")
+        raise _err(404, "讲义不存在", "它可能已被删除；请刷新讲课台的讲义列表后重试")
     h = handout_row(row)
     h["drafts"] = [draft_row(r) for r in conn.execute(
         "SELECT * FROM term_draft WHERE handout_id=? ORDER BY seq", (hid,))]
@@ -1020,7 +1036,7 @@ def api_handout_generate(hid: str):
     conn = db.connect()
     row = conn.execute("SELECT * FROM handout WHERE id=?", (hid,)).fetchone()
     if not row:
-        raise HTTPException(404, "讲义不存在")
+        raise _err(404, "讲义不存在", "它可能已被删除；请刷新讲课台的讲义列表后重试")
     h = handout_row(row)
     cards = _teacher.generate(h["body"], part=h["part"], handout_id=hid)
     if not cards:
@@ -1093,10 +1109,10 @@ async def api_handout_docx(file: UploadFile = File(...)):
     """
     name = (file.filename or "")
     if not name.lower().endswith(".docx"):
-        raise HTTPException(400, "只支持 .docx（.doc 请先用 Word 另存为 .docx）")
+        raise _err(400, "只支持 .docx 格式（.doc 是旧格式，读不了）", "请先用 Word 打开、另存为 .docx，再重新导入")
     raw = await file.read()
     if len(raw) > 40 * 1024 * 1024:
-        raise HTTPException(400, "文件超过 40MB —— 讲义请拆章上传")
+        raise _err(400, "文件超过 40MB", "请把讲义按章拆成几份分别上传（每份都会单独保存）")
 
     tmp = os.path.join(tempfile.gettempdir(), "dic_ho_%s.docx" % uuid.uuid4().hex)
     try:
@@ -1104,7 +1120,7 @@ async def api_handout_docx(file: UploadFile = File(...)):
             f.write(raw)
         out = _docx_ingest.docx_to_markdown(tmp)
     except Exception as exc:                      # 坏 docx 不该把服务带崩
-        raise HTTPException(400, "解析失败：%s" % exc)
+        raise _err(400, "这份 .docx 解析失败：%s" % exc, "请确认文件没损坏（能用 Word 正常打开）；也可以另存一份新的 .docx 再试")
     finally:
         try:
             os.remove(tmp)
@@ -1161,7 +1177,7 @@ def api_draft_create(payload: dict):
 def api_draft_update(did: str, payload: dict):
     conn = db.connect()
     if not conn.execute("SELECT 1 FROM term_draft WHERE id=?", (did,)).fetchone():
-        raise HTTPException(404, "草稿不存在")
+        raise _err(404, "草稿不存在", "它可能已被删除或已发布；请刷新讲课台的草稿列表后重试")
     f = _clean_draft(payload)
     cov, needs, conf = _confidence_of(f["plain"], f["analogy"], f["formula"],
                                       f["code"], f["quiz"])
@@ -1279,9 +1295,9 @@ def api_draft_publish(did: str, payload: Optional[dict] = None):
     conn = db.connect()
     row = conn.execute("SELECT * FROM term_draft WHERE id=?", (did,)).fetchone()
     if not row:
-        raise HTTPException(404, "草稿不存在")
+        raise _err(404, "草稿不存在", "它可能已被删除或已发布；请刷新讲课台的草稿列表后重试")
     if row["status"] == "published":
-        raise HTTPException(400, f"这张卡已经发布过了（{row['published_id']}）")
+        raise _err(400, f"这张卡已经发布过了（{row['published_id']}）", "要改内容请去 data/terms.json 里那张卡上改，别重复发布")
     with db.tx() as c:
         r = _do_publish(c, [draft_row(row)], mode)
     if mode == "merge" and r.get("merged") and not r["merged"][0]["filled"]:
@@ -1294,7 +1310,7 @@ def api_draft_publish(did: str, payload: Optional[dict] = None):
 def api_draft_publish_batch(payload: dict):
     ids = payload.get("ids") or []
     if not isinstance(ids, list) or not ids:
-        raise HTTPException(400, "请先勾选要发布的草稿")
+        raise _err(400, "请先勾选要发布的草稿", "在草稿列表里勾上要发布的那几张，再点「发布」")
     mode = (payload.get("mode") or "rename").strip()
     if mode not in ("rename", "merge", "skip"):
         mode = "rename"
@@ -1303,7 +1319,7 @@ def api_draft_publish_batch(payload: dict):
     rows = [draft_row(r) for r in conn.execute(
         f"SELECT * FROM term_draft WHERE id IN ({marks}) AND status='draft'", ids)]
     if not rows:
-        raise HTTPException(400, "选中的草稿都已发布或已丢弃")
+        raise _err(400, "选中的草稿都已发布或已丢弃", "只有「待审」状态的草稿能发布；请刷新列表后重新勾选")
     with db.tx() as c:
         r = _do_publish(c, rows, mode)
     return {"ok": True, "mode": mode, **r}
@@ -1337,13 +1353,13 @@ def api_tasks():
 def api_task_create(payload: dict):
     title = (payload.get("title") or "").strip()
     if not title:
-        raise HTTPException(400, "任务标题必填")
+        raise _err(400, "任务标题必填", "请填一个学生一眼就知道要做什么的标题")
     part = (payload.get("part") or "A").strip().upper()
     if part not in ("A", "B", "C"):
         part = "A"
     due = (payload.get("due") or "").strip()
     if due and not DATE_RE.match(due):
-        raise HTTPException(400, "截止日期格式须为 YYYY-MM-DD")
+        raise _err(400, "截止日期格式须为 YYYY-MM-DD", "例如 2026-10-31；请用日期选择器重选一次")
     steps = payload.get("steps") if isinstance(payload.get("steps"), list) else []
     with db.tx() as c:
         seq = _seq_of(c, "task")
@@ -1362,7 +1378,7 @@ def api_task_create(payload: dict):
 def api_task_status(tid: str, payload: dict):
     st = payload.get("status")
     if st not in ("open", "doing", "done", "closed"):
-        raise HTTPException(400, "status 不合法")
+        raise _err(400, "status 不合法", "只能是 open（待办）/ doing（在做）/ done（做完）/ closed（关掉）之一")
     with db.tx() as c:
         c.execute("UPDATE task SET status=?, updated_at=? WHERE id=?", (st, now(), tid))
     return {"ok": True}
@@ -1445,17 +1461,17 @@ def api_learn_recite(payload: dict):
     payload = payload or {}
     term_id = (payload.get("term_id") or "").strip()
     if not term_id:
-        raise HTTPException(400, "term_id 必填")
+        raise _err(400, "term_id 必填", "请从名词解释页那张卡下面的复述区进入，不要手工拼请求")
     card = next((c for c in _term_cards() if c.get("id") == term_id), None)
     if card is None:
-        raise HTTPException(404, f"名词卡不存在：{term_id}")
+        raise _err(404, f"名词卡不存在：{term_id}", "这张卡可能已被改名或删除；请刷新名词解释页后重试")
 
     raw = payload.get("answers") or {}
     if not isinstance(raw, dict):
-        raise HTTPException(400, "answers 必须是 {q1..q4} 的对象")
+        raise _err(400, "answers 必须是 {q1..q4} 的对象", "四问各给一条答案，键名用 q1 / q2 / q3 / q4")
     answers = {q: str(raw.get(q) or "").strip() for q, _t, _h in _learn.QUESTIONS}
     if not any(answers.values()):
-        raise HTTPException(400, "四问至少要答一问")
+        raise _err(400, "四问至少要答一问", "至少把第 1 问「它解决什么问题」用你自己的话写一句再提交")
 
     # 迁移词表带上「你自己的实验名」——卡片之外、学生自己的语境
     ctx = [w for w in re.findall(r"[0-9A-Za-z\u4e00-\u9fff]{2,}", payload.get("context") or "")][:8]
@@ -1551,7 +1567,7 @@ DEFAULT_UPLOAD_TYPES = [
 def _page(name: str):
     path = os.path.join(STATIC, name)
     if not os.path.exists(path):
-        raise HTTPException(404, f"页面缺失：{name}")
+        raise _err(404, f"页面缺失：{name}", "请检查地址栏里的路径，或回到总览页重新进入")
     return FileResponse(path, media_type="text/html; charset=utf-8")
 
 
@@ -1614,6 +1630,17 @@ app.mount("/handouts", StaticFiles(directory=HANDOUTS), name="handouts")
 
 @app.exception_handler(404)
 async def _404(request: Request, exc):
+    """404 兜底。
+
+    **这里曾经是个坑**（迭代17 · P3-3 发现）：按状态码注册的 404 处理器会把
+    **接口自己 `raise` 的 404** 一起接走，于是 `_err(404, "实验不存在", "……")`
+    写成的人话全被换成一句 `{"error": "not found"}` —— 前端 toast 只能显示
+    "HTTP 404"。判据是 `detail`：路由没匹配到时 FastAPI 给的默认 detail 正是
+    `"Not Found"`，而人写的 404 一定带着自己的话。前一种走兜底，后一种原样透出。
+    """
+    detail = getattr(exc, "detail", None)
+    if detail and detail != "Not Found":
+        return JSONResponse({"detail": detail}, status_code=404)
     return JSONResponse({"error": "not found", "path": str(request.url.path)},
                         status_code=404)
 

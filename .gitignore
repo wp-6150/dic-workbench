@@ -17,3 +17,15 @@ _server.log
 scripts/_smoke_tmp/
 data/*.bak-*
 data/*.tmp
+
+# content/ 是手写层，唯一真源；里面自动生成的中间产物不进 Git
+content/_gen/
+
+# 讲义：解析出的 markdown 正文进 Git（换台机器 clone 下来就能用），
+# 老师给的 .docx/.pdf 二进制本体不进（6.3MB，且属于老师那边的东西）。
+handouts/**/*.docx
+handouts/**/*.doc
+handouts/**/*.pdf
+
+# 一次性排查产物
+_probe*

@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import mimetypes
 import re
 import shutil
 import sys
@@ -28,6 +29,13 @@ from typing import Any, Optional
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+
+# 讲义配图里有 .webp（迭代20 换回正确的那份 docx 后出现的）。
+# Python 的 mimetypes 认不出 webp（guess_type('a.webp') → (None, None)），
+# Starlette 的 StaticFiles 会把认不出的类型发成 application/octet-stream，
+# 而浏览器对 octet-stream 的 <img> 是**拒绝渲染**的 —— 图会变成裂图标。
+# 一行注册，零依赖。
+mimetypes.add_type("image/webp", ".webp")
 
 import seed as _seed
 

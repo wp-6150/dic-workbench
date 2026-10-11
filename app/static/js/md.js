@@ -17,6 +17,20 @@ window.MD = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /* 反向转义：把 esc() 过一遍的文本还原成原始字符。
+     踩过的坑（迭代20）：inline() 的输入是**已经 esc 过**的文本，而 $…$ 里的 TeX
+     要交给 LTX.render，它内部**还会再 esc 一次**。于是 `&` 变成 `&amp;` 再被 LTX
+     转成 `&amp;amp;`，矩阵在页面上就显示成 `fx amp; 0  0 amp; fy`。
+     只有走 MD.render 这条路才出错：renderFormula() 直接把原始 TeX 交给 LTX，所以
+     名词卡里的公式一直是对的 —— 缺陷只在讲义正文里，很容易被漏掉。
+     讲义 346 个公式片段里有 56 个受影响，其中 55 个是带 & 的矩阵。 */
+  function unesc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&');   /* &amp; 必须最后还原，否则 &amp;lt; 会被错解成 < */
+  }
+
   /* 行内：输入是「已经 esc 过」的纯文本 */
   function inline(s) {
     /* 公式：**必须一次扫描、用或分支 `$$…$$|$…$`**。
@@ -29,7 +43,7 @@ window.MD = (function () {
        两者都套 `.fx-wrap`：分式/矩阵/根号的样式规则全部写在该作用域里，
        而 LTX.render 只返回裸 span —— 不套就没有样式。 */
     s = s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, function (m, block, inl) {
-      const tex = block !== undefined ? block : inl;
+      const tex = unesc(block !== undefined ? block : inl);
       const html = (window.LTX && window.LTX.render) ? window.LTX.render(tex) : esc(tex);
       return block !== undefined
         ? '<span class="fx-wrap fx-block">' + html + '</span>'

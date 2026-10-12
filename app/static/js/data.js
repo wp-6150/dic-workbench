@@ -42,6 +42,9 @@
       update: (id, b) => req('PUT', '/api/labs/' + id, b),
       remove: (id) => req('DELETE', '/api/labs/' + id),
       import: (b) => req('POST', '/api/labs/import', b),
+      /* 导出：GET 直接把 data/labs.json 写盘并回传同一份 payload，
+         所以前端拿到的是 JSON 而不是文件流 —— 「我的实验」页用它显示条数。 */
+      export: () => req('GET', '/api/labs/export'),
     },
     uploads: {
       list:    () => req('GET', '/api/uploads'),

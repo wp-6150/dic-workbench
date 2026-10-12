@@ -87,6 +87,8 @@ const STATE = {
   figures: { items: [] }, figFilter: 'all',
   /* 迭代15：真人反馈（不在 bootstrap 里，按需拉） */
   feedback: [],
+  /* 「我的实验」页的筛选态（跨部分，所以不放进 labFilter/labQuery） */
+  mineQuery: '', mineOnly: 'all', mineView: false,
 };
 
 /* 复述四问 —— 与服务端 app/learn.py 的 QUESTIONS 一一对应，改一处要改两处 */
@@ -119,6 +121,7 @@ const VIEWS = {
   'c-terms': ['C · 名词解释', '① 定义 ② 通俗化解释'],
   'c-labs': ['C · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
   upload: ['结果上传', '按实验类型 + 用户自动归档'],
+  mine: ['我的实验', '三个部分的实验汇总 —— 含你自己新建的（名称 / 流程 / 数据 / 结果）'],
   sync: ['协同同步', 'SMB 共享目录 + 内网 Git'],
   teacher: ['讲课台', '老师：放讲义 → 自动生成名词解释 → 审阅发布 → 布置任务与实验'],
 };
@@ -161,6 +164,7 @@ function route() {
   if (v === 'overview') renderOverview();
   if (v === 'docs') renderDocs();
   if (v === 'figures') renderFigures();
+  if (v === 'mine') renderMine();
   if (v === 'teacher') loadAudit();
   /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
      boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
@@ -216,6 +220,7 @@ function renderAll() {
   renderDocs();
   renderFigures();
   PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
+  renderMine();
   renderUploadForm();
   renderUploads();
   renderSync();
@@ -1080,6 +1085,121 @@ function renderDock(part) {
 }
 
 /* ============================================================ 实验 */
+/* 一张实验卡。抽出成具名函数是因为「我的实验」页要复用它 ——
+   那一页是跨部分的聚合视图，卡片本身不该和「A 部分」的筛选逻辑绑在一起。 */
+function labCard(l) {
+  const steps = l.steps || [], data = l.data || [], results = l.results || [];
+  const pass = results.filter(r => r.verdict === 'pass').length;
+  return `<div class="card" style="margin-bottom:16px">
+    <div class="card-h">
+      <span class="badge ${STATUS_BADGE[l.status]}">${STATUS_LABEL[l.status]}</span>
+      ${l.origin === 'teacher' ? `<span class="badge warn">老师发布</span>` : ''}
+      ${STATE.mineView ? `<span class="badge">${esc(l.part || 'A')}</span>` : ''}
+      <h2>${esc(l.name)}</h2>
+      <span class="mono tiny muted">${esc(l.id)}</span>
+      ${l.owner ? `<span class="badge">${esc(l.owner)}</span>` : ''}
+      <span class="spacer"></span>
+      <span class="tiny muted">${steps.length} 步 · ${data.length} 数据 · ${results.length} 结果</span>
+      <button class="btn sm" data-edit="${esc(l.id)}">编辑</button>
+    </div>
+    <div class="card-b">
+      ${l.goal ? `<p class="dim small"><b class="mono tiny muted">目的</b>　${esc(l.goal)}</p>` : ''}
+      ${l.method ? `<p class="dim small mt2"><b class="mono tiny muted">方法</b>　${esc(l.method)}</p>` : ''}
+      ${(l.tags || []).length
+        ? `<div class="row tight mt3">${l.tags.map(t => `<span class="badge">${esc(t)}</span>`).join('')}</div>` : ''}
+
+      ${steps.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">流程</h2></div>
+        <div class="rep">${steps.map((s, i) => `<div class="rep-row" style="grid-template-columns:26px 200px 1fr">
+          <span class="n">${s.no || i + 1}</span>
+          <b class="small">${esc(s.title || '')}</b>
+          <span class="dim small">${esc(s.detail || '')}</span></div>`).join('')}</div>` : ''}
+
+      ${data.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">实验数据</h2></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr>
+          <th>名称</th><th class="num">值</th><th>单位</th><th>备注</th></tr></thead><tbody>
+          ${data.map(d => `<tr><td>${esc(d.name || '')}</td>
+            <td class="num">${esc(d.value || '')}</td><td class="small">${esc(d.unit || '')}</td>
+            <td class="dim small">${esc(d.note || '')}</td></tr>`).join('')}
+        </tbody></table></div>` : ''}
+
+      ${results.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">结果</h2>
+          <span class="hint">${pass}/${results.length} 判定通过</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr>
+          <th>指标</th><th class="num">值</th><th>判定</th><th>备注</th></tr></thead><tbody>
+          ${results.map(r => {
+            const cls = r.verdict === 'pass' ? 'ok' : r.verdict === 'fail' ? 'danger' : 'muted';
+            const t = r.verdict === 'pass' ? '通过' : r.verdict === 'fail' ? '未通过' : '未判定';
+            return `<tr><td>${esc(r.key || '')}</td>
+              <td class="num">${esc(r.value || '')}</td>
+              <td><span class="badge ${cls}">${t}</span></td>
+              <td class="dim small">${esc(r.note || '')}</td></tr>`;
+          }).join('')}
+        </tbody></table></div>` : ''}
+
+      ${(!steps.length && !data.length && !results.length)
+        ? `<div class="dim small">还没填流程 / 数据 / 结果。点右上角「编辑」补上。</div>` : ''}
+    </div>
+  </div>`;
+}
+
+/* 「我的实验」总览 —— 跨 A/B/C 的聚合视图（用户 m00663：最好可以有个人板块
+   我们自己上传实验，名称，流程，数据，结果）。单部分的实验页仍各自保留。 */
+function renderMine() {
+  const host = $('#mine-host');
+  if (!host) return;
+  const q = (STATE.mineQuery || '').trim().toLowerCase();
+  const only = STATE.mineOnly || 'all';         // all | mine | teacher
+  const all = STATE.labs || [];
+  const mine = all.filter(l => (l.origin || 'self') !== 'teacher');
+
+  STATE.mineView = true;                        // 让 labCard 显示部分徽章
+  const matched = all.filter(l => {
+    if (only === 'mine' && (l.origin || 'self') === 'teacher') return false;
+    if (only === 'teacher' && l.origin !== 'teacher') return false;
+    if (!q) return true;
+    const hay = [l.name, l.goal, l.method, (l.tags || []).join(' '), l.part].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+
+  const byPart = { A: 0, B: 0, C: 0 };
+  all.forEach(l => { byPart[l.part || 'A'] = (byPart[l.part || 'A'] || 0) + 1; });
+  const passN = all.reduce((n, l) => n + (l.results || []).filter(r => r.verdict === 'pass').length, 0);
+
+  host.innerHTML = `
+    <div class="callout mt2"><span class="ic"></span><div>
+      这里汇总三个部分的实验，含<b>你自己新建的</b>。新建 / 编辑走各自部分页的
+      「+ 新建实验」，或者在下面的卡片上直接点「编辑」。
+      实验只存在本机 <span class="mono">dic.db</span> 里（数据库不进 Git），
+      要带走或入库用下面的「导出」。
+    </div></div>
+
+    <div class="row mt3">
+      <div class="field" style="flex:1;min-width:220px">
+        <input class="input" data-mine-q="1" placeholder="搜索名称 / 目的 / 标签…" value="${esc(STATE.mineQuery || '')}">
+      </div>
+      <div class="row tight">
+        <span class="chip ${only === 'all' ? 'on' : ''}" data-mine-only="all">全部 ${all.length}</span>
+        <span class="chip ${only === 'mine' ? 'on' : ''}" data-mine-only="mine">我建的 ${mine.length}</span>
+        <span class="chip ${only === 'teacher' ? 'on' : ''}" data-mine-only="teacher">老师发布 ${all.length - mine.length}</span>
+      </div>
+      <span class="spacer"></span>
+      <button class="btn" data-mine-export="1">导出 labs.json</button>
+      <button class="btn primary" data-new="1">+ 新建实验</button>
+    </div>
+
+    <div class="row tight mt3">
+      ${['A', 'B', 'C'].map(p => `<span class="badge">${p} · ${PART_SHORT[p]} ${byPart[p] || 0}</span>`).join('')}
+      <span class="badge ok">判定通过 ${passN} 条</span>
+    </div>
+
+    <div class="mt4">${matched.length
+      ? matched.map(labCard).join('')
+      : `<div class="empty"><div class="big">还没有实验</div>
+         <div class="sm">点右上角「+ 新建实验」开始。每个实验填四样东西：
+         项目名称 / 流程（分步）/ 实验数据（量·值·单位）/ 结果（指标·判定）。</div></div>`}</div>`;
+  STATE.mineView = false;
+}
+
 function renderLabs(part) {
   const host = $(`#v-${part.toLowerCase()}-labs .lab-host`);
   if (!host) return;
@@ -1116,59 +1236,7 @@ function renderLabs(part) {
     body = `<div class="empty"><div class="big">没有匹配的实验</div>
       <div class="sm">换个筛选条件或清空搜索</div></div>`;
   } else {
-    body = list.map(l => {
-      const steps = l.steps || [], data = l.data || [], results = l.results || [];
-      const pass = results.filter(r => r.verdict === 'pass').length;
-      return `<div class="card" style="margin-bottom:16px">
-        <div class="card-h">
-          <span class="badge ${STATUS_BADGE[l.status]}">${STATUS_LABEL[l.status]}</span>
-          ${l.origin === 'teacher' ? `<span class="badge warn">老师发布</span>` : ''}
-          <h2>${esc(l.name)}</h2>
-          <span class="mono tiny muted">${esc(l.id)}</span>
-          ${l.owner ? `<span class="badge">${esc(l.owner)}</span>` : ''}
-          <span class="spacer"></span>
-          <span class="tiny muted">${steps.length} 步 · ${data.length} 数据 · ${results.length} 结果</span>
-          <button class="btn sm" data-edit="${esc(l.id)}">编辑</button>
-        </div>
-        <div class="card-b">
-          ${l.goal ? `<p class="dim small"><b class="mono tiny muted">目的</b>　${esc(l.goal)}</p>` : ''}
-          ${l.method ? `<p class="dim small mt2"><b class="mono tiny muted">方法</b>　${esc(l.method)}</p>` : ''}
-          ${(l.tags || []).length
-            ? `<div class="row tight mt3">${l.tags.map(t => `<span class="badge">${esc(t)}</span>`).join('')}</div>` : ''}
-
-          ${steps.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">流程</h2></div>
-            <div class="rep">${steps.map((s, i) => `<div class="rep-row" style="grid-template-columns:26px 200px 1fr">
-              <span class="n">${s.no || i + 1}</span>
-              <b class="small">${esc(s.title || '')}</b>
-              <span class="dim small">${esc(s.detail || '')}</span></div>`).join('')}</div>` : ''}
-
-          ${data.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">实验数据</h2></div>
-            <div class="tbl-wrap"><table class="tbl"><thead><tr>
-              <th>名称</th><th class="num">值</th><th>单位</th><th>备注</th></tr></thead><tbody>
-              ${data.map(d => `<tr><td>${esc(d.name || '')}</td>
-                <td class="num">${esc(d.value || '')}</td><td class="small">${esc(d.unit || '')}</td>
-                <td class="dim small">${esc(d.note || '')}</td></tr>`).join('')}
-            </tbody></table></div>` : ''}
-
-          ${results.length ? `<div class="sec-t"><h2 style="font-size:var(--fs-13)">结果</h2>
-              <span class="hint">${pass}/${results.length} 判定通过</span></div>
-            <div class="tbl-wrap"><table class="tbl"><thead><tr>
-              <th>指标</th><th class="num">值</th><th>判定</th><th>备注</th></tr></thead><tbody>
-              ${results.map(r => {
-                const cls = r.verdict === 'pass' ? 'ok' : r.verdict === 'fail' ? 'danger' : 'muted';
-                const t = r.verdict === 'pass' ? '通过' : r.verdict === 'fail' ? '未通过' : '未判定';
-                return `<tr><td>${esc(r.key || '')}</td>
-                  <td class="num">${esc(r.value || '')}</td>
-                  <td><span class="badge ${cls}">${t}</span></td>
-                  <td class="dim small">${esc(r.note || '')}</td></tr>`;
-              }).join('')}
-            </tbody></table></div>` : ''}
-
-          ${(!steps.length && !data.length && !results.length)
-            ? `<div class="dim small">还没填流程 / 数据 / 结果。点右上角「编辑」补上。</div>` : ''}
-        </div>
-      </div>`;
-    }).join('');
+    body = list.map(labCard).join('');
   }
 
   host.innerHTML = `
@@ -1283,6 +1351,7 @@ async function refreshLabs() {
   STATE.labs = await API.labs.list();
   $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
   PARTS.forEach(renderLabs);
+  renderMine();
   renderOverview();
 }
 
@@ -1981,6 +2050,39 @@ function bind() {
     });
   });
 
+  /* 「我的实验」：跨部分聚合页。新建走同一套弹层，但要把部分默认成「当前筛选里最多的那个」——
+     这一页没有"当前部分"的概念，所以默认 A，用户可在弹层里改。编辑同理。 */
+  const mine = $('#mine-host');
+  if (mine) {
+    mine.addEventListener('click', async e => {
+      const nf = e.target.closest('[data-new]');
+      if (nf) { openLab(null, 'A'); return; }
+      const ed = e.target.closest('[data-edit]');
+      if (ed) {
+        const lab = STATE.labs.find(l => l.id === ed.dataset.edit);
+        if (lab) openLab(lab, lab.part || 'A');
+        return;
+      }
+      const only = e.target.closest('[data-mine-only]');
+      if (only) { STATE.mineOnly = only.dataset.mineOnly; renderMine(); return; }
+      const ex = e.target.closest('[data-mine-export]');
+      if (ex) {
+        try {
+          const d = await API.labs.export();
+          toast(`已导出 data/labs.json（${d.count} 条实验）`);
+        } catch (err) { toast('导出失败：' + err.message, 'danger'); }
+      }
+    });
+    mine.addEventListener('input', e => {
+      if (!e.target.matches('[data-mine-q]')) return;
+      STATE.mineQuery = e.target.value;
+      const keep = e.target.value.length;
+      renderMine();
+      const again = $('#mine-host [data-mine-q]');
+      if (again) { again.focus(); again.setSelectionRange(keep, keep); }
+    });
+  }
+
   /* 名词筛选 + 复述（§3.1） */
   PARTS.forEach(part => {
     const host = $(`#terms-${part}`);
@@ -2255,7 +2357,7 @@ function bind() {
       toast(`导入完成：新增 ${r.added} 条` + (r.conflicted.length ? `，${r.conflicted.length} 条同名已另存为副本` : ''));
       const d = await API.bootstrap();
       Object.assign(STATE, { labs: d.labs, conflicts: d.conflicts });
-      PARTS.forEach(renderLabs); renderSync(); renderOverview();
+      PARTS.forEach(renderLabs); renderMine(); renderSync(); renderOverview();
     } catch (err) { toast('导入失败：' + err.message, 'err'); }
     e.target.value = '';
   };

@@ -8,7 +8,7 @@
      上下标  a^2、a_{i+1}、h_1^\top、K^{-1}、\sum_{i=1}^{N}、\min_{…}
      文本    \text{…}（ upright ，可写中文）、\mathbf{…}（粗正体）
      重音    \hat{p}、\bar{f}
-     符号    \top \nabla \Delta \sim \Rightarrow \leftarrow \otimes \in
+     符号    \top \nabla \Delta \sim \Rightarrow \leftarrow \to \otimes \in
              \partial \times \cdot \pm \leq \geq \neq \approx \infty \sum
              \prod \int \lambda \sigma \alpha \beta \theta \varphi \hat
      间距    \quad \qquad \; \, \: \  （以及 \left \right 只取分隔符本身）
@@ -28,7 +28,7 @@ const SYM = {
   lambda: 'λ', Lambda: 'Λ', alpha: 'α', beta: 'β', gamma: 'γ', Gamma: 'Γ',
   theta: 'θ', phi: 'φ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', rho: 'ρ', tau: 'τ',
   omega: 'ω', Omega: 'Ω', mu: 'μ', pi: 'π',
-  sim: '∼', simeq: '≃', Rightarrow: '⇒', rightarrow: '→', leftarrow: '←',
+  sim: '∼', simeq: '≃', Rightarrow: '⇒', rightarrow: '→', leftarrow: '←', to: '→',
   Leftrightarrow: '⇔', otimes: '⊗', oplus: '⊕', in: '∈', notin: '∉',
   subset: '⊂', cup: '∪', cap: '∩', emptyset: '∅', forall: '∀',
   partial: '∂', times: '×', cdot: '·', cdots: '⋯', ldots: '…',

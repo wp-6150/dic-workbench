@@ -108,6 +108,14 @@
         (q && q.term_id ? '?term_id=' + encodeURIComponent(q.term_id) : '')),
     },
 
+    /* 毕业设计指导页：讲义目录树 + 学生自己的阅读进度（「进程展示」）。
+       guide 是老师给的内容，read 是我学到哪了 —— 两者分开存，别混。 */
+    guide: {
+      get:  (member) => req('GET', '/api/guide' +
+        (member ? '?member=' + encodeURIComponent(member) : '')),
+      read: (b) => req('POST', '/api/guide/read', b),
+    },
+
     /* 用户反馈（迭代15）：只落本机 dic.db，不联网、不要账号。
        导出用 `exportUrl()` 直接拿 NDJSON —— 形状对齐事件池，导出后能直接进 events.json。 */
     feedback: {

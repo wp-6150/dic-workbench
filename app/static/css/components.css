@@ -279,6 +279,97 @@ code.t { /* 行内代码 */
 .term-fold { padding: var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); background: var(--panel-2); }
 .term-fold.hide { display: none !important; }
 
+/* ---------------------------------------------------------------- 毕业设计指导 */
+/* 页头：「dic」是入口标记（不是产品名、不是 dic.db），右边三行章节标题。
+   刻意不做成圆角大色块 —— 它是这一页的锚点，不是主按钮；可读性优先。 */
+.guide-head { display: grid; grid-template-columns: 132px 1fr; gap: var(--sp-4); align-items: start; }
+.dic-btn {
+  display: grid; place-items: center; height: 132px; border: 1px solid var(--accent);
+  border-radius: var(--r-2); color: var(--accent); background: var(--panel-2);
+  font: var(--fw-bold) 34px/1 var(--ff-mono); letter-spacing: .06em; cursor: pointer;
+  user-select: none; transition: background .15s, color .15s;
+}
+.dic-btn:hover { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 700px) { .guide-head { grid-template-columns: 1fr; } .dic-btn { height: 76px; } }
+
+/* 章节行：标题 + 状态徽章 + 进度；章节一可展开，章节二/三显示"待发布" */
+.guide-chaps { display: grid; gap: var(--sp-2); }
+.gchap {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2);
+  cursor: pointer; text-align: left;
+}
+.gchap:hover { border-color: var(--accent); }
+.gchap.on { border-color: var(--accent); background: var(--paper); }
+.gchap .t { flex: 1; font-size: var(--fs-15); font-weight: var(--fw-600); }
+.gchap .arw { color: var(--muted); font-size: var(--fs-12); }
+
+/* 进度条：分母是讲义真正解析出的小节数，不是写死的常数 */
+.gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.gbar > i { display: block; height: 100%; background: var(--accent); }
+
+/* 章 / 节的折叠卡 */
+.gbook { margin-top: var(--sp-3); }
+.gbook-h {
+  display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-2) var(--r-2) 0 0;
+  background: var(--panel-2); cursor: pointer;
+}
+.gbook-h .t { flex: 1; font-size: var(--fs-14); font-weight: var(--fw-600); }
+.gbook-b { border: 1px solid var(--line); border-top: none; border-radius: 0 0 var(--r-2) var(--r-2); }
+.gsec { border-top: 1px solid var(--line); }
+.gsec:first-child { border-top: none; }
+.gsec-h {
+  display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4);
+  cursor: pointer; background: var(--paper); 
+}
+.gsec-h:hover { background: var(--panel-2); }
+.gsec-h .t { flex: 1; font-size: var(--fs-13); }
+.gsec-b { padding: var(--sp-3) var(--sp-5) var(--sp-4); background: var(--paper); }
+.gsec-b .doc-b { max-width: 78ch; }
+/* 小节下的名词解释挂条：复用 figstrip 的紧凑观感，但文字为主 */
+.gterms { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.gterms .gt-t { font-size: var(--fs-11); color: var(--muted); margin-bottom: var(--sp-2); }
+.gterm {
+  padding: var(--sp-2) 0; border-bottom: 1px dotted var(--line);
+}
+.gterm:last-child { border-bottom: none; }
+.gterm .gt-n { font-weight: var(--fw-600); }
+
+/* 代码对照卡：函数 → 作用 → 对应公式 → 对应数据文件（用户 m00663 只选了这一种形态）。
+   刻意不做代码截图、不做逐行高亮、不做动画 —— 那三种都被否掉了。 */
+.gcode { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.gcode .gt-t { font-size: var(--fs-11); color: var(--muted); margin-bottom: var(--sp-2); }
+.cr { border: 1px solid var(--line); border-radius: var(--r-2); margin-bottom: var(--sp-2); background: var(--panel-2); }
+.cr-h {
+  display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line);
+}
+.cr-h .cr-n { font-weight: var(--fw-600); font-size: var(--fs-13); }
+.cr-b { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.cr-w { margin-bottom: var(--sp-2); }
+.cr-fx { margin: var(--sp-2) 0; overflow-x: auto; }
+.cr-file { margin-top: var(--sp-2); }
+.cr-code { margin-top: var(--sp-2); }
+.cr-code pre {
+  margin: var(--sp-1) 0 0; padding: var(--sp-2); overflow-x: auto;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-1);
+  font-size: var(--fs-11); white-space: pre-wrap; word-break: break-all;
+}
+.cr-f { font-size: var(--fs-11); }
+
+/* 三种阅读状态：未读 / 在读 / 已懂 —— 就是这把尺子的全部刻度 */
+.gstat { display: inline-flex; gap: 2px; }
+.gstat button {
+  border: 1px solid var(--line); background: var(--paper); color: var(--muted);
+  font: var(--fw-med) var(--fs-11)/1 var(--ff-sans); padding: 4px 8px; cursor: pointer;
+}
+.gstat button:first-child { border-radius: var(--r-1) 0 0 var(--r-1); }
+.gstat button:last-child { border-radius: 0 var(--r-1) var(--r-1) 0; }
+.gstat button + button { border-left: none; }
+.gstat button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: var(--fw-600); }
+.gstat button:hover:not(.on) { background: var(--panel-2); }
+
 /* ---------------------------------------------------------------- 讲课台（老师） */
 /* 费曼卡 / 草稿卡底部的来源行：内容能回溯到讲义哪一句 —— 可追溯是硬要求 */
 .term-f {

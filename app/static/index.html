@@ -23,8 +23,14 @@
     </div>
 
     <div class="nav-group">
+      <div class="nav-group-t">毕业设计指导</div>
+      <div class="nav-i on" data-v="guide" title="按章节展开的讲义：章节 → 第N章 → 小节 → 正文 + 该节名词">
+        <span class="idx">◆</span><span class="lbl">三章节</span><span class="dot" id="d-guide"></span></div>
+    </div>
+
+    <div class="nav-group">
       <div class="nav-group-t">总览</div>
-      <div class="nav-i on" data-v="overview"><span class="idx">◆</span><span class="lbl">整个课设的进度</span><span class="dot" id="d-overview"></span></div>
+      <div class="nav-i" data-v="overview"><span class="idx">◆</span><span class="lbl">整个课设的进度</span><span class="dot" id="d-overview"></span></div>
     </div>
 
     <!-- 讲义与资料：老师放的 Word / Markdown / PDF，学生第一个要看的东西。
@@ -91,8 +97,23 @@
     </header>
 
     <main class="body" id="body">
+      <!-- ------------------- 毕业设计指导：三章节 → 讲义目录树 -------------------
+           左侧「dic」是这一页的入口标记（不是产品名、也不是 dic.db）；右侧三行是
+           毕业设计指导的三个章节，均可点击展开。章节一已有老师给的讲义，展开后是
+           「第N章 → N.N 节 → 正文 + 该节名词」；章节二/三老师尚未发布讲义，
+           保留标题与 B/C 的三栏入口（流程 / 名词解释 / 实验），讲义位置写"待发布"。 -->
+      <section class="view on" id="v-guide">
+        <div class="guide-head mt2">
+          <div class="dic-btn" id="dic-btn" title="毕业设计指导 · 点开选择章节">dic</div>
+          <div class="guide-chaps" id="guide-chaps"><div class="empty sm">读取中…</div></div>
+        </div>
+        <div class="sec-t mt4"><h2>章节内容</h2>
+          <span class="hint" id="guide-hint">按「第N章 → 小节」折叠展开；每节下方挂着该节的名词解释</span></div>
+        <div id="guide-body"><div class="empty sm">读取中…</div></div>
+      </section>
+
       <!-- ---------------------------- 总览：整个课设 ---------------------------- -->
-      <section class="view on" id="v-overview">
+      <section class="view" id="v-overview">
         <div class="callout mt2"><span class="ic"></span><div>
           <b id="ov-final"></b>
         </div></div>

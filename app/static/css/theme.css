@@ -128,19 +128,31 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
 
 .main { flex: 1; margin-left: var(--nav-w); min-width: 0; display: flex; flex-direction: column; }
 
+/* --------------------------------------------------------------------------
+   内容列原语（P2-4）
+   顶栏与正文共用它算左右边线 —— 两边各自按不同口径算宽度就会差 42/202/522px。
+   注意 box-sizing 是 border-box（见文件头），--w-body 是**含内边距**的盒子宽，
+   所以文字区比它窄两个 --col-pad。横条本身保持通栏，只有内容收进这一列。
+   -------------------------------------------------------------------------- */
+.col {
+  width: 100%; max-width: var(--w-body);
+  margin-inline: auto; padding-inline: var(--col-pad);
+}
+
 .top {
   position: sticky; top: 0; z-index: var(--z-top); height: var(--top-h);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(var(--sp-25));
   border-bottom: 1px solid var(--line);
-  display: flex; align-items: center; gap: var(--sp-4);
-  padding: 0 var(--sp-6);
 }
-.top h1 { font-size: var(--fs-17); }
+.top > .col { height: 100%; display: flex; align-items: center; gap: var(--sp-4); }
+/* 窄视口下标题不再折行 —— 折行会顶出 --top-h，所以单行截断（沿用侧栏 .nav-i .lbl 的做法） */
+.top h1 { font-size: var(--fs-17); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .crumb { font-size: var(--fs-13); color: var(--muted); }
 .top .spacer { flex: 1; }
 
-.body { padding: var(--sp-6); max-width: var(--w-body); width: 100%; }
+/* 纵向内边距留在正文自己身上，横向交给 .col —— 这样两处的左右边线由同一个来源决定 */
+.body { padding-top: var(--sp-6); padding-bottom: var(--sp-6); }
 .view { display: none; }
 .view.on { display: block; animation: fade var(--dur-2) ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(var(--sp-1)); } to { opacity: 1; transform: none; } }
@@ -184,7 +196,7 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
      藏掉组名后 880 档上就是三串一模一样的标签，分不清属于哪一部分。
      收成小标签并截断（A · 标定与三维…），只为把 A/B/C 分开。 */
   .nav-group-t {
-    display: inline-block; align-self: center; max-width: 7.5em;
+    display: inline-block; align-self: center; max-width: var(--w-group-t);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: var(--fs-11); letter-spacing: 0; opacity: .65;
     padding: 0 var(--sp-1);
@@ -197,7 +209,8 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
   .shell { flex-direction: column; }
   .main { margin-left: 0; }
   .top { position: static; }
-  .body { padding: var(--sp-4); }
+  /* 顶栏与正文一起换内边距。只换正文会让顶栏内容比正文右边多出 8px（反向错位）。 */
+  :root { --col-pad: var(--col-pad-narrow); }
 }
 
 /* ≤700px：侧栏改成抽屉。收起来时完全不占高度，页面直接从内容开始 —— 手机上原来

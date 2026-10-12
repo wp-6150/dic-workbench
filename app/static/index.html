@@ -68,6 +68,7 @@
 
     <div class="nav-group">
       <div class="nav-group-t">工具</div>
+      <div class="nav-i" data-v="mine" title="三个部分的实验汇总，含你自己新建的"><span class="idx">✦</span><span class="lbl">我的实验</span><span class="dot" id="d-mine"></span></div>
       <div class="nav-i" data-v="upload"><span class="idx">▲</span><span class="lbl">结果上传</span><span class="dot" id="d-upload"></span></div>
       <div class="nav-i" data-v="sync"><span class="idx">⇄</span><span class="lbl">协同同步</span><span class="dot" id="d-sync"></span></div>
     </div>
@@ -233,6 +234,13 @@
       </section>
       <section class="view" id="v-c-labs" data-part="C">
         <div class="lab-host" data-lab-part="C"></div>
+      </section>
+
+      <!-- ------------------------ 我的实验（跨部分聚合） ------------------------
+           用户 m00663：最好可以有个人板块我们自己上传实验，名称，流程，数据，结果。
+           单部分的实验页仍各自保留（新建时要知道是哪个部分的），这一页负责汇总。 -->
+      <section class="view" id="v-mine">
+        <div id="mine-host"></div>
       </section>
 
       <!-- ------------------------ 工具 · 结果上传 ------------------------ -->

@@ -258,11 +258,11 @@ function renderGuideChaps() {
       ? `<span class="badge ${ch.percent >= 100 ? 'ok' : ''}">${ch.done}/${ch.total} 节</span>`
       : '<span class="badge muted">待发布</span>';
     const bar = has
-      ? `<div class="gbar" style="width:96px"><i style="width:${ch.percent}%"></i></div>`
+      ? `<div class="gbar"><i style="width:${ch.percent}%"></i></div>`
       : '';
     return `<div class="gchap ${on ? 'on' : ''}" data-gchap="${esc(ch.id)}">
-      <span class="t">${esc(ch.title)}</span>${bar}${badge}
-      <span class="arw">${on ? '▾' : '▸'}</span></div>`;
+      <span class="t">${esc(ch.title)}</span>
+      <span class="g-tail">${bar}${badge}<span class="arw">${on ? '▾' : '▸'}</span></span></div>`;
   }).join('');
 }
 
@@ -310,22 +310,23 @@ function renderGuideBody() {
         <div class="gsec-h" data-gsec="${esc(s.id)}">
           <span class="arw">${son ? '▾' : '▸'}</span>
           <span class="t">${esc(s.title)}</span>
-          ${terms.length ? `<span class="badge muted">${terms.length} 名词</span>` : ''}
-          ${refs.length ? `<span class="badge muted">${refs.length} 代码对照</span>` : ''}
-          ${readStat(s)}
+          <span class="g-tail">
+            ${terms.length ? `<span class="badge muted">${terms.length} 名词</span>` : ''}
+            ${refs.length ? `<span class="badge muted">${refs.length} 代码对照</span>` : ''}
+            ${readStat(s)}
+          </span>
         </div>
         ${son ? `<div class="gsec-b">${sectionBody(s.body)}${codeBlock(refs)}${termsBlock(terms)}</div>` : ''}
       </div>`;
     }).join('');
     const intro = bk.intro
-      ? `<div class="gsec"><div class="gsec-b" style="border-top:none">${MD.render(bk.intro)}</div></div>`
+      ? `<div class="gsec"><div class="gsec-b gsec-b-flat">${MD.render(bk.intro)}</div></div>`
       : '';
     return `<div class="gbook">
       <div class="gbook-h" data-gbook="${esc(bkey)}">
         <span class="arw">${bon ? '▾' : '▸'}</span>
         <span class="t">${esc(bk.title)}</span>
-        <span class="spacer"></span>
-        <span class="tiny muted">${bk.done || 0}/${bk.total || 0} 已懂</span>
+        <span class="g-tail"><span class="tiny muted">${bk.done || 0}/${bk.total || 0} 已懂</span></span>
       </div>
       <div class="gbook-b ${bon ? '' : 'hide'}">${intro}${inner || '<div class="empty sm">这一章还没有小节</div>'}</div>
     </div>`;

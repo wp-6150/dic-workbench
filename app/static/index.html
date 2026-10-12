@@ -88,16 +88,20 @@
   <!-- ============================ 主区 ============================ -->
   <div class="main">
     <header class="top">
-      <button class="btn sm ghost" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏">☰</button>
-      <h1 id="vtitle">总览</h1>
-      <span class="crumb" id="vsub"></span>
-      <span class="spacer"></span>
-      <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
-      <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
-      <input type="file" id="import-file" accept="application/json" class="hide">
+      <!-- 通栏横条，但内容收进内容列 .col —— 与下面的 <main class="body col"> 同一个来源
+           算左右边线。顶栏与正文各自算宽度就会在宽视口下差 42 / 202 / 522px。 -->
+      <div class="col">
+        <button class="btn sm ghost" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏">☰</button>
+        <h1 id="vtitle">总览</h1>
+        <span class="crumb" id="vsub"></span>
+        <span class="spacer"></span>
+        <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
+        <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
+        <input type="file" id="import-file" accept="application/json" class="hide">
+      </div>
     </header>
 
-    <main class="body" id="body">
+    <main class="body col" id="body">
       <!-- ------------------- 毕业设计指导：三章节 → 讲义目录树 -------------------
            左侧「dic」是这一页的入口标记（不是产品名、也不是 dic.db）；右侧三行是
            毕业设计指导的三个章节，均可点击展开。章节一已有老师给的讲义，展开后是

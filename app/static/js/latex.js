@@ -35,6 +35,7 @@ const SYM = {
   pm: '±', mp: '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥', neq: '≠', ne: '≠',
   approx: '≈', equiv: '≡', propto: '∝', infty: '∞', angle: '∠', circ: '∘',
   mapsto: '↦', star: '⋆', dagger: '†', perp: '⊥', parallel: '∥',
+  mid: '|', vert: '|', Vert: '‖',
 };
 
 /* 间距表：命令 → 空白字符 */

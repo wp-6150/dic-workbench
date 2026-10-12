@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""teacher.py 自检：讲义 → 费曼五段卡（本地规则引擎）
+"""teacher.py 自检：讲义 → 名词解释草稿（本地规则引擎）
+
+卡片模型是「① 定义 + ② 通俗化解释」（见 GLOSSARY.md 名词解释）：
+`def` 由引擎从讲义抽，`plain` **引擎永远留空**（讲给没学过的人听这件事规则引擎做不了），
+`formula` / `code` 抽得到就填、抽不到留空。`analogy`（类比）已废除。
 
 跑法：  .venv\\Scripts\\python.exe scripts\\check_teacher.py
 
@@ -52,13 +56,13 @@ def main() -> int:
     for c in cards:
         print(f"\n▸ {c['term']}  [{c['confidence']} · {c['coverage']}/5]"
               f"{'  en=' + c['en'] if c['en'] else ''}")
-        for k, label in (('plain', '① 白话'), ('analogy', '② 类比'),
+        for k, label in (('def', '① 定义'), ('plain', '② 通俗化'),
                          ('formula', '③ 公式'), ('code', '④ 代码'), ('quiz', '⑤ 自测')):
             v = c[k]
             print(f"   {label}: {v[:90] if v else '（讲义里没写 → 留给老师补）'}")
         if c['needs']:
             print(f"   needs = {c['needs']}")
-        if not c['evidence'].get('plain') and not c['evidence'].get('section'):
+        if not c['evidence'].get('def') and not c['evidence'].get('section'):
             fails.append(f"{c['term']}: 无 evidence")
 
     # ---- 断言 1：三个明确定义的术语必须抽到 ----
@@ -69,13 +73,18 @@ def main() -> int:
     print("\n[1] 术语抽取：", "通过" if not fails else "失败")
 
     # ---- 断言 2：抽不到的段落必须留空（不许编） ----
+    # 形函数那一节只写了定义句，没写公式；通俗化解释更是引擎永远不产出的东西。
     for c in cards:
         if c['term'] == '形函数':
-            if c['analogy']:
-                fails.append("形函数：讲义没写类比，却被填了内容 → 涉嫌编造")
+            if c['plain']:
+                fails.append("形函数：通俗化解释只能人写，引擎却填了内容 → 涉嫌编造")
             if c['formula']:
                 fails.append("形函数：讲义没写公式，却被填了内容 → 涉嫌编造")
-    print("[2] 缺段留空：", "通过" if not [f for f in fails if '编造' in f] else "失败")
+    # 全体：引擎产出的每张卡都不许自带 analogy（该字段已废除）
+    for c in cards:
+        if c.get('analogy'):
+            fails.append(f"{c['term']}：产出了已废除的 analogy 字段")
+    print("[2] 缺段留空：", "通过" if not [f for f in fails if '编造' in f or '废除' in f] else "失败")
 
     # ---- 断言 3：噪音不要太多 ----
     junk = [c['term'] for c in cards if c['term'] in teacher.STOPWORDS

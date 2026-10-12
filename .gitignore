@@ -29,3 +29,4 @@ handouts/**/*.pdf
 
 # 一次性排查产物
 _probe*
+_p/

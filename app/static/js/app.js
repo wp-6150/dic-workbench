@@ -420,17 +420,20 @@ function renderTerms(part) {
 
   host.innerHTML = `
     <div class="callout mt2"><span class="ic"></span><div>
-      <b>费曼五段卡</b>：① 白话讲给 12 岁的人 ② 类比 ③ 公式（自研极简 LaTeX 渲染 · 离线可用）
-      ④ <b>代码落点</b>（必须指名具体函数，不许写「见相关代码」）⑤ 自测题。
+      <b>名词解释</b>：① <b>定义</b>（讲义原句）② <b>通俗化解释</b>（讲给没学过的人听）。
+      公式与代码落点收在「展开看细节」里 —— 它们是核对用的细节，不是第一遍要背的东西。
+      卡片右侧的<b>自测</b>只出一道题；想真正确认自己懂了，用下面的<b>复述</b>（四问 · 离线评分）。
     </div></div>
     <div class="row mt4">${chips}</div>
     <div class="mt4" style="display:flex;flex-direction:column;gap:16px">
       ${list.length ? list.map(t => {
+        const tid = esc(t.id);
         const pre = (t.prereq || []).map(pid => {
           const p = STATE.terms.find(x => x.id === pid);
           return p ? `<span class="badge">前置 · ${esc(p.term)}</span>` : '';
         }).join('');
-        return `<div class="term" data-tid="${esc(t.id)}">
+        const hasMore = !!(t.formula || t.code);
+        return `<div class="term" data-tid="${tid}">
           <div class="term-h">
             <span class="t">${esc(t.term)}</span>
             <span class="en">${esc(t.en)}</span>
@@ -439,17 +442,29 @@ function renderTerms(part) {
               ? `<span class="badge ok">老师讲义</span>` : ''}
             ${reciteBadge(t.id)}
             <span class="spacer"></span>${pre}
+            ${t.quiz ? `<button class="btn sm ghost" data-term-quiz="${tid}"
+              title="只出一道题 —— 想真正确认自己懂了，用下面的复述">自测 ▾</button>` : ''}
           </div>
           <div class="term-b">
-            ${[['① 白话', t.plain], ['② 类比', t.analogy]].map(([l, v]) =>
-              `<div class="feyn"><div class="lab"><span class="n">${l[0]}</span>${l.slice(2)}</div>
-                <div class="val">${rich(v)}</div></div>`).join('')}
-            <div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
-              <div class="val"><div class="formula fx-wrap">${renderFormula(t.formula)}</div></div></div>
-            <div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
-              <div class="val"><span class="code">${rich(t.code)}</span></div></div>
-            <div class="feyn"><div class="lab"><span class="n">⑤</span>自测题</div>
-              <div class="val">${rich(t.quiz)}</div></div>
+            <div class="feyn"><div class="lab"><span class="n">①</span>定义</div>
+              <div class="val">${rich(t.def)}</div></div>
+            <div class="feyn"><div class="lab"><span class="n">②</span>通俗化解释</div>
+              <div class="val">${rich(t.plain)}</div></div>
+            ${hasMore ? `
+            <div class="term-fold">
+              <span class="link small" data-term-more="${tid}">展开看细节：公式 · 代码落点 ▾</span>
+            </div>
+            <div class="hide" id="more-${tid}">
+              ${t.formula ? `<div class="feyn"><div class="lab"><span class="n">③</span>公式</div>
+                <div class="val"><div class="formula fx-wrap">${renderFormula(t.formula)}</div></div></div>` : ''}
+              ${t.code ? `<div class="feyn"><div class="lab"><span class="n">④</span>代码落点</div>
+                <div class="val"><span class="code">${rich(t.code)}</span></div></div>` : ''}
+            </div>` : ''}
+            ${t.quiz ? `
+            <div class="hide" id="quizbox-${tid}">
+              <div class="feyn"><div class="lab"><span class="n">⑤</span>自测</div>
+                <div class="val">${rich(t.quiz)}</div></div>
+            </div>` : ''}
             ${(window.ANIM ? ANIM.html(t.id) : '')}
             ${figStrip(t.id)}
           </div>
@@ -1314,12 +1329,12 @@ function renderDrafts() {
       : `<div class="empty"><div class="big">还没有名词卡草稿</div>
           <div class="sm">先在上面 ① 放一份讲义，点「保存讲义」或「解析生成」</div>
           <div class="box">引擎只搬运讲义里已经写着的话：<br>
-            ① 「## 术语名」小节标题 → 直接成为一张卡<br>
-            ② 「X 是 …」完整定义句 → 填进「白话」<br>
-            ③ 「就像 …」→ 填进「类比」<br>
-            ④ 行内代码 <span class="mono">&#96;cv2.xxx&#96;</span> → 填进「代码落点」<br>
-            ⑤ <span class="mono">$$公式$$</span> → 填进「公式」<br><br>
-            讲义里没写的段落会留空标成「待补充」，不替你编。</div></div>`;
+            ① 「X：Y」「X 是指 Y」定义句 → 填进「定义」<br>
+            ② 「## 术语名」小节标题 → 只当<b>候选</b>（章节目录大多是标题，不一定是术语）<br>
+            ③ 行内代码 <span class="mono">&#96;cv2.xxx&#96;</span> → 填进「代码落点」<br>
+            ④ <span class="mono">$$公式$$</span> → 填进「公式」<br><br>
+            「通俗化解释」<b>引擎永远抽不出</b> —— 讲给没学过的人听这件事只能人来做，
+            所以每张草稿都必然带一条待补充，这是让你复核的信号，不是缺陷。</div></div>`;
     return;
   }
   host.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">`
@@ -1371,7 +1386,8 @@ function draftCard(d) {
   const tail = [
     `来源：讲义 <span class="mono">${esc(d.handout_id || '—')}</span>`,
     ev.section ? `小节「${esc(ev.section)}」` : '',
-    ev.plain ? `原文「${esc(ev.plain)}」` : '',
+    ev.def ? `原文「${esc(ev.def)}」` : '',
+    ev.from_heading ? `<span class="badge warn">标题型候选</span>` : '',
     (d.needs || []).length ? `缺：${d.needs.map(x => SEG_NAME[x] || x).join('、')}` : '',
     d.origin === 'manual' ? '老师手写' : '',
   ].filter(Boolean).join(' · ');
@@ -1568,13 +1584,14 @@ async function publishDraft(id, mode) {
 /* ============================================================ 事件 */
 const TASK_LABEL = { open: '待开始', doing: '进行中', done: '已完成', closed: '已关闭' };
 const TASK_BADGE = { open: 'muted', doing: 'warn', done: 'ok', closed: 'muted' };
-const SEG_NAME = { plain: '白话', analogy: '类比', formula: '公式', code: '代码落点', quiz: '自测题' };
+const SEG_NAME = { def: '定义', plain: '通俗化解释', formula: '公式', code: '代码落点', quiz: '自测题' };
 const CONF_BADGE = { high: 'ok', mid: 'warn', low: 'muted' };
 const CONF_LABEL = { high: '抽得挺全', mid: '建议补一两段', low: '缺得多，先补再用' };
-/* 五段：编号 / 名称 / 编辑框里的提示 */
+/* 卡片模型「定义 + 通俗化解释」：编号 / 字段 / 名称 / 编辑框提示。
+   类比已废除（与通俗化解释语义重复）；公式与代码落点在学生侧是折叠的。 */
 const DRAFT_SEGS = [
-  ['plain', '1', '白话', '讲给没学过的人听：它是什么'],
-  ['analogy', '2', '类比', '打一个比方（讲义里写「就像…」就会被自动抓到）'],
+  ['def', '1', '定义', '讲义原句 —— 引擎能从「X：Y」自动抽到，抽错了就改这里'],
+  ['plain', '2', '通俗化解释', '讲给没学过的人听：它是什么、为什么需要它（引擎留空，必须人写）'],
   ['formula', '3', '公式', 'LaTeX，如 \\frac{a}{b}'],
   ['code', '4', '代码落点', '具体函数名，不许写「见相关代码」'],
   ['quiz', '5', '自测题', '合上讲义能答出来的问句'],
@@ -1755,6 +1772,30 @@ function bind() {
       if (cn) {
         const el = $(`#canon-${CSS.escape(cn.dataset.reciteCanonical)}`);
         if (el) el.classList.toggle('hide');
+        return;
+      }
+      /* 「展开看细节」：公式 + 代码落点。默认收起 —— 第一遍只要定义与通俗化解释。 */
+      const more = e.target.closest('[data-term-more]');
+      if (more) {
+        const tid = CSS.escape(more.dataset.termMore);
+        const box = $(`#more-${tid}`);
+        if (box) {
+          box.classList.toggle('hide');
+          const open = !box.classList.contains('hide');
+          more.textContent = open ? '收起细节 ▴' : '展开看细节：公式 · 代码落点 ▾';
+        }
+        return;
+      }
+      /* 自测：只露一道题。它是卡片级的随手一测，不替代四问复述。 */
+      const q = e.target.closest('[data-term-quiz]');
+      if (q) {
+        const tid = CSS.escape(q.dataset.termQuiz);
+        const box = $(`#quizbox-${tid}`);
+        if (box) {
+          box.classList.toggle('hide');
+          const open = !box.classList.contains('hide');
+          q.textContent = open ? '收起 ▴' : '自测 ▾';
+        }
       }
     });
   });

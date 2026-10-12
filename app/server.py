@@ -213,16 +213,23 @@ def _clean_draft(payload: dict) -> dict:
         "term": term,
         "en": txt("en"),
         "prereq": payload.get("prereq") if isinstance(payload.get("prereq"), list) else [],
-        "plain": txt("plain"), "analogy": txt("analogy"),
+        "def": txt("def"), "plain": txt("plain"),
         "formula": txt("formula"), "code": txt("code"), "quiz": txt("quiz"),
     }
 
 
-def _confidence_of(plain, analogy, formula, code, quiz) -> tuple[int, list, str]:
-    """覆盖度与缺失段 —— 抽不到的段落如实标出来，不拿模板话术填满。"""
-    needs = [k for k, v in (("plain", plain), ("analogy", analogy),
+def _confidence_of(d, plain, formula, code, quiz) -> tuple[int, list, str]:
+    """覆盖度与缺失段 —— 抽不到的段落如实标出来，不拿模板话术填满。
+
+    卡片模型是「定义 + 通俗化解释」（见 GLOSSARY.md 名词解释）：
+    `def` 由引擎从讲义抽（`X：Y` / `X 是指 Y`），`plain` 由人手写。
+    两者都进 needs/coverage —— `plain` 引擎**永远留空**，所以草稿必然带一条 needs，
+    这正是"抽完必须有人工复核"的可视化信号，不是缺陷。
+    `analogy` 已废除，不再参与计算。
+    """
+    needs = [k for k, v in (("def", d), ("plain", plain),
                             ("formula", formula), ("code", code)) if not v]
-    coverage = sum(1 for v in (plain, analogy, formula, code, quiz) if v)
+    coverage = sum(1 for v in (d, plain, formula, code, quiz) if v)
     conf = "high" if coverage >= 4 and not needs else ("mid" if coverage >= 3 else "low")
     return coverage, needs, conf
 
@@ -1074,13 +1081,14 @@ def api_handout_generate(hid: str):
                 dups.append({"term": cd["term"], "dup_with": dup_id,
                              "draft": did, "existing_title": dup.get("term", "")})
             c.execute(
-                "INSERT INTO term_draft(id,seq,handout_id,part,grp,term,en,prereq,plain,analogy,"
+                "INSERT INTO term_draft(id,seq,handout_id,part,grp,term,en,prereq,def,plain,analogy,"
                 "formula,code,quiz,quiz_auto,evidence,coverage,needs,confidence,origin,status,"
                 "dup_with,created_at,updated_at)"
-                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (did, seq - 1, hid, cd["part"], cd["grp"], cd["term"], cd["en"],
                  json.dumps(cd["prereq"], ensure_ascii=False),
-                 cd["plain"], cd["analogy"], cd["formula"], cd["code"], cd["quiz"],
+                 cd["def"], cd["plain"], "",
+                 cd["formula"], cd["code"], cd["quiz"],
                  1 if cd["quiz_auto"] else 0,
                  json.dumps(cd["evidence"], ensure_ascii=False),
                  cd["coverage"], json.dumps(cd["needs"], ensure_ascii=False),
@@ -1162,19 +1170,19 @@ def api_drafts(status: str = "", handout_id: str = "", part: str = ""):
 def api_draft_create(payload: dict):
     """老师自己手写一张卡（不靠引擎）。"""
     f = _clean_draft(payload)
-    cov, needs, conf = _confidence_of(f["plain"], f["analogy"], f["formula"],
+    cov, needs, conf = _confidence_of(f["def"], f["plain"], f["formula"],
                                       f["code"], f["quiz"])
     hid = (payload.get("handout_id") or "").strip()
     with db.tx() as c:
         seq = _seq_of(c, "term_draft")
         did = f"td-{seq:04d}"
         c.execute(
-            "INSERT INTO term_draft(id,seq,handout_id,part,grp,term,en,prereq,plain,analogy,"
+            "INSERT INTO term_draft(id,seq,handout_id,part,grp,term,en,prereq,def,plain,analogy,"
             "formula,code,quiz,quiz_auto,evidence,coverage,needs,confidence,origin,status,"
-            "created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (did, seq, hid, f["part"], f["grp"], f["term"], f["en"],
              json.dumps(f["prereq"], ensure_ascii=False),
-             f["plain"], f["analogy"], f["formula"], f["code"], f["quiz"], 0,
+             f["def"], f["plain"], "", f["formula"], f["code"], f["quiz"], 0,
              json.dumps({"manual": True}, ensure_ascii=False),
              cov, json.dumps(needs, ensure_ascii=False), conf, "manual", "draft",
              now(), now()))
@@ -1187,15 +1195,15 @@ def api_draft_update(did: str, payload: dict):
     if not conn.execute("SELECT 1 FROM term_draft WHERE id=?", (did,)).fetchone():
         raise _err(404, "草稿不存在", "它可能已被删除或已发布；请刷新讲课台的草稿列表后重试")
     f = _clean_draft(payload)
-    cov, needs, conf = _confidence_of(f["plain"], f["analogy"], f["formula"],
+    cov, needs, conf = _confidence_of(f["def"], f["plain"], f["formula"],
                                       f["code"], f["quiz"])
     with db.tx() as c:
         c.execute(
-            "UPDATE term_draft SET part=?,grp=?,term=?,en=?,prereq=?,plain=?,analogy=?,"
+            "UPDATE term_draft SET part=?,grp=?,term=?,en=?,prereq=?,def=?,plain=?,"
             "formula=?,code=?,quiz=?,coverage=?,needs=?,confidence=?,updated_at=? WHERE id=?",
             (f["part"], f["grp"], f["term"], f["en"],
              json.dumps(f["prereq"], ensure_ascii=False),
-             f["plain"], f["analogy"], f["formula"], f["code"], f["quiz"],
+             f["def"], f["plain"], f["formula"], f["code"], f["quiz"],
              cov, json.dumps(needs, ensure_ascii=False), conf, now(), did))
     return {"ok": True, "coverage": cov, "confidence": conf, "needs": needs}
 
@@ -1203,7 +1211,7 @@ def api_draft_update(did: str, payload: dict):
 def _merge_into(card: dict, d: dict) -> list:
     """把讲义抽到的内容，补进已有卡**空着的**段落。老师原稿已有的内容一律不动。"""
     filled = []
-    for k in ("plain", "analogy", "formula", "code", "quiz"):
+    for k in ("def", "plain", "formula", "code", "quiz"):
         if not (card.get(k) or "").strip() and (d.get(k) or "").strip():
             card[k] = d[k]
             filled.append(k)
@@ -1266,7 +1274,7 @@ def _do_publish(conn, rows: list, mode: str = "rename") -> dict:
         card = {
             "id": tid, "part": d["part"], "group": d["grp"] or "讲义提取",
             "term": name, "en": d["en"], "prereq": d["prereq"],
-            "plain": d["plain"], "analogy": d["analogy"], "formula": d["formula"],
+            "def": d["def"], "plain": d["plain"], "formula": d["formula"],
             "code": d["code"], "quiz": d["quiz"],
             "source": {"from": "teacher", "handout": d.get("handout_id") or "",
                        "draft": d["id"], "at": now(),

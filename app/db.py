@@ -172,15 +172,16 @@ CREATE TABLE IF NOT EXISTS term_draft (
     term        TEXT NOT NULL,
     en          TEXT NOT NULL DEFAULT '',
     prereq      TEXT NOT NULL DEFAULT '[]',
-    plain       TEXT NOT NULL DEFAULT '',     -- ① 白话
-    analogy     TEXT NOT NULL DEFAULT '',     -- ② 类比
-    formula     TEXT NOT NULL DEFAULT '',     -- ③ 公式
-    code        TEXT NOT NULL DEFAULT '',     -- ④ 代码落点
+    def         TEXT NOT NULL DEFAULT '',     -- ① 定义（讲义原句）
+    plain       TEXT NOT NULL DEFAULT '',     -- ② 通俗化解释（人写，引擎留空）
+    analogy     TEXT NOT NULL DEFAULT '',     -- 已废除，保留列以兼容老库；不再读写
+    formula     TEXT NOT NULL DEFAULT '',     -- 折叠：公式
+    code        TEXT NOT NULL DEFAULT '',     -- 折叠：代码落点
     quiz        TEXT NOT NULL DEFAULT '',     -- ⑤ 自测题
     quiz_auto   INTEGER NOT NULL DEFAULT 0,   -- 1 = 自测题由模板生成（讲义里没写问句）
-    evidence    TEXT NOT NULL DEFAULT '{}',   -- JSON {plain:"原文", formula:"原文"} 来源可追溯
-    coverage    INTEGER NOT NULL DEFAULT 0,   -- 五段里从讲义抽到内容的段数 0..5
-    needs       TEXT NOT NULL DEFAULT '[]',   -- JSON 缺失段名，如 ["analogy","formula"]
+    evidence    TEXT NOT NULL DEFAULT '{}',   -- JSON {def:"原文", formula:"原文"} 来源可追溯
+    coverage    INTEGER NOT NULL DEFAULT 0,   -- 抽到内容的段数 0..5
+    needs       TEXT NOT NULL DEFAULT '[]',   -- JSON 缺失段名，如 ["plain","formula"]
     confidence  TEXT NOT NULL DEFAULT 'low'
                 CHECK (confidence IN ('high','mid','low')),
     origin      TEXT NOT NULL DEFAULT 'auto'  -- auto 机器初稿 | manual 老师手写
@@ -248,6 +249,26 @@ CREATE TABLE IF NOT EXISTS learn_recite (
 CREATE INDEX IF NOT EXISTS idx_recite_term ON learn_recite(term_id);
 CREATE INDEX IF NOT EXISTS idx_recite_created ON learn_recite(created_at);
 
+-- 章节阅读进度（2026-10）：**「进程展示」= 学生自己学到哪了**，不是流水线跑到哪了
+-- （流水线的进度在 工作台-总进度仪表盘.html，是另一回事）。
+-- 为什么单独一张表而不是塞进 learn_recite：复述是**针对术语卡**的一次性动作，
+-- 而阅读是**针对讲义小节**的状态（未读 → 在读 → 已懂），两者不是同一粒度，
+-- 合并会让「这节我读懂了但还没自测」无处安放。
+-- 章节一的进度条分母 = 讲义解析出的小节数，分子 = status='已懂' 的条数。
+CREATE TABLE IF NOT EXISTS section_read (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    section_id  TEXT NOT NULL,                -- 讲义小节的稳定 id，如 ch1-2-3（第1章 2.3 节）
+    chapter     TEXT NOT NULL DEFAULT '',     -- 归属章节，如 章节一
+    book        TEXT NOT NULL DEFAULT '',     -- 归属第N章，如 第2章 单目相机成像模型
+    title       TEXT NOT NULL DEFAULT '',     -- 小节标题，如 2.3 内参与外参（矩阵）
+    status      TEXT NOT NULL DEFAULT '未读'   -- 未读 | 在读 | 已懂
+                CHECK (status IN ('未读','在读','已懂')),
+    member      TEXT,                         -- 谁读的（工作台没有登录，手填；与 learn_recite.member 同一约定）
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(section_id, member)
+);
+CREATE INDEX IF NOT EXISTS idx_section_book ON section_read(book);
+
 -- 用户反馈（迭代15）：**同学/老师直接提的意见**。
 -- 为什么要有它：迭代环的输入一直是"按六个画像代写的事件"（见 out/迭代10、迭代11 的 events.json），
 -- 优先级公式算得再准，输入是编的，输出就只是"我以为的痛点"。这张表是**真人输入口**。
@@ -307,6 +328,9 @@ ADDED_COLUMNS = (
     ("lab", "origin", "TEXT NOT NULL DEFAULT 'self'"),
     ("term_draft", "quiz_auto", "INTEGER NOT NULL DEFAULT 0"),
     ("term_draft", "dup_with", "TEXT NOT NULL DEFAULT ''"),
+    # 「定义」列（2026-10 卡片模型改定：定义 + 通俗化解释）。
+    # 老库的 term_draft 里没有它，而 CREATE TABLE IF NOT EXISTS 不会补列 —— 靠这一行升级。
+    ("term_draft", "def", "TEXT NOT NULL DEFAULT ''"),
 )
 
 
@@ -338,8 +362,8 @@ def init_db() -> None:
             except sqlite3.OperationalError:
                 pass
     conn.execute(
-        "INSERT INTO app_meta(key, value) VALUES('schema_version', '5') "
-        "ON CONFLICT(key) DO UPDATE SET value='5'"
+        "INSERT INTO app_meta(key, value) VALUES('schema_version', '6') "
+        "ON CONFLICT(key) DO UPDATE SET value='6'"
     )
 
 

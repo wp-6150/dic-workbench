@@ -241,7 +241,10 @@ code.t { /* 行内代码 */
 .fx-wrap .hat.arr::after { content: '\u2192'; }
 .fx-wrap .ovl { text-decoration: overline; }
 
-/* ---------------------------------------------------------------- 费曼卡 */
+/* ---------------------------------------------------------------- 名词卡 */
+/* 卡片模型是「定义 + 通俗化解释」（见 GLOSSARY.md 名词解释）。
+   .feyn 这个类名是上一版「费曼五段卡」留下来的 —— 现在只有两段是常显的，
+   公式与代码落点收进 .term-fold 的折叠区，所以类名暂时不改（改了要动几十处 CSS）。 */
 .term {
   border: 1px solid var(--line); border-radius: var(--r-3);
   background: var(--paper); overflow: hidden;
@@ -271,6 +274,10 @@ code.t { /* 行内代码 */
 .feyn .val { padding: var(--sp-4) var(--sp-5); font-size: var(--fs-13); color: var(--ink-2); }
 .feyn .val .formula { margin-top: var(--gap-inline2); }
 @media (max-width: 700px) { .feyn { grid-template-columns: 1fr; } .feyn .lab { border-right: none; border-bottom: 1px solid var(--line); } }
+
+/* 「展开看细节」把手：折叠区自己不带边框，靠这里给一道分隔，视觉上属于上一段 */
+.term-fold { padding: var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.term-fold.hide { display: none !important; }
 
 /* ---------------------------------------------------------------- 讲课台（老师） */
 /* 费曼卡 / 草稿卡底部的来源行：内容能回溯到讲义哪一句 —— 可追溯是硬要求 */

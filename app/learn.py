@@ -97,7 +97,14 @@ CORE = {
 }
 
 # ============================================================ 各问的题面（卡片里本来就有，抄过来用）
-FIELD_BY_Q = {"q1": "plain", "q2": "code", "q3": "quiz", "q4": "analogy"}
+# 卡片模型是「定义 + 通俗化解释」（见 GLOSSARY.md 名词解释 条目）：
+#   def   ① 定义        讲义原句（长了就截）
+#   plain ② 通俗化解释   讲给 12 岁的人听的那种说法
+#   formula / code       折叠区里的细节，不是独立层次
+#   quiz  ⑤ 自测         术语旁的按钮
+# **`analogy`（类比）已废除** —— 它和「通俗化解释」语义重复，是上一版费曼五段卡
+# 让人觉得「牵强」的原因。谁要恢复它，必须连同下面这张表与 canonical() 一起复核。
+FIELD_BY_Q = {"q1": "def", "q2": "plain", "q3": "code", "q4": "quiz"}
 
 
 # ============================================================ 文本工具
@@ -312,10 +319,10 @@ def key_elements(card: dict) -> dict:
 
 
 def canonical(card: dict) -> str:
-    """卡片的标准表述（学生交完之后可以对照自查）。三份都是资料层已有的字段。"""
+    """卡片的标准表述（学生交完之后可以对照自查）。字段都是资料层已有的。"""
     return "\n".join(
         f"{label}：{(card.get(field) or '').strip()}"
-        for label, field in (("白话", "plain"), ("类比", "analogy"),
+        for label, field in (("定义", "def"), ("通俗化解释", "plain"),
                              ("公式", "formula"), ("代码落点", "code"))
         if (card.get(field) or "").strip()
     )
@@ -442,7 +449,9 @@ def transfer_of(answers: dict, context_words: list) -> tuple:
 # ============================================================ 作弊闸
 def detect_shortcuts(card: dict, answers: dict, struct_score: float, term_ratio: float) -> list:
     facts = []
-    base = (card.get("plain") or "") + "\n" + (card.get("analogy") or "")
+    # 照抄闸的比对基准 = 卡片的两段散文（定义 + 通俗化解释）。
+    # 公式与代码落点不进来：学生复述时引用公式符号是正常行为，不该被判成照抄。
+    base = (card.get("def") or "") + "\n" + (card.get("plain") or "")
     runs = {q: longest_common_run(answers.get(q, ""), base) for q, _, _ in QUESTIONS}
     worst = max(runs.values()) if runs else 0
     total_run = sum(r for r in runs.values() if r >= 8)

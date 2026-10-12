@@ -19,8 +19,16 @@ const rich = (s) => (window.LTX ? LTX.rich(s) : nl2br(s));
 /* 公式渲染：LTX 出错时退回 LaTeX 源码文本，保证内容永不丢 */
 function renderFormula(tex) {
   if (!window.LTX) return esc(tex);
-  try { return LTX.render(tex); }
-  catch (e) { console.warn('公式渲染失败，退回源码：', e); return esc(tex); }
+  /* 剥掉 $ 定界符：数据层两种写法都存在 —— data/terms.json 存 `$$…$$`（手写层
+     照 markdown 习惯写的），data/code_refs.json 存裸 TeX。LTX.render 只吃 TeX，
+     不剥的话页面上会明晃晃地显示 `$$`。踩过的坑（迭代21）：这个缺陷一直存在，
+     但 check_formulas.js 只查「剥掉标签后有没有残留反斜杠」，`$$` 不含反斜杠，
+     整条闸门看不见它。 */
+  const raw = String(tex == null ? '' : tex).trim()
+    .replace(/^\$\$([\s\S]*)\$\$$/, '$1')
+    .replace(/^\$([\s\S]*)\$$/, '$1');
+  try { return LTX.render(raw); }
+  catch (e) { console.warn('公式渲染失败，退回源码：', e); return esc(raw); }
 }
 
 function toast(msg, kind) {
@@ -97,17 +105,18 @@ const PART_LABEL = {
 const PART_SHORT = { A: '标定与三维重建', B: '2D-DIC 引擎', C: '后处理与封装' };
 
 const VIEWS = {
+  guide: ['毕业设计指导', '三个章节 —— 章节一已有讲义（第1~4章 · 25 节），章节二/三等老师发布'],
   overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
   docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
   figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
   'a-flow': ['A · 总览流程', PART_LABEL.A],
-  'a-terms': ['A · 名词解释', '费曼五段卡 · 白话 / 类比 / 公式 / 代码落点 / 自测题'],
+  'a-terms': ['A · 名词解释', '① 定义 ② 通俗化解释 —— 公式与代码落点收在「展开看细节」里'],
   'a-labs': ['A · 实验', '板块初始为空 —— 项目名称 / 流程 / 实验数据 / 结果 由你自己添加'],
   'b-flow': ['B · 总览流程', PART_LABEL.B],
-  'b-terms': ['B · 名词解释', '费曼五段卡'],
+  'b-terms': ['B · 名词解释', '① 定义 ② 通俗化解释'],
   'b-labs': ['B · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
   'c-flow': ['C · 总览流程', PART_LABEL.C],
-  'c-terms': ['C · 名词解释', '费曼五段卡'],
+  'c-terms': ['C · 名词解释', '① 定义 ② 通俗化解释'],
   'c-labs': ['C · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
   upload: ['结果上传', '按实验类型 + 用户自动归档'],
   sync: ['协同同步', 'SMB 共享目录 + 内网 Git'],
@@ -140,14 +149,15 @@ const ACCEPT_LINES = [
 
 /* ============================================================ 路由 */
 function route() {
-  let v = (location.hash || '#overview').slice(1);
-  if (!VIEWS[v]) v = 'overview';
+  let v = (location.hash || '#guide').slice(1);
+  if (!VIEWS[v]) v = 'guide';
   $$('.nav-i').forEach(n => n.classList.toggle('on', n.dataset.v === v));
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('#vtitle').textContent = VIEWS[v][0];
   $('#vsub').textContent = VIEWS[v][1];
   $('#body').scrollTop = 0;
   window.scrollTo(0, 0);
+  if (v === 'guide') renderGuide();
   if (v === 'overview') renderOverview();
   if (v === 'docs') renderDocs();
   if (v === 'figures') renderFigures();
@@ -172,6 +182,7 @@ async function load() {
       handouts: d.handouts || [], drafts: d.drafts || [], tasks: d.tasks || [],
       animations: d.animations || null,
       figures: d.figures || { items: [] },
+      codeRefs: (d.code_refs && d.code_refs.items) || [],
     });
     /* 动画规格交给播放器（本地代码，不发任何请求） */
     if (window.ANIM) ANIM.setData(STATE.animations);
@@ -179,6 +190,7 @@ async function load() {
     $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
     renderAll();
     loadParamRefs();
+    loadGuide();        // 毕业设计指导页：讲义目录树 + 我的阅读进度
     loadOverview();     // 实时状态卡墙：只读聚合，失败不影响页面其余部分
     loadRecite();       // 复述记录：读不到就一句「不可读」，不假装有数据
   } catch (e) {
@@ -199,6 +211,7 @@ async function loadOverview() {
 }
 
 function renderAll() {
+  renderGuide();
   renderOverview();
   renderDocs();
   renderFigures();
@@ -207,6 +220,221 @@ function renderAll() {
   renderUploads();
   renderSync();
   renderTeacher();
+}
+
+/* ==================================================== 毕业设计指导页
+   结构：dic 入口标记 + 三行章节标题（都可点）→ 展开后是「第N章 → N.N 节 → 正文」。
+   讲义树来自 data/guide.json（生成层），阅读状态来自 section_read 表（记录层）——
+   两者不能混：前者是老师给的内容，后者是"我学到哪了"（进程展示）。
+   章节二/三老师还没发讲义，展开后只有 B/C 的三栏入口 + 「待发布」。
+============================================================================ */
+
+/* 展开状态放在 STATE 里而不是 DOM 里：renderGuide 会整块重画，
+   靠 DOM 记状态的话每标一次阅读进度就会把所有折叠面板弹回原位 */
+function guideOpen() {
+  if (!STATE.guideOpen) STATE.guideOpen = { chap: 'ch1', sections: {}, books: {} };
+  return STATE.guideOpen;
+}
+
+function renderGuideChaps() {
+  const host = $('#guide-chaps');
+  if (!host) return;
+  const g = STATE.guide || { chapters: [] };
+  const open = guideOpen();
+  if (!g.chapters || !g.chapters.length) {
+    host.innerHTML = '<div class="empty sm">讲义目录还没生成 —— 跑一次 '
+      + '<span class="mono">scripts/build_guide.py</span> 就有了</div>';
+    return;
+  }
+  host.innerHTML = g.chapters.map(ch => {
+    const on = open.chap === ch.id;
+    const has = ch.books && ch.books.length;
+    const badge = has
+      ? `<span class="badge ${ch.percent >= 100 ? 'ok' : ''}">${ch.done}/${ch.total} 节</span>`
+      : '<span class="badge muted">待发布</span>';
+    const bar = has
+      ? `<div class="gbar" style="width:96px"><i style="width:${ch.percent}%"></i></div>`
+      : '';
+    return `<div class="gchap ${on ? 'on' : ''}" data-gchap="${esc(ch.id)}">
+      <span class="t">${esc(ch.title)}</span>${bar}${badge}
+      <span class="arw">${on ? '▾' : '▸'}</span></div>`;
+  }).join('');
+}
+
+function renderGuideBody() {
+  const host = $('#guide-body');
+  if (!host) return;
+  const g = STATE.guide || { chapters: [] };
+  const open = guideOpen();
+  const ch = (g.chapters || []).find(c => c.id === open.chap);
+  if (!ch) { host.innerHTML = '<div class="empty sm">上面选一个章节</div>'; return; }
+
+  // 章节二/三：老师还没发讲义。按 R7-Q1 的结论，**入口保留、内容留空** ——
+  // 学生能看见"这一章将来会有 B1/B2/B3"，而不是一片空白。
+  if (!ch.books || !ch.books.length) {
+    host.innerHTML = `
+      <div class="card"><div class="card-h"><h2>${esc(ch.title)}</h2>
+        <span class="spacer"></span><span class="badge muted">讲义待发布</span></div>
+      <div class="card-b">
+        <div class="callout warn"><span class="ic"></span><div>
+          <b>老师尚未发布这一章的讲义。</b>
+          按毕业设计指导的划分，它对应 <b>${esc(ch.part)} 部分</b>；
+          讲义到位后这一页会自动长出来，不需要改代码。
+        </div></div>
+        <div class="row mt3">
+          ${partEntries(ch.part)}
+        </div>
+      </div></div>`;
+    return;
+  }
+
+  const bySection = termsBySection();
+  const byRef = codeRefsBySection();
+  const books = ch.books.map(bk => {
+    const bkey = ch.id + '/' + (bk.no == null ? 'ref' : bk.no);
+    const bon = open.books[bkey] !== false;   // 默认展开
+    const inner = (bk.sections || []).map(s => {
+      const son = !!open.sections[s.id];
+      /* 用 s.title 而不是 s.section 取名词 —— 目录树里的节对象**没有 section 字段**
+         （keys 只有 body/figures/id/num/subs/title），而 title 与 data/terms.json 的
+         section 值逐字相同（实测 22/22 全中）。写成 s.section 的话永远是 undefined，
+         页面会静默地一个名词都挂不上 —— 这个坑踩过一次。 */
+      const terms = bySection[sectionKey(s)] || [];
+      const refs = byRef[sectionKey(s)] || [];
+      return `<div class="gsec">
+        <div class="gsec-h" data-gsec="${esc(s.id)}">
+          <span class="arw">${son ? '▾' : '▸'}</span>
+          <span class="t">${esc(s.title)}</span>
+          ${terms.length ? `<span class="badge muted">${terms.length} 名词</span>` : ''}
+          ${refs.length ? `<span class="badge muted">${refs.length} 代码对照</span>` : ''}
+          ${readStat(s)}
+        </div>
+        ${son ? `<div class="gsec-b">${sectionBody(s.body)}${codeBlock(refs)}${termsBlock(terms)}</div>` : ''}
+      </div>`;
+    }).join('');
+    const intro = bk.intro
+      ? `<div class="gsec"><div class="gsec-b" style="border-top:none">${MD.render(bk.intro)}</div></div>`
+      : '';
+    return `<div class="gbook">
+      <div class="gbook-h" data-gbook="${esc(bkey)}">
+        <span class="arw">${bon ? '▾' : '▸'}</span>
+        <span class="t">${esc(bk.title)}</span>
+        <span class="spacer"></span>
+        <span class="tiny muted">${bk.done || 0}/${bk.total || 0} 已懂</span>
+      </div>
+      <div class="gbook-b ${bon ? '' : 'hide'}">${intro}${inner || '<div class="empty sm">这一章还没有小节</div>'}</div>
+    </div>`;
+  }).join('');
+  host.innerHTML = books;
+}
+
+/* 「进程展示」：三档阅读状态。分母是讲义真正解析出的小节数（见 build_guide.py），
+   不是写死的常数 —— 老师多发一章，进度条自己就变长了。 */
+function readStat(s) {
+  const cur = s.status || '未读';
+  const btns = ['未读', '在读', '已懂'].map(v =>
+    `<button data-read="${esc(s.id)}" data-to="${v}" class="${v === cur ? 'on' : ''}">${v}</button>`
+  ).join('');
+  return `<span class="gstat" onclick="event.stopPropagation()">${btns}</span>`;
+}
+
+/* 讲义正文里混着 markdown（标题 / 图 / 表格 / 公式），必须过 MD.render 才不至于
+   把 `![图1.1 …](…)` 原样显示出来。这也是修 md.js 双重转义那条路线的真实用户。 */
+function sectionBody(body) {
+  if (!body) return '<div class="empty sm">这一节没有正文</div>';
+  return window.MD ? `<div class="doc-b md">${MD.render(body)}</div>` : nl2br(body);
+}
+
+/* 挂在节下的名词解释：只列「这个词在这一节出现过」，完整卡片仍在名词解释页 */
+function termsBlock(terms) {
+  if (!terms.length) return '';
+  return `<div class="gterms"><div class="gt-t">本节名词解释（${terms.length}）</div>`
+    + terms.map(t => `<div class="gterm"><span class="gt-n">${esc(t.term)}</span>`
+        + (t.en ? ` <span class="tiny muted">${esc(t.en)}</span>` : '')
+        + `<div class="mt1 small">${rich(t.def || '')}</div></div>`).join('')
+    + `</div>`;
+}
+
+/* 代码对照卡（用户 m00663 只选了这一种形态）：函数 → 作用 → 对应公式 → 对应数据文件。
+   按 section 挂在讲义小节下，和名词解释并列 —— 讲义的 §1.6/§2.7/§3.5/§4.7
+   本来就是「代码对照」小节，卡片上那四行就是它的正文结构。 */
+function codeBlock(refs) {
+  if (!refs.length) return '';
+  const cards = refs.map(r => {
+    const fx = r.formula ? `<div class="cr-fx">${renderFormula(r.formula)}</div>` : '';
+    const code = r.code
+      ? `<div class="cr-code"><span class="tiny muted">代码</span><pre class="mono">${esc(r.code)}</pre></div>` : '';
+    return `<div class="cr">
+      <div class="cr-h"><span class="cr-n">${esc(r.name)}</span>`
+        + (r.func ? `<span class="cr-f tiny mono muted">${esc(r.func)}</span>` : '') + `</div>
+      <div class="cr-b">
+        <div class="cr-w"><span class="tiny muted">作用</span><div class="small">${rich(r.what)}</div></div>
+        ${fx}
+        <div class="cr-file"><span class="tiny muted">数据文件</span> <span class="mono small">${esc(r.file)}</span></div>
+        ${code}
+        ${r.src ? `<div class="tiny dim mt1">出处：${esc(r.src)}</div>` : ''}
+      </div></div>`;
+  }).join('');
+  return `<div class="gcode"><div class="gt-t">代码对照（${refs.length}）</div>${cards}</div>`;
+}
+
+/* 按小节标题索引，与 termsBySection 同一个键约定 */
+function codeRefsBySection() {
+  if (STATE._codeBySection) return STATE._codeBySection;
+  const out = {};
+  (STATE.codeRefs || []).forEach(r => {
+    const k = (r.section || '').trim();
+    if (!k) return;
+    (out[k] = out[k] || []).push(r);
+  });
+  STATE._codeBySection = out;
+  return out;
+}
+
+/* 目录树的节 → 名词卡的 section 键。两者都是「N.N 小节名」这一个字符串，
+   拿 title 直接查表即可；单独抽成函数是为了把这个约定写在一处。 */
+function sectionKey(s) {
+  return (s.title || '').trim();
+}
+
+function termsBySection() {
+  if (STATE._termsBySection) return STATE._termsBySection;
+  const out = {};
+  (STATE.terms || []).forEach(t => {
+    const k = (t.section || '').trim();
+    if (!k) return;
+    (out[k] = out[k] || []).push(t);
+  });
+  STATE._termsBySection = out;
+  return out;
+}
+
+/* 章节二/三的"入口保留、内容留空"：把 B/C 的三栏入口摆出来（R7-Q1） */
+function partEntries(part) {
+  const p = String(part || '').toLowerCase();
+  return [['flow', '总览流程'], ['terms', '名词解释'], ['labs', '实验']].map(([k, label]) =>
+    `<a class="btn sm ghost" href="#${p}-${k}">${label} →</a>`).join(' ');
+}
+
+async function loadGuide() {
+  const host = $('#guide-body');
+  try {
+    /* 服务端返回的是信封 {guide, rows, stats} —— 只取 guide 那一层。
+       直接存整个信封的话 STATE.guide.chapters 是 undefined，页面会一直停在
+       「讲义目录还没生成」，而接口其实一切正常（这个坑踩过一次）。 */
+    const d = await API.guide.get('');
+    STATE.guide = d.guide || { chapters: [] };
+    STATE.guideRows = d.rows || [];
+  } catch (e) {
+    if (host) host.innerHTML = `<div class="empty sm">讲义目录读不出来：${esc(e.message)}</div>`;
+    return;
+  }
+  renderGuide();
+}
+
+function renderGuide() {
+  renderGuideChaps();
+  renderGuideBody();
 }
 
 /* ============================================================ 总览 */
@@ -1828,6 +2056,61 @@ function bind() {
       const steps = STATE.flows[part] || [];
       const next = steps.find(s => s.state !== 'done');
       openLab(next ? { prefill: next } : null, part);
+    }
+  });
+
+  /* 毕业设计指导页：选章节 / 展开章与节 / 标阅读进度 */
+  const dicBtn = $('#dic-btn');
+  if (dicBtn) dicBtn.addEventListener('click', () => {
+    const g = STATE.guide || { chapters: [] };
+    if (!g.chapters || !g.chapters.length) return;
+    const i = g.chapters.findIndex(c => c.id === guideOpen().chap);
+    guideOpen().chap = g.chapters[(i + 1) % g.chapters.length].id;
+    renderGuide();
+  });
+  const guideHost = $('#v-guide');
+  if (guideHost) guideHost.addEventListener('click', async e => {
+    const r = e.target.closest('[data-read]');
+    if (r) {
+      const sid = r.dataset.read, to = r.dataset.to;
+      try {
+        await API.guide.read({ section_id: sid, status: to });
+        // 本地先改，不等重新拉整棵树 —— 点一下要立刻有反馈
+        const g = STATE.guide || {};
+        (g.chapters || []).forEach(ch => (ch.books || []).forEach(bk =>
+          (bk.sections || []).forEach(s => {
+            if (s.id !== sid) return;
+            s.status = to;
+            const done = (bk.sections || []).filter(x => x.status === '已懂').length;
+            bk.done = done; bk.total = (bk.sections || []).length;
+            ch.done = (ch.books || []).reduce((a, b) => a + (b.done || 0), 0);
+            ch.total = (ch.books || []).reduce((a, b) => a + (b.total || 0), 0);
+            ch.percent = ch.total ? Math.round(100 * ch.done / ch.total) : 0;
+          })));
+        renderGuide();
+      } catch (err) { toast('进度没存上：' + err.message, 'err'); }
+      return;
+    }
+    const ch = e.target.closest('[data-gchap]');
+    if (ch) {
+      const id = ch.dataset.gchap;
+      guideOpen().chap = guideOpen().chap === id ? '' : id;
+      renderGuide();
+      return;
+    }
+    const bk = e.target.closest('[data-gbook]');
+    if (bk) {
+      const k = bk.dataset.gbook, o = guideOpen();
+      o.books[k] = o.books[k] === false ? true : false;
+      renderGuide();
+      return;
+    }
+    const sec = e.target.closest('[data-gsec]');
+    if (sec) {
+      const id = sec.dataset.gsec, o = guideOpen();
+      o.sections[id] = !o.sections[id];
+      renderGuide();
+      return;
     }
   });
 

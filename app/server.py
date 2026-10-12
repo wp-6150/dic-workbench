@@ -285,6 +285,10 @@ def api_bootstrap():
         # 讲义配图（迭代11）：【资料层】，由 scripts/extract_figures.py 从讲义 docx 抽出。
         # 没有 seed 兜底 —— 图片是从外部 docx 派生的，代码里造不出来；缺文件时前端显示空态。
         "figures": _read_json("figures.json", {"schema": 1, "items": []}),
+        # 代码对照卡（用户 m00663 定的唯一形态：函数 → 作用 → 对应公式 → 对应数据文件）。
+        # 同样没有 seed 兜底 —— 内容是从讲义 §1.6/§2.7/§3.5/§4.7 提炼的手写层，
+        # 手写层在 content/代码对照/，这里有文件才有内容。缺文件时前端显示空态。
+        "code_refs": _read_json("code_refs.json", {"schema": 1, "items": []}),
         "upload_types": _read_json("upload_types.json", DEFAULT_UPLOAD_TYPES),
         "labs": labs,
         "uploads": uploads,
@@ -1565,6 +1569,129 @@ def api_learn_records(term_id: str = "", member: str = "", limit: int = 100):
                   "cards": len(_term_cards()),
                   "mastered_cards": sum(1 for v in latest.values() if v["mastered"])},
     }
+
+
+# ---------------------------------------------------------------------------
+# API · 毕业设计指导页（章节一讲义目录树 + 「进程展示」）
+#   讲义树读 data/guide.json（生成层，来自 handouts/*.md）；
+#   「进程展示」= 学生自己读到哪了，写 section_read 表（记录层）。
+#   两张表/两个文件的职责要分清：
+#     guide.json   —— 讲义长什么样（老师给的内容，学生改不了）
+#     section_read —— 我学到哪了（每个学生自己一份，UNIQUE(section_id, member)）
+# ---------------------------------------------------------------------------
+
+def _guide() -> dict:
+    """读讲义目录树。文件缺失时返回一个"只有标题占位"的空壳，页面不至于白屏。
+
+    刻意**不走 `_read_json`**：它在文件缺失时会把 default 写盘，而这里的 default
+    是 None —— 那会凭空造出一个内容为 `null` 的 guide.json，下次真跑
+    build_guide.py 前，谁都看不出这文件是"没生成"还是"生成坏了"。
+    """
+    path = os.path.join(DATA, "guide.json")
+    if not os.path.exists(path):
+        return {"schema": 1, "note": "data/guide.json 还没生成，请跑 scripts/build_guide.py",
+                "chapters": []}
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        data = None
+    if isinstance(data, dict) and data.get("chapters"):
+        return data
+    return {"schema": 1, "note": "data/guide.json 读不出来或没有章节，请重跑 scripts/build_guide.py",
+            "chapters": []}
+
+
+def _section_row(r) -> dict:
+    return {
+        "section_id": r["section_id"],
+        "chapter": r["chapter"] or "",
+        "book": r["book"] or "",
+        "title": r["title"] or "",
+        "status": r["status"] or "未读",
+        "member": r["member"] or "",
+        "updated_at": r["updated_at"],
+    }
+
+
+# 三种状态就是这把尺子的全部刻度。刻意不设「已复习」之类中间态：
+# 学生自己填的进度越简单越不会骗自己。
+SECTION_STATUS = ("未读", "在读", "已懂")
+
+
+@app.get("/api/guide")
+def api_guide(member: str = ""):
+    """毕业设计指导页的全部数据：三章目录树 + 我的阅读进度 + 章节一的进度条。
+
+    进度分母 = **讲义真正解析出来的小节数**（章节二/三没讲义 → 不参与分母），
+    不是写死的常数 —— 老师哪天多发一章，进度条自己就变长了。
+    """
+    guide = _guide()
+    conn = db.connect()
+    rows = [_section_row(r) for r in conn.execute(
+        "SELECT * FROM section_read" + (" WHERE member=?" if member else ""),
+        ((member,) if member else ()))]
+
+    by_id = {r["section_id"]: r for r in rows}
+    for ch in guide.get("chapters") or []:
+        total = done = 0
+        for bk in ch.get("books") or []:
+            bk_done = bk_total = 0
+            for s in bk.get("sections") or []:
+                rec = by_id.get(s["id"])
+                s["status"] = rec["status"] if rec else "未读"
+                s["updated_at"] = rec["updated_at"] if rec else ""
+                bk_total += 1
+                if s["status"] == "已懂":
+                    bk_done += 1
+            bk["done"], bk["total"] = bk_done, bk_total
+            total += bk_total
+            done += bk_done
+        ch["done"], ch["total"] = done, total
+        ch["percent"] = round(100.0 * done / total) if total else 0
+
+    return {"guide": guide, "rows": rows,
+            "stats": {"sections": sum(len(bk.get("sections") or [])
+                                      for ch in guide.get("chapters") or []
+                                      for bk in ch.get("books") or []),
+                      "read": sum(1 for r in rows if r["status"] == "已懂")}}
+
+
+@app.post("/api/guide/read")
+def api_guide_read(payload: dict):
+    """标一节「未读 / 在读 / 已懂」。同一个 (section_id, member) 只有一行，重复标就更新。"""
+    payload = payload or {}
+    sid = (payload.get("section_id") or "").strip()
+    status = (payload.get("status") or "").strip()
+    member = (payload.get("member") or "").strip()
+    if not sid:
+        raise _err(400, "section_id 必填", "请从指导页的小节标题上点状态，不要手工拼请求")
+    if status not in SECTION_STATUS:
+        raise _err(400, f"状态只能是 {'/'.join(SECTION_STATUS)}",
+                   "这是学生自己的阅读进度，只记三档；要写别的请先改 SECTION_STATUS")
+
+    # 小节必须真实存在于目录树里 —— 否则库里会攒下一堆点错了的孤儿行
+    known = None
+    guide = _guide()
+    for ch in guide.get("chapters") or []:
+        for bk in ch.get("books") or []:
+            for s in bk.get("sections") or []:
+                if s["id"] == sid:
+                    known = (ch["id"], ch["title"], bk["title"], s["title"])
+    if known is None:
+        raise _err(404, f"讲义里没有这一节：{sid}", "目录树可能已重建，请刷新指导页")
+
+    cid, ctitle, btitle, stitle = known
+    conn = db.connect()
+    conn.execute(
+        "INSERT INTO section_read (section_id, chapter, book, title, status, member) "
+        "VALUES (?,?,?,?,?,?) "
+        "ON CONFLICT(section_id, member) DO UPDATE SET "
+        "status=excluded.status, updated_at=datetime('now','localtime')",
+        (sid, ctitle, btitle, stitle, status, member))
+    conn.commit()
+    return {"ok": True, "section_id": sid, "status": status, "chapter": cid,
+            "member": member}
 
 
 DEFAULT_UPLOAD_TYPES = [

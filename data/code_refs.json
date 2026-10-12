@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "note": "代码对照卡：函数 → 作用 → 对应公式 → 对应数据文件。手写层在 content/代码对照/，本文件由 scripts/build_code_refs.py 生成，不要手改。",
+ "count": 13,
+ "items": [
+  {
+   "name": "内参矩阵 K",
+   "section": "1.6 DuoDIC 代码对照",
+   "func": "CameraParameters1.IntrinsicMatrix（MATLAB 2023a）",
+   "what": "取相机的 3×3 内参矩阵，内含 fx, fy, cx, cy 四个量。它是把归一化平面上的点变成像素坐标的那一步。",
+   "formula": "$K=\\begin{bmatrix} f_x & 0 & c_x \\\\ 0 & f_y & c_y \\\\ 0 & 0 & 1 \\end{bmatrix}$",
+   "file": "calibrationSession_P1.mat（`load` 进来后取 `sp.Intrinsics.K`）",
+   "code": "K1 = sp.Intrinsics.K;   fx = K1(1,1);   fy = K1(2,2);",
+   "src": "§1.6.1 内参矩阵 K（Intrinsic Matrix）"
+  },
+  {
+   "name": "径向畸变 k1, k2",
+   "section": "1.6 DuoDIC 代码对照",
+   "func": "CameraParameters1.RadialDistortion",
+   "what": "取径向畸变系数。镜头把越靠边的点往外（或往内）推得越多，这个系数就是推的量。",
+   "formula": "$r_{d}=r\\left(1+k_1r^2+k_2r^4\\right)$",
+   "file": "calibrationSession_P1.mat",
+   "code": "sp.RadialDistortion",
+   "src": "§1.6.2 畸变参数"
+  },
+  {
+   "name": "切向畸变 p1, p2",
+   "section": "1.6 DuoDIC 代码对照",
+   "func": "CameraParameters1.TangentialDistortion",
+   "what": "取切向畸变系数。它是镜片与传感器没装正造成的，量通常比径向畸变小一到两个数量级。",
+   "formula": "$x_{d}=x+2p_1xy+p_2\\left(r^2+2x^2\\right)$",
+   "file": "calibrationSession_P1.mat",
+   "code": "sp.TangentialDistortion",
+   "src": "§1.6.2 畸变参数"
+  },
+  {
+   "name": "去畸变 undistortPoints",
+   "section": "1.6 DuoDIC 代码对照",
+   "func": "undistortPoints(pts, cameraParams)   — STEP3 第 82-83 行",
+   "what": "把原始像素坐标里的畸变去掉，换成理想针孔模型下的坐标。三角化必须吃去畸变之后的点，否则误差不是线性的。上面的式子是正向畸变模型，实际要牛顿迭代**反解**它；手算过程见「三角化算例（畸变影响与校正）」。",
+   "formula": "r_d=r\\left(1+k_1r^2+k_2r^4\\right)",
+   "file": "读 DIC2DpairResults.mat 的 2D 匹配点，结果交给 STEP3",
+   "code": "PointsL_ud = undistortPoints(PointsL_raw, sp.CameraParameters1);",
+   "src": "§1.6.2 / §2.7.3 畸变对应"
+  },
+  {
+   "name": "外参 R / t",
+   "section": "2.7 DuoDIC 代码对照",
+   "func": "sp.PatternExtrinsics.R / sp.PatternExtrinsics.Translation",
+   "what": "取两台相机之间的刚体变换。R 是 3×3 旋转，t 是 3×1 平移，描述 Cam2 相对 Cam1 的位置姿态。",
+   "formula": "$X_{c2}=R\\,X_{c1}+t$",
+   "file": "calibrationSession_P1.mat",
+   "code": "R = sp.PatternExtrinsics.R;   t = sp.PatternExtrinsics.Translation';",
+   "src": "§2.7.1 外参：旋转矩阵 R 和平移向量 t"
+  },
+  {
+   "name": "投影矩阵 P",
+   "section": "2.7 DuoDIC 代码对照",
+   "func": "手工构造 P1 = K1 * [eye(3), zeros(3,1)]，P2 = K2 * [R, t]",
+   "what": "把 3D 点直接投影成像素坐标，一步走完「世界→相机→归一化→像素」。三角化时 P1/P2 就是 DLT 方程组的系数来源。",
+   "formula": "$x \\sim P\\,X,\\qquad P=K\\,[R \\mid t]$",
+   "file": "由 calibrationSession_P1.mat 的 K、R、t 现场拼出，不单独落盘",
+   "code": "P1 = K1 * [eye(3), zeros(3,1)];   P2 = K2 * [R, t];",
+   "src": "§2.7.2 投影矩阵 P 的构造"
+  },
+  {
+   "name": "张正友标定 estimateCameraParameters",
+   "section": "3.5 DuoDIC 代码对照",
+   "func": "estimateCameraParameters(imagePoints, worldPoints, ...)   — 单目标定",
+   "what": "张正友标定法的实现：用多张不同角度的棋盘格，一次解出内参、畸变系数与外参。先把每张图的平面单应性解出来建立约束，再非线性最小化重投影误差。",
+   "formula": "H=K\\,[\\,r_1\\ \\ r_2\\ \\ t\\,]",
+   "file": "读棋盘格图像（Checkerboard_3mm/，3mm 方格），结果存 CameraParams_P1.mat",
+   "code": "cameraParams = estimateCameraParameters(imagePoints, worldPoints, ...",
+   "src": "§3.5.1 单目标定完整调用链（ScriptForP1.m）"
+  },
+  {
+   "name": "双目标定 stereoCameraCalibrator",
+   "section": "3.5 DuoDIC 代码对照",
+   "func": "stereoCameraCalibrator(folder1, folder2, squareSize)   — STEP1，67 行",
+   "what": "同时标定左右两个相机，除了各自的内参畸变，还给出两者之间的 R、t。图形界面交互完成；在单目标定的基础上追加极线约束，最小化两相机的**联合**重投影误差。",
+   "formula": "\\min\\sum_{i}\\left(\\left\\|x_{1i}-\\hat{x}_{1i}\\right\\|^{2}+\\left\\|x_{2i}-\\hat{x}_{2i}\\right\\|^{2}\\right)",
+   "file": "读 Checkerboard_3mm/ 左右两组图，输出 calibrationSession.mat",
+   "code": "stereoCameraCalibrator(folder1, folder2, squareSize);",
+   "src": "§3.5.2 立体标定对应（STEP1）"
+  },
+  {
+   "name": "重投影误差 reprojectionErrors",
+   "section": "3.5 DuoDIC 代码对照",
+   "func": "reprojectionErrors（triangulate 的第二个返回值）   — STEP3 第 93 行",
+   "what": "每个点的重建误差 —— 把三角化得到的 3D 点重新投影回两个相机，和原始像素比对，差多少就是多少。用来逐点判断可信度。",
+   "formula": "$e=\\left\\|\\,\\hat{x}-x\\,\\right\\|_{2}$",
+   "file": "随 DIC3Dstereo.mat 一起落盘（3D 点云 / 重投影误差）",
+   "code": "[P3D, reprojErrors] = triangulate(ptsL_ud, ptsR_ud, sp);",
+   "src": "§3.5.3 标定评估：重投影误差 / §4.6"
+  },
+  {
+   "name": "DLT 三角化 triangulate",
+   "section": "4.7 DuoDIC 代码对照",
+   "func": "triangulate(ptsL, ptsR, stereoParams)   — STEP3 第 92 行",
+   "what": "由左右相机的同名像点反推 3D 坐标，是整个重建的核心一步。输入必须是去畸变后的点；解的是方程组 $A\\,X=0$，取最小奇异值对应的右奇异向量（DLT，Hartley & Zisserman §12.2）。",
+   "formula": "$A\\,X=0$",
+   "file": "读 DIC2DpairResults.mat（2D 相关点/面/相关系数），写 DIC3Dstereo.mat",
+   "code": "[P3D, reprojectionErrors] = triangulate(DIC2DPointsL_ud, DIC2DPointsR_ud, stereoParams);",
+   "src": "§4.7.2 立体三角化（STEP3 第 92 行）"
+  },
+  {
+   "name": "刚体运动消除 rigidTransformation",
+   "section": "4.7 DuoDIC 代码对照",
+   "func": "rigidTransformation(Pfrom, Pto)   — STEP4 第 56 行",
+   "what": "把整块试件的整体平移+旋转扣掉，只留下真正的变形。不做这一步，试件被碰一下都会被算成「变形」。做法是 SVD 最小二乘。",
+   "formula": "$R=U S V^{\\top},\\qquad t=c_{to}-R\\,c_{from}$",
+   "file": "读 DIC3Dstereo.mat 的点云，写 DIC3DPPresults.mat",
+   "code": "[RotMat, TransVec, Points3D_ARBM] = rigidTransformation(Pfrom, Pto);",
+   "src": "§4.7.3 刚体运动消除（STEP4 第 56 行）"
+  },
+  {
+   "name": "TCPE 变形与应变 triSurfaceDeformation",
+   "section": "4.7 DuoDIC 代码对照",
+   "func": "triSurfaceDeformation(F, Vref, Vdef)   — STEP4 第 76 行",
+   "what": "在三角面片网格上算出变形梯度、应变张量、主应变方向等 20 多个字段。到这一步才真正回答「试件变形多少」。主拉伸就是 Cauchy-Green 张量的特征值。",
+   "formula": "$F=\\partial x/\\partial X,\\qquad C=F^{\\top}F$",
+   "file": "读 DIC3Dstereo.mat，写 DIC3DPPresults.mat（位移/变形/应变/刚体运动）",
+   "code": "deformationStruct = triSurfaceDeformation(F, Vref, Vdef);",
+   "src": "§4.7.4 变形与应变计算（STEP4 第 76 行）"
+  },
+  {
+   "name": "数据流：四个 .mat",
+   "section": "4.7 DuoDIC 代码对照",
+   "func": "（不是函数，是四个阶段的落盘文件）",
+   "what": "看一眼就知道「现在做到哪一步、下一步吃什么」。四步之间只靠这四个文件传递，没有别的通道。",
+   "formula": "$\\text{STEP1}\\to\\text{STEP2}\\to\\text{STEP3}\\to\\text{STEP4}$",
+   "file": "calibrationSession.mat / DIC2DpairResults.mat / DIC3Dstereo.mat / DIC3DPPresults.mat",
+   "code": "STEP1 立体相机参数 · STEP2 2D相关点/面/相关系数 · STEP3 3D点云/重投影误差 · STEP4 位移/变形/应变/刚体运动",
+   "src": "§4.7.5 数据流与文件格式"
+  }
+ ]
+}

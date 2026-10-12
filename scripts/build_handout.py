@@ -68,8 +68,12 @@ def frontmatter(meta: dict) -> str:
     """极简 frontmatter：`---` 之间一行一个 `key: value`。
 
     不用 YAML —— 项目**不允许引新依赖**（换台机器 clone 下来要能直接跑，
-    而 `wheels/` 里没有 PyYAML 轮子）。读它的是 `app/handout.py`，格式就这一种，
-    解析失败会**大声报错**而不是静默返回空（见 scripts/check_content.py）。
+    而 `wheels/` 里没有 PyYAML 轮子）。
+
+    读这份 frontmatter 的有三处，格式就这一种：
+      · `app/server.py` 的 `_parse_frontmatter()` —— 启动期把 md 灌进 handout 表
+      · `scripts/build_guide.py` 的 `strip_frontmatter()` —— 切讲义目录树
+      · `scripts/check_content.py` —— 格式闸，解析失败会**大声报错**而不是静默返回空
     """
     lines = ["---"]
     for k, v in meta.items():

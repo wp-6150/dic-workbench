@@ -1647,7 +1647,7 @@ def api_learn_recite(payload: dict):
     # 迁移词表带上「你自己的实验名」——卡片之外、学生自己的语境
     ctx = [w for w in re.findall(r"[0-9A-Za-z\u4e00-\u9fff]{2,}", payload.get("context") or "")][:8]
     if not ctx:
-        ctx = [p.get("name") for p in
+        ctx = [p["name"] for p in
                (db.connect().execute("SELECT name FROM lab WHERE status!='dropped' LIMIT 6")
                 .fetchall()) if p["name"]]
     result = _learn.score(card, answers, context_words=ctx)

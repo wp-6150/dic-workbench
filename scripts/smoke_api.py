@@ -14,7 +14,9 @@
 2. 打**一次真请求链**：`/api/bootstrap`（页面必备）→ `/api/overview`（卡墙）→
    `/api/learn/recite`（复述，好答案 + 作弊答案各一次）→ `/api/learn/records`（掌握进度）。
 3. 断**验收 11/12/13/16 的机器可查部分**（无证据不写已掌握 / 离线不发外部请求 /
-   接口总数 42 = 开工前真基线 40 + 本轮 2 条 learn / 交接文档 6 小节 / 卡墙只用既有表）。
+   接口总数 48 / 记录层表数 14 / `schema_version` 6 / 交接文档 6 小节 / 卡墙只用既有表）。
+   这三个数是**人工维护的账**（不是从源码数出来的期望值 —— 那只会算出「现状==现状」），
+   账本的构成写在 `static_checks()` 里各自断言的上方；加接口 / 加表 / 升 schema 就改那里。
 4. 顺手跑 `scripts/test_learn.py`（纯函数评分单测），把它一起纳入退出码。
 
 用法
@@ -38,6 +40,19 @@ import sys
 import time
 import urllib.error
 import urllib.request
+
+# 本机 stdout 默认是 gbk（Windows 中文区，被管道/重定向接住时），而断言名里只要有一个
+# GBK 排不下的字符（U+2212 减号、≤、✎…），check() 的 print 就会抛 UnicodeEncodeError ——
+# 它发生在**运行时中途**，整轮自检连同汇总行一起没了，用户只看到一段 traceback。
+# 修法：把 stdout/stderr 显式重配成 UTF-8（errors='replace' 兜底），断言口径一个字不动。
+# 与 scripts/test_learn.py 里既有的同一处理保持一致；真控制台（WriteConsoleW）本来就是
+# UTF-8，这一步只影响「被管道/重定向接住」的那条路 —— 而那正是自检被跑的方式。
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:      # 老 Python / 特殊流：宁可显示降级，也不能让自检死在这
+            pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
@@ -254,6 +269,27 @@ def _learn_element_pools_from_src() -> None:
           f"四问各自的点数为 {per_q}（应为四个都 ≥2）")
 
 
+# ============================ 验收16 的三本账（人工维护，不是从源码数出来的） ============================
+# 为什么是「人工账 + 硬计数断言」而不是「从源码派生出期望值」：
+#   从源码数出期望值只会算出「现状 == 现状」—— 账目漏一笔、接口被删一条，它照样绿，
+#   等于把这道理财闸拆了。所以期望值只认**人工写下的数**，源码是**被数的对象**，
+#   两者不一致就是红（这也正是本脚本存在的意义）。
+#   为了不再出现「陈年旧账混在当轮改动里一起报红」（有一轮修的就是这个：三笔旧账
+#   冒充成当轮的错，下一轮的实现者会以为是自己弄坏的），每本账都按
+#   「基线 + 每轮增量」记，每一笔旁注明**出自哪一轮、加了什么**；红行会把整本账打出来，
+#   于是看见红的人一眼分得清「哪笔旧账该认」和「我这轮加了一笔没记账」。
+# 加接口 / 加表 / 升 schema 时的动作：在**那一本账**里追加一行（就在对应断言上面），
+#   断言里的合计与构成串都是从账目算出来的，不用手改 —— 但账目与源码对不上时它一定红。
+def _ledger_text(ledger) -> str:
+    """账目 → 构成串（进断言名用）：`40 基线 + 2 learn + 1 docx …`。"""
+    return " + ".join(f"{n} {label}" for label, n, _ in ledger)
+
+
+def _ledger_detail(ledger) -> str:
+    """账目 → 失败详情里那份完整清单：每一笔多少、是什么、出自哪一轮。"""
+    return "；".join(f"+{n} {label}：{what}" for label, n, what in ledger)
+
+
 def static_checks() -> None:
     print("\n[静态] 验收 12 离线红线 · 验收 16 接口账目 · 验收 13 交接载体")
 
@@ -271,41 +307,89 @@ def static_checks() -> None:
           f"命中 {hits}（实际 import：{sorted(imported)}）")
     check("验收12 · app/learn.py 源码里没有 http://", "http://" not in learn_src)
 
-    # ---- 验收 16：接口总数（真基线 40 + 2 条 learn + 1 条讲义 Word 导入 + 3 条用户反馈 = 46）
-    # 注意：`升级描述.md` §1.3 自报的「42」是**复述代码写完之后**才实测的，
-    # 它已经把这两条 learn 接口数在内了，不能当成本轮开工前的基线用。
-    # 迭代12 加了 `POST /api/teacher/handouts/docx`（Word 讲义导入，公式转 $LaTeX$），42 → 43；
-    # 迭代15 加了用户反馈三条（POST /api/feedback、GET /api/feedback、POST /api/feedback/{id}/status），43 → 46。
-    # **加接口必须同步改这里**，否则这条断言会红；账目见 `设计描述.md` §7。
+    # ---- 验收 16：接口总数 = 48。**加接口必须同步改这本账**，否则下面三条会红。
+    # 这本账（40 基线 + 各轮增量）就是「这 48 由什么构成」的答案：
+    #   40 = 迭代10 初版（Git 起点，commit 8622030）时既有的真基线，清单见 `设计描述.md` §7；
+    #        注意 `升级描述.md` §1.3 自报的「42」是复述代码写完之后才实测的，它已经把
+    #        下面那两条 learn 数在内了，不能当成本轮开工前的基线用。
+    #   +2 = 迭代07 教学闭环：POST /api/learn/recite、GET /api/learn/records
+    #   +1 = 迭代12 讲义 Word 导入：POST /api/teacher/handouts/docx（公式转 $LaTeX$）
+    #   +3 = 迭代15 反馈闭环：POST /api/feedback、GET /api/feedback、POST /api/feedback/{fid}/status
+    #   +2 = 毕业设计指导页（commit 8afddee，2026-10-12）：GET /api/guide（读目录）、
+    #        POST /api/guide/read（记阅读进度）—— 本票之前这两条没进账，断言停在 46。
+    API_LEDGER: list[tuple[str, int, str]] = [
+        ("基线", 40, "迭代10 初版（Git 起点，commit 8622030）时既有的真基线，40 条清单见 `设计描述.md` §7"),
+        ("learn", 2, "迭代07 教学闭环：POST /api/learn/recite、GET /api/learn/records"),
+        ("docx", 1, "迭代12 讲义 Word 导入：POST /api/teacher/handouts/docx（公式转 $LaTeX$）"),
+        ("反馈", 3, "迭代15 反馈闭环：POST /api/feedback、GET /api/feedback、POST /api/feedback/{fid}/status"),
+        ("指导页", 2, "毕业设计指导页（commit 8afddee，2026-10-12）：GET /api/guide（读目录）、"
+                    "POST /api/guide/read（记阅读进度）——本票之前这两条没进账，断言停在 46"),
+    ]
+    api_total = sum(n for _, n, _ in API_LEDGER)      # 40+2+1+3+2 = 48
     server_path = os.path.join(APP, "server.py")
     api_lines = [l for l in read(server_path).splitlines()
                  if l.startswith("@app.") and '("/api/' in l]
-    check("验收16 · 接口总数 = 46（40 基线 + 2 learn + 1 docx + 3 反馈）", len(api_lines) == 46,
-          f"实测 {len(api_lines)}")
-    check("验收16 · 四组新增接口都在",
+    check(f"验收16 · 接口总数 = {api_total}（{_ledger_text(API_LEDGER)}）",
+          len(api_lines) == api_total,
+          f"实测 {len(api_lines)}；账目：{_ledger_detail(API_LEDGER)}")
+    check("验收16 · 五组新增接口都在（账目里那 8 条一条不少）",
           any("/api/learn/recite" in l for l in api_lines)
           and any("/api/learn/records" in l for l in api_lines)
           and any("/api/teacher/handouts/docx" in l for l in api_lines)
           and any('"/api/feedback"' in l for l in api_lines)
-          and any("/api/feedback/{fid}/status" in l for l in api_lines))
+          and any("/api/feedback/{fid}/status" in l for l in api_lines)
+          and any('"/api/guide"' in l for l in api_lines)
+          and any('"/api/guide/read"' in l for l in api_lines))
     learn_api = [l for l in api_lines if "/api/learn/" in l]
     check("验收16 · /api/learn/* 恰好 2 条（不许顺手多开）", len(learn_api) == 2,
           f"实测 {len(learn_api)}：{learn_api}")
 
-    # ---- 验收 16：卡墙数据只用既有表
+    # ---- 验收 16：卡墙数据只用既有表 —— 记录层表数 = 14。**加表必须同步改这本账**。
+    # 这本账（12 基线 + 各轮增量）就是「这 14 由什么构成」的答案：
+    #   12 = 迭代10 初版（commit 8622030）时既有：lab / sample_log / upload_log / sync_log /
+    #        conflict / step_progress / app_meta / handout / term_draft / task / content_audit /
+    #        learn_recite（迭代07 教学闭环那张）
+    #   +1 = 迭代15 反馈闭环（commit 98cd346）：feedback（真人意见输入口，schema 4 → 5）
+    #   +1 = 名词卡模型换代（commit bce05b1，2026-10-12）：section_read（讲义小节阅读进度，
+    #        schema 5 → 6）—— 本票之前这张没进账，断言停在 13。
+    TABLE_LEDGER: list[tuple[str, int, str]] = [
+        ("基线", 12, "迭代10 初版（commit 8622030）时既有：lab / sample_log / upload_log / sync_log / "
+                    "conflict / step_progress / app_meta / handout / term_draft / task / content_audit / "
+                    "learn_recite（迭代07 教学闭环那张）"),
+        ("反馈", 1, "迭代15 反馈闭环（commit 98cd346）：feedback（真人意见输入口，schema 4 → 5）"),
+        ("名词卡模型换代", 1, "名词卡模型换代（commit bce05b1，2026-10-12）：section_read（讲义小节阅读进度，"
+                            "schema 5 → 6）——本票之前这张没进账，断言停在 13"),
+    ]
+    table_total = sum(n for _, n, _ in TABLE_LEDGER)      # 12+1+1 = 14
     db_src = read(os.path.join(APP, "db.py"))
     tables = [l.strip() for l in db_src.splitlines()
               if l.strip().startswith("CREATE TABLE IF NOT EXISTS")]
-    # 不能用 `src.count("CREATE TABLE IF NOT EXISTS")`：db.py 里那句注释也含这几个词，
-    # 会把表数虚报成 13（第一次真跑就是这么报错的）。
-    check("验收16 · 记录层表数 = 13（含本轮新增的 feedback）", len(tables) == 13,
-          f"实测 {len(tables)} 张：{[t.split()[5] for t in tables]}")
-    check("验收16 · 迭代07 的 learn_recite / 迭代15 的 feedback 两张表在",
-          any("learn_recite" in l for l in tables) and any("feedback" in l for l in tables))
-    ver_line = next((l.strip() for l in db_src.splitlines()
-                     if re.search(r"""['"]schema_version['"]\s*,\s*['"]5['"]""", l)), "")
-    check("验收16 · schema_version 已升到 5（'5'）", bool(ver_line),
-          ver_line or "没找到写 schema_version='4' 的那一行")
+    # 不能用 `src.count("CREATE TABLE IF NOT EXISTS")`：db.py 里另有两句注释也含这几个词，
+    # 会把表数虚报成 16（第一次真跑时就因为同一类问题把 12 虚报成 13）。
+    check(f"验收16 · 记录层表数 = {table_total}（{_ledger_text(TABLE_LEDGER)}）",
+          len(tables) == table_total,
+          f"实测 {len(tables)} 张：{[t.split()[5] for t in tables]}；账目：{_ledger_detail(TABLE_LEDGER)}")
+    check("验收16 · 迭代07 的 learn_recite / 迭代15 的 feedback / 指导页的 section_read 三张表都在",
+          all(any(name in l for l in tables) for name in ("learn_recite", "feedback", "section_read")))
+
+    # ---- 验收 16：schema_version = '6'。**升 schema 必须同步改这本账**（两处一起改）。
+    # 这本账就是「为什么是 6」：4（迭代10 初版）→ 5（迭代15 加 feedback）→ 6（bce05b1 加 section_read）。
+    SCHEMA_LEDGER: list[tuple[str, str]] = [
+        ("4", "迭代10 初版（Git 起点）时既有的；learn_recite 之后、feedback 之前"),
+        ("5", "迭代15 反馈闭环（commit 98cd346）：加 feedback 表"),
+        ("6", "名词卡模型换代（commit bce05b1，2026-10-12）：加 section_read 表"),
+    ]
+    schema_want = SCHEMA_LEDGER[-1][0]                    # '6'
+    schema_path = " → ".join(v for v, _ in SCHEMA_LEDGER)  # '4 → 5 → 6'
+    schema_why = "；".join(f"{v}：{why}" for v, why in SCHEMA_LEDGER)
+    # db.py 的 init_db 里**两处**都写同一个数：新建库走 INSERT，老库走 ON CONFLICT DO UPDATE。
+    # 只改一处会让老库停在旧版本 —— 所以两条都要查（这也是「两处都写 '6'」的机器版）。
+    ins = re.search(r"VALUES\(\s*'schema_version'\s*,\s*'(\w+)'\s*\)", db_src)
+    upd = re.search(r"ON CONFLICT\(key\)\s*DO UPDATE SET value\s*=\s*'(\w+)'", db_src)
+    check(f"验收16 · schema_version 已升到 {schema_want}（一路是 {schema_path}）",
+          bool(ins) and bool(upd) and ins.group(1) == schema_want and upd.group(1) == schema_want,
+          f"INSERT 写的是 {ins.group(1) if ins else '没找到'}、ON CONFLICT 写的是 "
+          f"{upd.group(1) if upd else '没找到'}（两处都应为 '{schema_want}'）；账目：{schema_why}")
 
     # ---- 验收 13：每轮交接文档 6 个小节
     out = os.path.join(ROOT, "out")

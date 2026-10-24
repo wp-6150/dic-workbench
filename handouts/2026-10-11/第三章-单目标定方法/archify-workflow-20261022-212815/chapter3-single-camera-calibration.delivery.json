@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9f2b9af6-a062-4732-a355-54aad95d7c47",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\candidate.json",
+  "output": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.html",
+  "specification": {
+    "sha256": "39a9c805d48e9454f6231eb91dbf28a19b18c72950421378f4c3e779129d8ebf",
+    "bytes": 36231
+  },
+  "artifact": {
+    "sha256": "ed015398cc0cfe89c0856c848d973aeb9df29622e46ce541407e06d2a38c360f",
+    "bytes": 784605
+  }
+}

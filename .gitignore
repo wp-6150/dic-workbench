@@ -30,3 +30,22 @@ handouts/**/*.pdf
 # 一次性排查产物
 _probe*
 _p/
+# ---- 第三章放映版（2026-10-24）----
+# handouts/**/*.pdf 那条是为了排除老师给的 PDF；我们自己的交付 PDF 要进版本库，单独放行。
+!handouts/2026-10-11/第三章-单目标定方法/第三章-放映版.pdf
+
+# 截图与实拍原图：体量大、可再生产。按本仓约定「二进制走共享目录，Git 只留清单与 sha256」，
+# 这里只排除图片本身，清单位于 .shots/MANIFEST.sha256，仍可核对。
+handouts/**/.shots/deck-*/
+handouts/**/.shots/calib/
+handouts/**/.shots/p-*.png
+# 版式样例的截图同样是可再生产物（版式在 pages/_demo/layouts.md，重跑 shots.mjs 即得）
+handouts/**/pages/_demo/shots/*.png
+# 旧版探索期的三套版式样张（A 已固化为 theme-a.css 正式主题），不随交付走
+handouts/**/.style-try/
+# 验收报告里的量测数字来自这些 PNG 与 JSON；PNG 可再生产故不入库，
+# 但**小体积文本证据要入库**，否则数字无法复核（那里的 measure.json 只有几 KB）。
+!handouts/**/.shots/deck-*/
+handouts/**/.shots/deck-*/*
+!handouts/**/.shots/deck-*/measure.json
+!handouts/**/.shots/MANIFEST.sha256

@@ -31,4 +31,20 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 
 **需要真浏览器（本机 Edge + `scripts/cdp.js`）**：`layout_regression.py`（布局回归）、`perf_check.py`（首屏耗时预算）、`shot_ui.py`（截图）。这几条要先手动起服务与无头浏览器，跑法见各自 docstring。
 
+**放映版幻灯片（改 `handouts/*/…/pages/**` 或 `slides-build/**` 后必跑）**
+
+工具在 `handouts/2026-10-11/第三章-单目标定方法/slides-build/`，语法约定见同目录 `SLIDES-SPEC.md`，页序真源见 `PAGE-PLAN.md`。
+**下面所有命令都先 `cd` 到该目录再跑**（脚本用相对路径找 `pages/`，在仓库根直接跑会 Cannot find module）：
+
+```
+cd "handouts/2026-10-11/第三章-单目标定方法"
+```
+
+- 合成与页数闸：`node slides-build/build-deck.mjs pages/_deck.md --render /tmp/deck.html` —— 段落页数、每页 layout/备注齐全、总页数一次报错；输出 `problems: 0` 才算过
+- 出 HTML + PDF：`node slides-build/render-slides.mjs pages/_deck.md <名>.html --pdf`
+- 抽讲稿：`node slides-build/build-script.mjs <名>.html 讲稿.md`（与幻灯片同源，不需人工同步）
+- 截图 + 量测：`node slides-build/shots.mjs --html <名>.html --pages 30 --out <目录>`，再 `node slides-build/measure.mjs --dir <目录> --page 1280x720 --content-right 1184 --ink 240`
+- 公式硬闸：`node slides-build/check-formulas.cjs pages/_deck.md` —— 每块公式真渲染一遍，`failures: 0` 才算过。KaTeX 语法错误不会抛异常，会把原文原样印到幻灯片上（附录 A-4 踩过）
+- **量测两个坑**：新图必须带 `--ink 240`（默认 245 会把 dpr=2 的背景当墨迹，全部假报裁切）；`blankMasked` 因底部栏而虚高，**内容铺满要看** `node slides-build/out/probe-content.cjs <目录> 60`
+
 改完代码后，至少跑一遍与你改动相关的那一个；收尾前跑一遍全量。

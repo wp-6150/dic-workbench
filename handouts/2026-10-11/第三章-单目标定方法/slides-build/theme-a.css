@@ -1,0 +1,201 @@
+/* theme-a.css —— 主题 A：学术答辩风。白底、单深蓝 #1b3a57、1px 细线、零圆角零阴影零彩色块。 */
+@page { size: 1280px 720px; margin: 0; }
+
+:root {
+  --blue: #1b3a57;
+  --line: #cbd2d9;
+  --ink: #1c2530;
+  --muted: #5c6873;
+  --faint: #a8b3bd;
+  --paper: #ffffff;
+  --code-bg: #f7f8fa;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--paper); color: var(--ink);
+  font-family: "Segoe UI", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+
+#viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: var(--paper); }
+#deck { position: relative; width: 1280px; height: 720px; transform-origin: center center; }
+/* ?shot=1：单页截图模式 —— 不缩放，1 CSS px 对位 1 截图 px（配合 --force-device-scale-factor=2 得 2560x1440） */
+body.shot-on #deck { transform: none !important; }
+body.shot-on { overflow: hidden; }
+
+/* ---- 页框 ---- */
+.slide { position: absolute; inset: 0; display: none; flex-direction: column;
+  width: 1280px; height: 720px; overflow: hidden; padding: 58px 96px 76px;
+  background: var(--paper); border: 0; border-radius: 0; box-shadow: none; color: var(--ink); }
+.slide.active { display: flex; }
+.slide > * { margin: 0; min-width: 0; }
+
+/* 内容区：标题到 footbar 之间全部高度交给 .body。各版式再用 .body 内的 flex 把
+   主内容块（列表 / 表格 / 图 / 公式区）拉满，避免「内容夹在中间一小条、下半张纯白」。 */
+.slide .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* 底部横线栏：左端本节名、右端页码。页码只是搬到这里，不新增装饰。 */
+.footbar { position: absolute; left: 96px; right: 96px; bottom: 0; height: 44px;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  border-top: 1px solid var(--line); font-size: 11px; color: var(--faint);
+  letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+.footbar .fb-sec { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---- 语义排版（字号由标签决定）---- */
+.slide h1 { font-size: 48px; line-height: 1.15; font-weight: 600; color: var(--blue);
+  letter-spacing: .02em; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.slide h2 { font-size: 40px; line-height: 1.18; font-weight: 600; color: var(--blue);
+  letter-spacing: .02em; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.slide h3 { font-size: 27px; line-height: 1.3; font-weight: 600; color: var(--blue); }
+.slide p { font-size: 20px; line-height: 1.62; color: var(--ink); }
+.slide ul, .slide ol { margin: 0; padding: 0; list-style: none; }
+.slide li { font-size: 21px; line-height: 1.58; color: var(--ink); }
+.slide strong { font-weight: 600; color: #12212e; }
+.slide em { font-style: italic; color: var(--ink); }
+.slide code { font-family: Consolas, "Courier New", monospace; font-size: 15px;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 0; padding: 1px 5px; }
+.slide pre { background: var(--code-bg); border: 1px solid var(--line); border-left: 2px solid var(--blue);
+  border-radius: 0; padding: 12px 16px; overflow: hidden; }
+.slide pre code { font-size: 15px; line-height: 1.45; background: none; border: 0; padding: 0; display: block; }
+.slide small, .slide .foot { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.slide .foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.slide div.note { font-size: 15px; line-height: 1.6; color: var(--muted);
+  border-left: 2px solid var(--line); padding: 0 0 0 14px; }
+
+/* 公式：display 居中占版心，溢出时由脚本逐级降字号（见 render-slides.mjs） */
+.slide .katex-display, .slide .katex-error { margin: 0; overflow: hidden; }
+/* 公式编号：KaTeX 自带 .katex-tag 绝对靠右；给公式体留出右侧让位，二者不重叠 */
+.slide .katex-display.has-tag > .katex { padding-right: 88px; }
+.slide .katex { font-size: 1em; }
+.slide .math-err, .slide .katex-error { font-size: 16px; color: #8a6d1f; border-left: 2px solid #b8862b; padding-left: 10px; }
+
+/* ---- 页码 / 附录标 ---- */
+/* 附录标右端与版心线对齐（right:96px = content-right 1184），不越过版心 */
+.slide.appendix::before { content: "附录"; position: absolute; top: 20px; right: 96px;
+  font-size: 12px; letter-spacing: .28em; color: var(--blue); border: 1px solid var(--line); padding: 2px 9px; }
+.slide.appendix { background: #fdfdfe; }
+
+/* ---- 备注（默认隐藏，?notes=1 可见）---- */
+.notes { display: none; }
+body.notes-on .notes { display: block; position: absolute; left: 96px; right: 96px; bottom: 52px;
+  background: #f2f6fa; border-top: 1px solid var(--line); padding: 12px 18px 14px;
+  font-size: 15px; line-height: 1.55; color: #3c4a56; max-height: 32%; overflow: hidden; }
+body.notes-on .notes::before { content: "备注"; display: block; font-size: 11px; letter-spacing: .24em;
+  color: var(--faint); margin-bottom: 4px; }
+.notes p { margin: 0; font-size: 15px; line-height: 1.55; color: #3c4a56; }
+
+/* ==== 版式 cover ==== */
+.layout-cover { justify-content: center; padding: 96px 128px; }
+.layout-cover h1.cover-title { font-size: 72px; line-height: 1.12; border-bottom: 0; padding-bottom: 0;
+  letter-spacing: .01em; }
+.layout-cover .cover-rule { width: 120px; height: 2px; background: var(--blue); margin: 34px 0 30px; }
+.layout-cover .cover-sub { font-size: 30px; color: var(--muted); line-height: 1.4; }
+.layout-cover .cover-note { font-size: 18px; color: var(--faint); margin-top: 16px; letter-spacing: .04em; }
+
+/* ==== 版式 bullets（默认）==== */
+.layout-bullets ul { counter-reset: sect; margin-top: 26px; flex: 1 1 auto; display: flex;
+  flex-direction: column; min-height: 0; }
+.layout-bullets ul > li { position: relative; flex: 1 1 0; display: flex; align-items: center;
+  padding: 0 0 0 52px; border-bottom: 1px solid var(--line); counter-increment: sect; }
+.layout-bullets ul > li:first-child { border-top: 1px solid var(--line); }
+.layout-bullets ul > li::before { content: counter(sect); position: absolute; left: 4px; top: 50%;
+  transform: translateY(-50%); font-size: 13px; font-weight: 600; color: var(--blue); letter-spacing: .08em; }
+.layout-bullets p { margin-top: 20px; }
+
+/* 稀疏页档位：条目越少，字号与行高越大（data-n 由渲染器写在 ul 上） */
+.layout-bullets ul[data-n="2"] > li { font-size: 28px; line-height: 1.5; padding-left: 62px; }
+.layout-bullets ul[data-n="2"] > li::before { font-size: 16px; }
+.layout-bullets ul[data-n="3"] > li { font-size: 25px; line-height: 1.5; padding-left: 58px; }
+.layout-bullets ul[data-n="3"] > li::before { font-size: 15px; }
+.layout-bullets ul[data-n="4"] > li { font-size: 23px; padding-left: 56px; }
+.layout-bullets ul[data-n="5"] > li,
+.layout-bullets ul[data-n="6"] > li { font-size: 21px; padding-left: 54px; }
+
+/* ==== 版式 process：横向节点 + CSS 箭头 ==== */
+.layout-process .body { justify-content: center; }
+.layout-process .proc-row { display: flex; align-items: stretch; justify-content: space-between;
+  margin-top: 0; width: 100%; }
+.layout-process .proc-node { flex: 1 1 0; min-width: 0; padding: 46px 14px 48px;
+  border-top: 3px solid var(--blue); border-bottom: 1px solid var(--line); }
+.layout-process .proc-idx { display: block; font-size: 12px; letter-spacing: .2em; color: var(--faint); }
+.layout-process .proc-t { margin-top: 11px; font-size: 23px; font-weight: 600; color: var(--blue); line-height: 1.3; }
+/* 说明文字：7 列平分时每格仅约 100px 宽，字号超过 16px 会断成碎词，故封顶 16px */
+.layout-process .proc-d { margin-top: 11px; font-size: 16px; line-height: 1.58; color: var(--muted);
+  word-break: keep-all; overflow-wrap: break-word; }
+.layout-process .proc-arrow { flex: 0 0 46px; position: relative; align-self: center; height: 1px;
+  background: var(--line); margin: 0 4px; }
+.layout-process .proc-arrow::after { content: ""; position: absolute; right: 0; top: -5px;
+  width: 9px; height: 9px; border-top: 1px solid var(--line); border-right: 1px solid var(--line);
+  transform: rotate(45deg); }
+
+/* ==== 版式 formula ==== */
+/* 公式区贴标题、要点贴 footbar 上沿：整页纵向 distribute，避免下方一条纯白 */
+/* 公式页纵向分配：公式与「要点+引用块」两组之间均分空白。
+   要点与引用块必须作为一组贴在下面，否则 space-between 会把引用块单独推到最底、
+   与底部栏的 1px 线重叠（附录 A-4 加前提说明时踩过）。 */
+.layout-formula .body { display: flex; flex-direction: column; justify-content: space-between; }
+.layout-formula .math-stack { flex: 0 0 auto; }
+.layout-formula ul { flex: 0 0 auto; }
+.layout-formula .math-stack { margin-top: 28px; display: flex; flex-direction: column; gap: 22px; }
+.layout-formula .katex-display { text-align: center; font-size: 34px; }
+.layout-formula .math-stack > .katex-display:only-child { font-size: 42px; }
+.layout-formula .katex-display.has-tag { font-size: 30px; }
+.layout-formula ul { margin: 0 0 8px; }
+.layout-formula ul > li { font-size: 18px; line-height: 1.65; color: var(--muted);
+  padding: 8px 0 8px 24px; position: relative; }
+/* 要点达到 4 条时收紧行距：4 条要点 + 两块公式会超 720（附录 A-4 踩过） */
+.layout-formula ul[data-n="4"] > li { font-size: 17px; line-height: 1.5; padding: 5px 0 5px 24px; }
+.layout-formula ul[data-n="5"] > li { font-size: 16px; line-height: 1.45; padding: 4px 0 4px 20px; }
+.layout-formula ul > li::before { content: "—"; position: absolute; left: 0; color: var(--line); }
+/* 引用块（适用前提之类）排在要点之后、底部栏之上：要留出 12px 底距，
+   否则会与 footbar 的 1px 线重叠（附录 A-4 加前提说明时踩过）。 */
+
+/* ==== 版式 figure ==== */
+.layout-figure .fig-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; margin-top: 22px; }
+.layout-figure figure { margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.layout-figure figure img { display: block; max-width: 100%; max-height: 458px; height: auto; width: auto; }
+.layout-figure figcaption { margin-top: 12px; font-size: 13px; color: var(--muted); letter-spacing: .02em;
+  text-align: center; }
+.layout-figure ul { margin-top: 18px; }
+.layout-figure ul > li { font-size: 16px; line-height: 1.55; color: var(--muted);
+  padding: 4px 0 4px 20px; position: relative; }
+.layout-figure ul > li::before { content: "·"; position: absolute; left: 6px; color: var(--blue); }
+
+/* ==== 版式 table ==== */
+.layout-table .body { justify-content: flex-start; }
+.layout-table table { width: 100%; border-collapse: collapse; margin-top: 32px; font-size: 20px;
+  flex: 1 1 auto; height: 100%; }
+.layout-table tbody td { vertical-align: middle; }
+.layout-table th, .layout-table td { border: 1px solid var(--line); padding: 18px 18px; text-align: left;
+  vertical-align: top; line-height: 1.45; }
+.layout-table th { background: var(--blue); color: #fff; font-weight: 600; font-size: 18px; letter-spacing: .04em; }
+.layout-table tbody tr:nth-child(even) td { background: #f7f9fb; }
+.layout-table p { margin-top: 18px; font-size: 15px; color: var(--muted); }
+
+/* ==== 版式 closing：回到开篇 ==== */
+.layout-closing { align-items: center; text-align: center; }
+.layout-closing .body { justify-content: center; align-items: center; flex: 1 1 auto; }
+.layout-closing h2 { border-bottom: 0; padding-bottom: 0; text-align: center; }
+.layout-closing .close-rule { width: 100%; max-width: 880px; margin: 26px 0 0; height: 6px;
+  border-top: 2px solid var(--blue); border-bottom: 1px solid var(--line); }
+.layout-closing ul { margin: 30px 0 0; width: 100%; }
+.layout-closing ul > li { font-size: 22px; line-height: 1.5; color: var(--ink); padding: 15px 0; }
+.layout-closing ul > li b, .layout-closing ul > li strong { color: var(--blue); }
+/* 「回到开篇」压到 footbar 上沿，而不是漂在页面中间 */
+.layout-closing .close-back { position: absolute; left: 96px; bottom: 56px; display: flex; align-items: center;
+  gap: 10px; font-size: 13px; letter-spacing: .26em; color: var(--faint); }
+.layout-closing .close-back::before { content: ""; width: 8px; height: 8px;
+  border-left: 1px solid var(--faint); border-bottom: 1px solid var(--faint); transform: rotate(45deg); }
+
+/* ---- 打印：16:9、一页一屏 ---- */
+@media print {
+  html, body { background: #fff; height: auto; }
+  #viewport { position: static; display: block; overflow: visible; }
+  #deck { width: auto; height: auto; transform: none !important; }
+  .slide { display: flex !important; position: relative; inset: auto; width: 1280px; height: 720px;
+    overflow: hidden; break-inside: avoid; page-break-inside: avoid;
+    page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .notes, .notes-on .notes { display: none !important; }
+}

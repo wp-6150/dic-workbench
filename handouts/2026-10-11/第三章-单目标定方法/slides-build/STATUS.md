@@ -51,7 +51,7 @@
 
 改完必跑：
 ```
-cd "D:/deepseek harness/项目/毕业设计/DIC课设工作台/handouts/2026-10-11/第三章-单目标定方法"
+cd "D:/daxue/毕设/03_实验代码/DIC课设工作台/handouts/2026-10-11/第三章-单目标定方法"
 node slides-build/build-deck.mjs pages/_deck.md --render /tmp/deck.html
 node slides-build/shots.mjs --html /tmp/deck.html --pages 30 --out /tmp/deck-shots
 node slides-build/out/probe-content.cjs /tmp/deck-shots 60

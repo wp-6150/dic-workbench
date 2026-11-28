@@ -6,12 +6,12 @@
   "type": "workflow",
   "quality": "showcase",
   "specification": {
-    "path": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\candidate.json",
+    "path": "D:\\daxue\\毕设\\03_实验代码\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\candidate.json",
     "sha256": "39a9c805d48e9454f6231eb91dbf28a19b18c72950421378f4c3e779129d8ebf",
     "bytes": 36231
   },
   "artifact": {
-    "path": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.html",
+    "path": "D:\\daxue\\毕设\\03_实验代码\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.html",
     "sha256": "ed015398cc0cfe89c0856c848d973aeb9df29622e46ce541407e06d2a38c360f",
     "bytes": 784605
   },
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.finalize.json",
-    "summaryReceipt": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.finalize-summary.json",
-    "browserCheckReceipt": "D:\\deepseek harness\\项目\\毕业设计\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.browser-check.json"
+    "receipt": "D:\\daxue\\毕设\\03_实验代码\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.finalize.json",
+    "summaryReceipt": "D:\\daxue\\毕设\\03_实验代码\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.finalize-summary.json",
+    "browserCheckReceipt": "D:\\daxue\\毕设\\03_实验代码\\DIC课设工作台\\handouts\\2026-10-11\\第三章-单目标定方法\\archify-workflow-20261022-212815\\chapter3-single-camera-calibration.browser-check.json"
   },
   "update": {
     "status": "update_available",

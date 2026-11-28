@@ -14,12 +14,12 @@ export const SEGMENTS = [
   ['seg-00-opening.md',     4,  1,  '开篇：封面 / 路线图 / 第二章链条 / 线代速通'],
   ['seg-3.1-dlt.md',        4,  5,  '3.1 DLT'],
   ['seg-3.2-decompose.md',  3,  9,  '3.2 分解'],
-  ['seg-3.3-zhang.md',      6, 12,  '3.3 张正友主线'],
-  ['seg-3.3-capture.md',    2, 18,  '3.3 采集实操'],
-  ['seg-3.4-distortion.md', 3, 20,  '3.4 畸变'],
-  ['seg-3.5-matlab.md',     3, 23,  '3.5 代码对照'],
-  ['seg-close.md',          2, 26,  '收口：小结 + 互动问题'],
-  ['seg-appendix.md',       3, 28,  '附录'],
+  ['seg-3.3-zhang.md',      7, 12,  '3.3 张正友主线'],
+  ['seg-3.3-capture.md',    2, 19,  '3.3 采集实操'],
+  ['seg-3.4-distortion.md', 3, 21,  '3.4 畸变'],
+  ['seg-3.5-matlab.md',     3, 24,  '3.5 代码对照'],
+  ['seg-close.md',          2, 27,  '收口：小结 + 互动问题'],
+  ['seg-appendix.md',       3, 29,  '附录'],
 ];
 
 function pagesOf(md) {
@@ -47,7 +47,7 @@ for (const [file, expect, firstPage, label] of SEGMENTS) {
 }
 
 const total = chunks.length;
-if (total !== 30) problems.push('正文合计 ' + total + ' 页 ≠ 30 页');
+if (total !== 31) problems.push('正文合计 ' + total + ' 页 ≠ 31 页');
 
 // 每页必须有 layout 指令；每页必须有备注（封面除外？不 —— 本项目要求每页都有）
 chunks.forEach((c, i) => {

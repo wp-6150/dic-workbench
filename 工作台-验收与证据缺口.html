@@ -167,7 +167,7 @@ var ITEMS = [
      '另修掉一处历史记录渲染缺口：刷新后从 <span class="mono">GET /api/learn/records</span> 拿到的记录行原来缺 <span class="mono">checks/shortcuts/criticalGap/feedback</span>，得分格会渲染成空框。现在后端把 <span class="mono">score_json</span> 摊到顶层、前端另加 <span class="mono">scores</span> 退路，并有一条机器断言钉住「两种路径同形」。见 <span class="mono">verify.md</span> §4.2。',
      '这两处都<b>只是读代码 + 演算的产物</b> —— 仍然要靠下面这条命令才算验证过。'],
    how:['把下面命令跑一遍，期望退出码 0。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\test_learn.py\necho "EXIT=$LASTEXITCODE"' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\test_learn.py\necho "EXIT=$LASTEXITCODE"' },
 
  { id:'a12', no:'验收 12', title:'复述评分完全离线 · 无新增跨域/外链',
    verdict:'成立（可文本复核）', tone:'ok',
@@ -179,7 +179,7 @@ var ITEMS = [
      '无 <span class="mono">@font-face</span>、无 CDN、无 <span class="mono">@import</span>、无外部图片。' ],
    gap:['「控制台无新增跨域错误」这句只能靠真浏览器看一次 Console；本轮没有浏览器，只能用「不存在出网口」来<b>更强地</b>回答 —— 没有请求，就没有跨域错误。'],
    how:['静态复核就够了；想彻底关掉就用终端再跑一遍 grep，或起服务后看一次 Console。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -nE "^\\s*(import|from)\\s+" app/learn.py\ngrep -rn "XMLHttpRequest\\|WebSocket\\|EventSource" app/static/js/' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\ngrep -nE "^\\s*(import|from)\\s+" app/learn.py\ngrep -rn "XMLHttpRequest\\|WebSocket\\|EventSource" app/static/js/' },
 
  { id:'a13', no:'验收 13', title:'每轮目录含 PROJECT_STATE.md · 接手即可开工',
    verdict:'成立', tone:'ok',
@@ -189,7 +189,7 @@ var ITEMS = [
      '每份都写了「已否决的方案」——这是这份载体最容易被省、也最值钱的一节。' ],
    gap:['迭代 02/03/04 当时只有 <span class="mono">evidence/*.png</span>，没有 shortlist / design / verify / metrics，所以那三份是<b>追认</b>（各自写明「过程文档缺失，结论从截图与 <span class="mono">设计描述.md</span> 反推」）。<b>没有伪造历史文档。</b>'],
    how:['不需要补跑命令；「追认」这个标注本身就是要一直带着的。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -c "^## " out/*/PROJECT_STATE.md' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\ngrep -c "^## " out/*/PROJECT_STATE.md' },
 
  { id:'a14', no:'验收 14', title:'视觉数值集中在 tokens.css · 换主题只改一个文件',
    verdict:'成立', tone:'ok',
@@ -200,7 +200,7 @@ var ITEMS = [
      '语言基准选 <b>Linear</b>，<b>只取语言不取资产</b>（无 logo / 图片 / 文案 / 构图），字体只写系统 fallback 栈，强调色沿用既有青柠 <span class="mono">#C6FF3D</span> / 浅色 <span class="mono">#5B8C00</span>。' ],
    gap:['深/浅主题<b>没有真点过</b>。','<span class="mono">components.css</span> 仍有 25 处 <span class="mono">1px solid</span>（作为「渲染指令」<b>故意</b>不令牌化）与 6 处媒体查询数字（结构值），已在 <span class="mono">design.md</span> 如实登记。'],
    how:['起服务后点一次深浅主题切换，确认强调色只出现在约定的 5 个位置（当前项 / 进度条 / 关键数字 / 已通过徽章 / 主按钮）。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -n "^  --[a-z0-9-]*:" app/static/css/*.css\ngrep -nE "#[0-9a-fA-F]{3,8}\\b|rgba?\\(|hsla?\\(" app/static/css/components.css' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\ngrep -n "^  --[a-z0-9-]*:" app/static/css/*.css\ngrep -nE "#[0-9a-fA-F]{3,8}\\b|rgba?\\(|hsla?\\(" app/static/css/components.css' },
 
  { id:'a15', no:'验收 15', title:'多端容器与 4 档断点复测',
    verdict:'成立（16 张真截图，含抽屉真点击）', tone:'ok',
@@ -213,7 +213,7 @@ var ITEMS = [
       '这一轮截图还<b>当场抓出并修掉 3 个静态看不出的问题</b>：≤880 导航分组名整条消失（A/B/C 三组看着一模一样）、费曼卡「代码落点」被拆两行、卡墙一直显示「读不到实时状态」（真凶是 <span class="mono">renderDock()</span> 里用了未声明的 <span class="mono">mine</span>，把三条接口请求全憋死了）。' ],
    gap:['<b>真 390 CSS 像素宽没做到</b>：无头 Edge 把布局宽钳到 ~504px，所以 <span class="mono">--window-size=390</span> 实际是「504 宽布局裁成 390 的图」，右边看着被切是<b>裁剪伪影</b>不是溢出（测量图里 <span class="mono">scrollW==clientW</span>、超界元素 0 个）；<span class="mono">--force-device-scale-factor=2</span> 实测 <span class="mono">clientW=750</span>，只缩放不改布局。要真机或 CDP <span class="mono">Emulation.setDeviceMetricsOverride</span>。4 个官方断点都 ≥700，不受影响。', '<b>浅色主题仍未实测</b>（只截了深色）。', '不是全矩阵：只截了 3 个页面（总览 / A·流程 / A·名词）× 若干宽度，不是 7 路由 × 全宽度。', '无头截图不点按钮，<b>表单交互</b>（提交复述、改步骤状态）只有 API 层证据。'],
    how:['复跑：<span class="mono">&amp; ".\\venv\\Scripts\\python.exe" scripts\\shot_ui.py --out D:\\Temp\\dic_shots</span>。逐档结论与图列见 <span class="mono">out\\迭代07-交接协议与视觉令牌\\evidence\\断点回归.md</span>（脚本自探测 Edge、自起/自停 8770；<span class="mono">--screenshot=</span> 必须纯 ASCII 路径）。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
 
  { id:'a16', no:'验收 16', title:'卡墙只用既有表 · 接口总数不增加',
    verdict:'成立（含一处要解释的地方）', tone:'warn',
@@ -223,7 +223,7 @@ var ITEMS = [
    gap:['「接口总数不增加」要按原话的语境读：它紧跟着「<span class="mono">#overview</span> 实时卡片数据只来自既有表」，意思是<b>不许为卡墙开新接口</b> —— 这条成立（卡墙用的就是基线里那一个）。但<b>全局接口数确实从 40 涨到 42</b>，多出来的是复述闭环必需的。<b>两个数字都要写出来。</b>',
      '本页初稿把这处账目误记成「42 → 44」，已更正：那 42 是<span class="mono">升级描述.md</span> §1.3 在<b>复述代码写完之后</b>才实测的，两条 learn 接口已经数在里面了；开工前真基线是 <b>40</b>。'],
    how:['静态复核接口账目即可；观感问题跟验收 15 一起在真浏览器里看。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\ngrep -c \'^@app\\.\\(get\\|post\\|put\\|delete\\)("/api/\' app/server.py\n:: 期望 42' }
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\ngrep -c \'^@app\\.\\(get\\|post\\|put\\|delete\\)("/api/\' app/server.py\n:: 期望 42' }
 ];
 
 /* 未闭环（verify.md §7）—— 2026-10-07 更新：o1/o2 已闭环，o3/o4 仍在 */
@@ -236,7 +236,7 @@ var OPEN = [
      '<b>真跑当场又抓出 4 个 bug</b>（读代码永远看不出来）：<span class="mono">renderDock()</span> 用了未声明的 <span class="mono">mine</span>（每次启动必抛，把三条接口请求全憋死）/ <span class="mono">GET /favicon.ico</span> 用 204 却带 body（每次开页面留一条假 500 栈）/ ≤880 导航分组名整条消失 / <span class="mono">--w-lab</span> 定宽导致 4 字标签换行。'],
    gap:['<b>仍未验证</b>：点击类交互（提交复述、改步骤状态、下载导出包）—— 无头截图点不了按钮，那些只有 API 层证据。'],
    how:['复跑三条命令即可（见右栏）。注意 <span class="mono">.bat</span> 跑不起来，别用 node.exe 当脚本喂 python.exe。'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\smoke_api.py\necho "EXIT=$LASTEXITCODE"' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\smoke_api.py\necho "EXIT=$LASTEXITCODE"' },
  { id:'o2', no:'已闭环 2', title:'真浏览器 4 档回归与截图全缺 → 16 张已留档',
    verdict:'已关闭', tone:'ok',
    req:'升级描述 §4.3：改 index.html 结构影响全部 7 个路由页 + A/B/C×3 视图，需重跑截图基线并留新旧对照',
@@ -247,7 +247,7 @@ var OPEN = [
    gap:['<b>真 390 CSS 像素宽没做到</b>（无头 Edge 把布局宽钳到 ~504px，是裁剪伪影不是溢出；要真机或 CDP <span class="mono">Emulation.setDeviceMetricsOverride</span>）。',
      '浅色主题未实测；不是 7 路由全矩阵（只截了总览 / A·流程 / A·名词）。'],
    how:['<span class="mono">&amp; ".\\venv\\Scripts\\python.exe" scripts\\shot_ui.py --out D:\\Temp\\dic_shots</span>'],
-   cmd:'cd "D:\\deepseek harness\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
+   cmd:'cd "D:\\deepseek harness\\项目\\DIC课设工作台"\n.\\.venv\\Scripts\\python.exe scripts\\shot_ui.py --out D:\\Temp\\dic_shots' },
  { id:'o3', no:'未闭环 3', title:'theme.css 旧色值未进备份、未写 content_audit 台账',
    verdict:'可关（与代码无关）', tone:'warn',
    req:'硬规矩四：改内容先备份 + 写台账',

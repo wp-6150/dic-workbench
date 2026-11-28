@@ -275,7 +275,7 @@ $$
 ## 13. 自检清单（每写完一页跑一次）
 
 ```
-cd "D:/deepseek harness/项目/毕业设计/DIC课设工作台/handouts/2026-10-11/第三章-单目标定方法"
+cd "D:/daxue/毕设/03_实验代码/DIC课设工作台/handouts/2026-10-11/第三章-单目标定方法"
 
 # 出页 + 量溢出：pages / overflow / formula-overflow，后两个都应为 0
 node slides-build/render-slides.mjs pages/<文件>.md /tmp/out.html --check

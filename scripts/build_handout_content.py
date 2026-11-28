@@ -45,11 +45,14 @@ XREF_ALG_RE = re.compile(r"\b(L(?:0[1-9]|10))\b")
 
 # 正文里出现的线代概念 → 线代篇。只链**每节第一次出现**（正文里「RQ 分解」出现 365 次，
 # 全链会把页面糊成一片链接）。顺序有关：长词在前，避免「奇异值分解」被「奇异值」截断。
+# 2026-11-28 第二轮：线代册重写为 8 篇（去掉矩阵乘法/转置/逆/秩/零空间这类基础项），
+# 映射随之改到新编号 —— 旧编号会把正文链到不存在的篇，生成时会报「指向不存在的线代篇」。
 ALG_TERMS = [
-    ("奇异值分解", "L07"), ("最小二乘", "L06"), ("齐次坐标", "L08"),
-    ("特征值", "L09"), ("特征向量", "L09"), ("零空间", "L05"),
-    ("RQ 分解", "L10"), ("QR 分解", "L10"), ("SVD", "L07"),
-    ("矩阵乘法", "L01"), ("转置", "L02"),
+    ("奇异值分解", "L02"), ("最小二乘", "L03"), ("齐次坐标", "L01"),
+    ("特征值", "L05"), ("特征向量", "L05"),
+    ("本质矩阵", "L06"), ("基础矩阵", "L06"), ("八点法", "L06"),
+    ("RQ 分解", "L04"), ("QR 分解", "L04"), ("SVD", "L02"),
+    ("三角化", "L07"), ("矩阵分解", "L08"),
 ]
 
 
@@ -236,10 +239,15 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
         # 不生成这一节的话它们在页面上根本不出现（实测第0章只剩一节）。
         intro_text = strip_tags(linkify(intro, all_sec_ids, fig_ids, alg_ids, all_sub_ids)[0])
         if len(intro_text) > 40:
+            # 导语里的图也要走同一套改写，否则会留下 assets/img/… 这种页面发不出去的路径
+            # （实测：第0章与第4章的导语各有一张图是裂的）。
+            intro_html = linkify(intro, all_sec_ids, fig_ids, alg_ids, all_sub_ids)[0]
+            intro_html, intro_miss = fix_images(intro_html, static_figs)
+            missing_imgs.extend(intro_miss)
             sec_out.append({
                 "id": "intro-" + (it.get("id") or "ch"),
                 "num": "", "title": "本章导语",
-                "html": linkify(intro, all_sec_ids, fig_ids, alg_ids, all_sub_ids)[0],
+                "html": intro_html,
                 "text": intro_text, "figures": figures_in(intro), "subs": [],
             })
         for s in secs:
@@ -271,7 +279,8 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
         books.append({
             "id": it.get("id") or it["file"], "order": it.get("order", 0), "no": it.get("no"),
             "kind": it.get("kind", "chapter"), "title": it["title"], "file": it["file"],
-            "intro_html": linkify(intro, all_sec_ids, fig_ids, alg_ids, all_sub_ids)[0],
+            # intro_html 不再单独存一份：导语已经作为「本章导语」那一节进了 sections，
+            # 存两份就会出现「一份改写了一份没改写」的裂图（实测过）。
             "intro_text": strip_tags(intro), "sections": sec_out,
         })
     return {"meta": meta, "books": books, "hits": hits_sum,

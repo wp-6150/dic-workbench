@@ -74,7 +74,7 @@ def check_algebra_pages():
     chs = d.get('chapters') or []
     thin = [c['title'] for c in chs
             if len(re.findall(r'[\u4e00-\u9fff]', ''.join((s.get('text') or '') for s in c.get('sections') or []))) < 800]
-    return len(chs) == 10 and not thin, '线代 %d 篇，不足 800 字 %d 篇' % (len(chs), len(thin))
+    return len(chs) == 8 and not thin, '线代 %d 篇，不足 800 字 %d 篇' % (len(chs), len(thin))
 
 
 def check_syntax():
@@ -103,6 +103,12 @@ def check_generators():
     return not bad, '生成层与手写层一致：%s' % ('通过' if not bad else '有漂移：%s' % bad)
 
 
+def check_ui_wiring():
+    code, out = run([PY, os.path.join('scripts', 'check_ui.py')])
+    return code == 0, '界面自检：' + ('导航与视图一致、绑定目标都在' if code == 0
+                                    else out.strip().splitlines()[-1][:120])
+
+
 def check_formulas():
     checks = []
     for script in ('check_formulas.js', 'check_md_math.js'):
@@ -116,9 +122,10 @@ ITEMS = [
     ('讲义每一节都有正文', check_handout_complete),
     ('正文里的 §引用 没有死链', check_no_dead_links),
     ('名词卡都挂在真实小节上', check_cards_anchored),
-    ('线代 10 篇且每篇够厚', check_algebra_pages),
+    ('线代 8 篇且每篇够厚', check_algebra_pages),
     ('前后端语法零错误', check_syntax),
     ('生成层与手写层一致', check_generators),
+    ('界面导航与绑定自洽', check_ui_wiring),
     ('公式全部渲染通过', check_formulas),
 ]
 

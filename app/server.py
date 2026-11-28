@@ -61,6 +61,18 @@ _LISTEN_PORT = 8770
 app = FastAPI(title="DIC 课设工作台", docs_url=None, redoc_url=None)
 
 
+@app.middleware("http")
+async def _no_cache_static(request: Request, call_next):
+    """静态资源一律 no-cache。
+    为什么：这是本机单人工作台，改一行 JS 就要立刻看到效果；浏览器按启发式缓存
+    app.js 时，新代码要等好几分钟才生效（实测在重构里踩过：页面一直停在旧骨架）。
+    """
+    resp = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 # ---------------------------------------------------------------------------
 # 统一的失败提示口径（迭代17 · P3-3）
 # ---------------------------------------------------------------------------

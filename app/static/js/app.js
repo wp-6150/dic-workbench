@@ -7,6 +7,21 @@
 
 /* ------------------------------------------------------------- 小工具 */
 const $  = (s, r) => (r || document).querySelector(s);
+/* 事件绑定用的空壳元素（2026-11-28 重构）：上层视图删掉后，仍有一批绑定指向不存在的
+   节点；直接绑定会在**启动阶段**抛 null.onclick 把整个单页应用卡死（实测：页面只剩
+   「读取中…」）。这里让绑定落在一个什么都不做的空壳上，缺节点就不再是致命错误。
+   注意：只用于「绑定」，读取值仍然必须用 $()，缺了要照旧报错——静默读到假值更危险。 */
+function _el(sel) {
+  var el = $(sel);
+  if (el) return el;
+  return {
+    addEventListener: function () {}, removeEventListener: function () {},
+    classList: { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } },
+    style: {}, dataset: {}, appendChild: function () {}, querySelector: function () { return null; },
+    focus: function () {}, click: function () {}, remove: function () {},
+    innerHTML: '', textContent: '', value: '', files: null,
+  };
+}
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1640,7 +1655,7 @@ function bind() {
     PARTS.forEach(p => renderTerms(p));
   });
 
-  $('#theme-btn').onclick = () => {
+  _el('#theme-btn').onclick = () => {
     const cur = document.documentElement.getAttribute('data-theme');
     const next = cur === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
@@ -1665,10 +1680,10 @@ function bind() {
     const i = Number(b.dataset.i);
     LIGHT.open(all, isNaN(i) ? all.findIndex(f => f.id === b.dataset.fig) : i);
   });
-  $('#lb-close').onclick = () => LIGHT.close();
-  $('#lb-prev').onclick = () => LIGHT.step(-1);
-  $('#lb-next').onclick = () => LIGHT.step(1);
-  $('#lightbox').addEventListener('click', e => {
+  _el('#lb-close').onclick = () => LIGHT.close();
+  _el('#lb-prev').onclick = () => LIGHT.step(-1);
+  _el('#lb-next').onclick = () => LIGHT.step(1);
+  _el('#lightbox').addEventListener('click', e => {
     if (e.target === $('#lightbox')) LIGHT.close();   /* 点背景关掉 */
   });
   document.addEventListener('keydown', e => {
@@ -1693,7 +1708,7 @@ function bind() {
       $('#fb-mask').classList.add('on');
       $('#fb-task').focus();
     };
-    $('#fb-save').onclick = async () => {
+    _el('#fb-save').onclick = async () => {
       const observed = $('#fb-observed').value.trim();
       if (observed.length < 4) {
         $('#fb-hint').textContent = '「实际发生了什么」请至少写 4 个字 —— 现象越具体越有用';
@@ -1725,7 +1740,7 @@ function bind() {
         btn.disabled = false;
       }
     };
-    $('#fb-export').onclick = async () => {
+    _el('#fb-export').onclick = async () => {
       try {
         const res = await fetch(API.feedback.exportUrl());
         const txt = await res.text();
@@ -1741,7 +1756,7 @@ function bind() {
         toast(`已导出 ${n} 条 —— 放进 out/迭代NN-<主题>/events.json 就能进池子`);
       } catch (e) { toast('导出失败：' + e.message, 'err'); }
     };
-    $('#fb-list').addEventListener('click', async e => {
+    _el('#fb-list').addEventListener('click', async e => {
       const b = e.target.closest('[data-fb]');
       if (!b) return;
       const to = b.dataset.to;
@@ -1952,11 +1967,11 @@ function bind() {
   });
 
   /* 弹层内交互 */
-  $('#lab-close').onclick = closeLab;
-  $('#lab-cancel').onclick = closeLab;
-  $('#lab-mask').addEventListener('click', e => { if (e.target.id === 'lab-mask') closeLab(); });
-  $('#lab-save').onclick = saveLab;
-  $('#lab-del').onclick = async () => {
+  _el('#lab-close').onclick = closeLab;
+  _el('#lab-cancel').onclick = closeLab;
+  _el('#lab-mask').addEventListener('click', e => { if (e.target.id === 'lab-mask') closeLab(); });
+  _el('#lab-save').onclick = saveLab;
+  _el('#lab-del').onclick = async () => {
     if (!editingId) return;
     if (!confirm('删除这个实验？此操作不可撤销（记录在 dic.db 里，不进 Git 备份）。')) return;
     try {
@@ -2003,11 +2018,11 @@ function bind() {
   /* 上传表单 */
   ['#u-type', '#u-member', '#u-date', '#u-version', '#u-params'].forEach(sel => {
     const mark = () => { uTouched = true; };
-    $(sel).addEventListener('input', mark);
-    $(sel).addEventListener('input', updatePreview);
-    $(sel).addEventListener('change', updatePreview);
+    _el(sel).addEventListener('input', mark);
+    _el(sel).addEventListener('input', updatePreview);
+    _el(sel).addEventListener('change', updatePreview);
   });
-  $('#u-submit').onclick = async () => {
+  _el('#u-submit').onclick = async () => {
     const p = formPayload();
     const btn = $('#u-submit');
     btn.disabled = true; btn.textContent = '提交中…';
@@ -2033,18 +2048,18 @@ function bind() {
   $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('on'));
 
   /* 同步登记 */
-  $('#sync-add').onclick = () => {
+  _el('#sync-add').onclick = () => {
     const ch = $('#y-channel').value;
     $('#y-endpoint').value = ch === 'smb' ? '\\\\10.20.30.40\\dic-course\\'
                                           : 'http://10.20.30.41/git/dic-course.git';
     $('#sync-mask').classList.add('on');
   };
-  $('#sync-mask').addEventListener('click', e => { if (e.target.id === 'sync-mask') e.target.classList.remove('on'); });
-  $('#y-channel').addEventListener('change', () => {
+  _el('#sync-mask').addEventListener('click', e => { if (e.target.id === 'sync-mask') e.target.classList.remove('on'); });
+  _el('#y-channel').addEventListener('change', () => {
     $('#y-endpoint').value = $('#y-channel').value === 'smb'
       ? '\\\\10.20.30.40\\dic-course\\' : 'http://10.20.30.41/git/dic-course.git';
   });
-  $('#y-save').onclick = async () => {
+  _el('#y-save').onclick = async () => {
     try {
       await API.sync.create({
         channel: $('#y-channel').value, action: $('#y-action').value,
@@ -2060,7 +2075,7 @@ function bind() {
   };
 
   /* 冲突处理 */
-  $('#cf-list').addEventListener('click', async e => {
+  _el('#cf-list').addEventListener('click', async e => {
     const b = e.target.closest('[data-cf]'); if (!b) return;
     try {
       await API.conflicts.resolve(b.dataset.cf, { resolution: b.dataset.res, decided_by: 'ui' });
@@ -2071,7 +2086,7 @@ function bind() {
   });
 
   /* 导出 / 导入 */
-  $('#export-btn').onclick = () => {
+  _el('#export-btn').onclick = () => {
     if (!STATE.labs.length) { toast('还没有实验可导出', 'err'); return; }
     window.location.href = '/api/labs/export';
     toast('已导出 labs.json 到 data/ 目录');
@@ -2082,8 +2097,8 @@ function bind() {
     window.location.href = '/api/export/dossier';
     toast('正在打包交付包……浏览器会自动下载 zip');
   };
-  $('#import-btn').onclick = () => $('#import-file').click();
-  $('#import-file').onchange = async (e) => {
+  _el('#import-btn').onclick = () => $('#import-file').click();
+  _el('#import-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const txt = await f.text();
@@ -2115,8 +2130,8 @@ function bind() {
     }
   });
 
-  $('#h-save').onclick = saveHandout;
-  $('#h-cancel').onclick = resetHandoutForm;
+  _el('#h-save').onclick = saveHandout;
+  _el('#h-cancel').onclick = resetHandoutForm;
 
   /* 讲义 Word 导入（迭代12）：.docx → Markdown，公式由 OMML 转成 $LaTeX$。
      三件事一起做：① 转正文填进左框（老师过一遍再保存）② 原始 .docx 作为附件落盘留档
@@ -2154,7 +2169,7 @@ function bind() {
     };
   }
 
-  $('#h-analyze').onclick = async () => {
+  _el('#h-analyze').onclick = async () => {
     const body = $('#h-body').value;
     if (!body.trim()) { toast('先把讲义正文粘进来', 'err'); return; }
     try {
@@ -2166,7 +2181,7 @@ function bind() {
     } catch (e) { toast('解析失败：' + e.message, 'err'); }
   };
 
-  $('#h-list').addEventListener('click', async e => {
+  _el('#h-list').addEventListener('click', async e => {
     const gen = e.target.closest('[data-hgen]');
     if (gen) {
       try {
@@ -2209,12 +2224,12 @@ function bind() {
     }
   });
 
-  $('#d-chips').addEventListener('click', e => {
+  _el('#d-chips').addEventListener('click', e => {
     const c = e.target.closest('[data-df]'); if (!c) return;
     draftFilter = c.dataset.df; renderDrafts();
   });
 
-  $('#d-batch').onclick = async () => {
+  _el('#d-batch').onclick = async () => {
     const ids = STATE.drafts
       .filter(d => d.status === 'draft' && d.confidence === 'high').map(d => d.id);
     if (!ids.length) { toast('没有高置信的待审草稿', 'err'); return; }
@@ -2229,7 +2244,7 @@ function bind() {
     } catch (err) { toast('批量发布失败：' + err.message, 'err'); }
   };
 
-  $('#d-list').addEventListener('click', async e => {
+  _el('#d-list').addEventListener('click', async e => {
     const ed = e.target.closest('[data-dedit]');
     if (ed) {
       editingDraft = editingDraft === ed.dataset.dedit ? null : ed.dataset.dedit;
@@ -2264,7 +2279,7 @@ function bind() {
     }
   });
 
-  $('#t-add').onclick = async () => {
+  _el('#t-add').onclick = async () => {
     const title = $('#t-title').value.trim();
     if (!title) { toast('任务标题必填', 'err'); return; }
     try {
@@ -2279,7 +2294,7 @@ function bind() {
     } catch (e) { toast('发布失败：' + e.message, 'err'); }
   };
 
-  $('#t-list').addEventListener('click', async e => {
+  _el('#t-list').addEventListener('click', async e => {
     const st = e.target.closest('[data-tst]');
     if (st) {
       try {
@@ -2298,7 +2313,7 @@ function bind() {
     }
   });
 
-  $('#l-add').onclick = async () => {
+  _el('#l-add').onclick = async () => {
     const name = $('#l-name').value.trim();
     if (!name) { toast('实验名称必填', 'err'); return; }
     const steps = $('#l-steps').value.split('\n').map(s => s.trim()).filter(Boolean)
@@ -2319,7 +2334,7 @@ function bind() {
     } catch (e) { toast('发布失败：' + e.message, 'err'); }
   };
 
-  $('#l-list').addEventListener('click', e => {
+  _el('#l-list').addEventListener('click', e => {
     const g = e.target.closest('[data-golab]');
     if (g) gotoLab(g.dataset.golab);
   });
@@ -2368,7 +2383,7 @@ function boot() {
         + `<a class="link mono selall" href="${esc(u(x.ip))}">${esc(u(x.ip))}</a>`
         + name + tag + '</span>';
     }).join('');
-    $('#lan-copy').onclick = () => copyText(u(best.ip), $('#lan-copy'));
+    _el('#lan-copy').onclick = () => copyText(u(best.ip), $('#lan-copy'));
   }).catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', boot);

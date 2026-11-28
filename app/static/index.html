@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css">
-<link rel="stylesheet" href="/static/css/theme.css">
-<link rel="stylesheet" href="/static/css/components.css">
-  <link rel="stylesheet" href="/static/css/handout.css">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261128d">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261128d">
+<link rel="stylesheet" href="/static/css/components.css?v=20261128d">
+  <link rel="stylesheet" href="/static/css/handout.css?v=20261128d">
 </head>
 <body>
 
@@ -31,46 +31,32 @@
     <!-- 讲义与资料：老师放的 Word / Markdown / PDF，学生第一个要看的东西。
          迭代10 前它只活在「讲课台 → 已有讲义」那层表单里，学生侧没有任何入口。 -->
     <div class="nav-group">
-      <div class="nav-group-t">讲义与资料</div>
-      <div class="nav-i" data-v="docs" title="老师放的讲义正文与附件（Word / Markdown / PDF）">
-        <span class="idx">▤</span><span class="lbl">讲义与附件</span><span class="dot" id="d-docs"></span></div>
-      <div class="nav-i" data-v="figures" title="从讲义里抽出的全部配图，可放大、可对照">
+      <div class="nav-group-t">讲义</div>
+      <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–D，按章节读，支持章节跳转与交叉引用">
+        <span class="idx">▤</span><span class="lbl">讲义正文</span><span class="dot" id="d-handout"></span></div>
+      <div class="nav-i" data-v="figures" title="讲义里引用的图 —— 缺图的会标出来">
         <span class="idx">▦</span><span class="lbl">讲义配图</span><span class="dot" id="d-figures"></span></div>
+    </div>
+
+    <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
+         正文是 content/线性代数/ 的十篇，讲义正文里的 L07 这类锚点直接跳到这里。 -->
+    <div class="nav-group">
+      <div class="nav-group-t">线性代数</div>
+      <div class="nav-i" data-v="algebra" title="线代工具箱 10 篇：矩阵乘法 … 矩阵分解">
+        <span class="idx">∑</span><span class="lbl">线代工具箱</span><span class="dot" id="d-algebra"></span></div>
     </div>
 
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
          只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
     <div class="nav-group">
-      <div class="nav-group-t" id="gt-a">A · 标定与三维重建</div>
-      <div class="nav-i" data-v="a-flow" title="A 部分 · 总览流程"><span class="idx">A1</span><span class="lbl">总览流程</span><span class="dot" id="d-a-flow"></span></div>
-      <div class="nav-i" data-v="a-terms" title="A 部分 · 名词解释"><span class="idx">A2</span><span class="lbl">名词解释</span><span class="dot" id="d-a-terms"></span></div>
-      <div class="nav-i" data-v="a-labs" title="A 部分 · 实验"><span class="idx">A3</span><span class="lbl">实验</span><span class="dot" id="d-a-labs"></span></div>
-    </div>
-
-    <div class="nav-group">
-      <div class="nav-group-t" id="gt-b">B · 2D-DIC 引擎</div>
-      <div class="nav-i" data-v="b-flow" title="B 部分 · 总览流程"><span class="idx">B1</span><span class="lbl">总览流程</span><span class="dot" id="d-b-flow"></span></div>
-      <div class="nav-i" data-v="b-terms" title="B 部分 · 名词解释"><span class="idx">B2</span><span class="lbl">名词解释</span><span class="dot" id="d-b-terms"></span></div>
-      <div class="nav-i" data-v="b-labs" title="B 部分 · 实验"><span class="idx">B3</span><span class="lbl">实验</span><span class="dot" id="d-b-labs"></span></div>
-    </div>
-
-    <div class="nav-group">
-      <div class="nav-group-t" id="gt-c">C · 后处理与封装</div>
-      <div class="nav-i" data-v="c-flow" title="C 部分 · 总览流程"><span class="idx">C1</span><span class="lbl">总览流程</span><span class="dot" id="d-c-flow"></span></div>
-      <div class="nav-i" data-v="c-terms" title="C 部分 · 名词解释"><span class="idx">C2</span><span class="lbl">名词解释</span><span class="dot" id="d-c-terms"></span></div>
-      <div class="nav-i" data-v="c-labs" title="C 部分 · 实验"><span class="idx">C3</span><span class="lbl">实验</span><span class="dot" id="d-c-labs"></span></div>
+      <div class="nav-group-t">实验</div>
+      <div class="nav-i" data-v="lab1" title="实验一 · 单目标定：拍照 → 角点 → 内参与畸变"><span class="idx">一</span><span class="lbl">单目标定</span><span class="dot" id="d-lab1"></span></div>
+      <div class="nav-i" data-v="lab2" title="实验二 · 双目标定：双机同步采集 → 立体标定"><span class="idx">二</span><span class="lbl">双目标定</span><span class="dot" id="d-lab2"></span></div>
     </div>
 
     <div class="nav-group">
       <div class="nav-group-t">工具</div>
-      <div class="nav-i" data-v="mine" title="三个部分的实验汇总，含你自己新建的"><span class="idx">✦</span><span class="lbl">我的实验</span><span class="dot" id="d-mine"></span></div>
-      <div class="nav-i" data-v="upload"><span class="idx">▲</span><span class="lbl">结果上传</span><span class="dot" id="d-upload"></span></div>
-      <div class="nav-i" data-v="sync"><span class="idx">⇄</span><span class="lbl">协同同步</span><span class="dot" id="d-sync"></span></div>
-    </div>
-
-    <div class="nav-group">
-      <div class="nav-group-t">老师</div>
-      <div class="nav-i" data-v="teacher"><span class="idx">✦</span><span class="lbl">讲课台</span><span class="dot" id="d-teacher"></span></div>
+      <div class="nav-i" data-v="tools" title="交付包导出 + 自检清单"><span class="idx">✦</span><span class="lbl">交付与自检</span><span class="dot" id="d-tools"></span></div>
     </div>
 
     <div class="nav-foot">
@@ -369,11 +355,14 @@
   </figure>
 </div>
 
-<script src="/static/js/data.js"></script>
-<script src="/static/js/latex.js"></script>
-<script src="/static/js/md.js"></script>
-<script src="/static/js/anim.js"></script>
-<script src="/static/js/app.js"></script>
-  <script src="/static/js/handout.js"></script>
+<!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
+     一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
+<script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
+<script src="/static/js/data.js?v=20261128d"></script>
+<script src="/static/js/latex.js?v=20261128d"></script>
+<script src="/static/js/md.js?v=20261128d"></script>
+<script src="/static/js/anim.js?v=20261128d"></script>
+<script src="/static/js/app.js?v=20261128d"></script>
+  <script src="/static/js/handout.js?v=20261128d"></script>
 </body>
 </html>

@@ -1,0 +1,3 @@
+#!/bin/sh
+# 提交前闸门：真正的机关在 scripts/git_pre_commit.py（流程文档步 9）
+exec "$(dirname "$0")/../.venv/Scripts/python.exe" "$(dirname "$0")/../scripts/git_pre_commit.py"

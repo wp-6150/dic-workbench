@@ -16,6 +16,14 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 
 本项目没有 pytest 套件，自检入口是 `scripts/` 下的脚本（用项目自带的虚拟环境跑，Python 3.11.9）。
 
+**收尾只跑一条**：`.venv/Scripts/python.exe scripts/accept.py` —— 它把下面这些检查全跑一遍，
+并按人话给出 7 条验收句的判定（讲义每节有正文 / §引用无死链 / 名词卡挂得上节 / 线代 10 篇够厚 /
+前后端语法 / 生成层与手写层一致 / 公式渲染）。任何一条红了退出码就是 1。
+
+**提交前闸门**：`.githooks/pre-commit`（`git config core.hooksPath .githooks` 已配好）会拦三类东西 ——
+手写源里超过 20 KB 的单个文本文件、密钥类文件（.env / *.pem / *secret*）、超过 5 MB 的二进制。
+`app/static/js/app.js` 与 `handout.js` 记在「只准变小」的基线里（拆文件是独立任务）。明知故犯用 `--no-verify`，并在提交说明里写原因。
+
 **手写层 / 生成层（改 `content/**` 或 `data/*.json` 后必跑）**
 
 - 手写层格式闸：`.venv/Scripts/python.exe scripts/check_content.py` —— frontmatter 解析失败会大声报错（不静默返回空）、`定义`/`通俗化解释` 非空、每张卡的 `section` 能挂到 `data/guide.json` 的小节上、讲义里每个 `图N.M` 都能在 `figures.json` 里找到

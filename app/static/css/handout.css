@@ -1,0 +1,192 @@
+/* ==========================================================================
+   handout.css —— 讲义 / 线性代数 / 实验页（2026-11-28 重构新增）
+   为什么单独一个文件：正文是原始 HTML 片段（公式为手搭 .fr/.num/.den 与 .mx 结构），
+   需要一整套作用域限定在 .hd-body 下的排版规则，不能塞进 components.css 里跟组件样式打架。
+   ========================================================================== */
+
+/* ---------------- 双栏骨架：左目录 / 右正文 ---------------- */
+.hd-wrap {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1100px) { .hd-wrap { grid-template-columns: 1fr; } }
+
+.hd-tree {
+  position: sticky; top: 0;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+  border: 1px solid var(--n-400);
+  border-radius: 10px;
+  background: var(--n-150);
+  padding: 8px;
+}
+.hd-tree .hd-ch {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 13.5px; font-weight: 600; color: var(--n-900);
+}
+.hd-tree .hd-ch:hover { background: var(--n-200); }
+.hd-tree .hd-ch .no { color: var(--n-700); font-variant-numeric: tabular-nums; }
+.hd-tree .hd-secs { display: none; margin: 2px 0 6px; }
+.hd-tree .hd-ch.open + .hd-secs { display: block; }
+.hd-tree .hd-sec {
+  display: block; padding: 5px 10px 5px 26px; border-radius: 6px;
+  font-size: 12.5px; color: var(--n-800); cursor: pointer; line-height: 1.45;
+  border-left: 2px solid transparent;
+}
+.hd-tree .hd-sec:hover { background: var(--n-200); color: var(--n-900); }
+.hd-tree .hd-sec.on { background: var(--accent-soft); border-left-color: var(--accent); color: var(--n-900); }
+
+/* ---------------- 正文排版（作用域限定 .hd-body） ---------------- */
+.hd-main { min-width: 0; }
+.hd-body { font-size: 15px; line-height: 1.85; color: var(--n-900); }
+.hd-body h2 {
+  font-size: 18px; margin: 26px 0 12px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--n-400);
+}
+.hd-body h2:first-child { margin-top: 0; }
+.hd-body h3 { font-size: 15.5px; margin: 20px 0 10px; color: var(--info); }
+.hd-body p { margin: 10px 0; }
+.hd-body ul, .hd-body ol { margin: 10px 0 10px 22px; }
+.hd-body li { margin: 4px 0; }
+.hd-body b, .hd-body strong { color: var(--n-900); font-weight: 700; }
+.hd-body a { color: var(--info); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.hd-body a:hover { border-bottom-style: solid; }
+
+/* 交叉引用（§3.2 / 图2.1 / L07）—— 生成阶段已落成锚点 */
+.hd-body a.xref {
+  color: var(--accent); border-bottom: 1px dashed var(--accent-line);
+  padding: 0 1px; cursor: pointer;
+}
+.hd-body a.xref:hover { background: var(--accent-soft); }
+.hd-body a.xref-fig { color: var(--info); border-bottom-color: var(--info); }
+.hd-body a.xref-alg { color: var(--warn); border-bottom-color: var(--warn); }
+
+/* 术语 / 提示块（讲义原文的 .term .why .note） */
+.hd-body .term {
+  background: var(--n-200); border: 1px solid var(--n-400); border-left: 4px solid var(--info);
+  border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 14.5px;
+}
+.hd-body .term .tag {
+  display: inline-block; background: var(--info); color: var(--n-000);
+  border-radius: 4px; padding: 1px 8px; font-size: 12px; margin-right: 8px;
+}
+.hd-body .term .name { font-weight: 700; }
+.hd-body .term dl { margin: 8px 0 0; display: grid; grid-template-columns: 82px 1fr; gap: 4px 8px; }
+.hd-body .term dt { font-weight: 700; font-size: 13px; color: var(--n-700); }
+.hd-body .term dd { margin: 0; }
+.hd-body .why {
+  background: var(--n-200); border-left: 4px solid var(--ok);
+  border-radius: 0 6px 6px 0; padding: 9px 14px; margin: 8px 0 16px; font-size: 14.5px;
+}
+.hd-body .why b { color: var(--ok); }
+.hd-body .note {
+  background: var(--n-200); border: 1px solid var(--n-400); border-left: 4px solid var(--warn);
+  border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 14px 0; font-size: 14.5px;
+}
+.hd-body .note b { color: var(--warn); }
+
+/* 公式块：讲义原文是 <div class="math math-rich">，内部用 .fr 叠式分式与 .mx 矩阵 */
+.hd-body .math {
+  background: var(--n-000); border: 1px solid var(--n-400); border-radius: 6px;
+  padding: 10px 14px; margin: 10px 0; overflow-x: auto;
+  font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.7;
+  white-space: pre-wrap; color: var(--n-900);
+}
+.hd-body .math-rich { white-space: normal; }
+.hd-body .fr {
+  display: inline-flex; flex-direction: column; align-items: center;
+  vertical-align: middle; margin: 0 .2em; line-height: 1.3; text-align: center;
+}
+.hd-body .fr > .num { padding: 0 .34em; border-bottom: 1.3px solid currentColor; width: 100%; }
+.hd-body .fr > .den { padding: 0 .34em; width: 100%; }
+.hd-body .mx { display: inline-flex; align-items: center; gap: .42em; vertical-align: middle; line-height: 1.5; }
+.hd-body .mx-m {
+  position: relative; display: inline-grid; justify-items: center; align-items: center;
+  gap: .2em 1em; padding: .2em .7em;
+}
+.hd-body .mx-m::before, .hd-body .mx-m::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: .28em;
+  border: 1.6px solid currentColor; opacity: .78;
+}
+.hd-body .mx-m::before { left: 0; border-right: 0; }
+.hd-body .mx-m::after { right: 0; border-left: 0; }
+.hd-body .mx-c2 { grid-template-columns: repeat(2, auto); }
+.hd-body .mx-c3 { grid-template-columns: repeat(3, auto); }
+.hd-body .mx-c4 { grid-template-columns: repeat(4, auto); }
+
+/* 表格 / 代码 */
+.hd-body table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13.5px; display: block; overflow-x: auto; }
+.hd-body th, .hd-body td { border: 1px solid var(--n-400); padding: 7px 10px; text-align: left; vertical-align: top; }
+.hd-body th { background: var(--n-200); font-weight: 700; white-space: nowrap; }
+.hd-body tr:nth-child(even) td { background: var(--n-150); }
+.hd-body pre {
+  background: var(--n-000); color: var(--n-900); border: 1px solid var(--n-400); border-radius: 8px;
+  padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.6;
+}
+.hd-body code { background: var(--n-200); padding: 1px 5px; border-radius: 3px; font-size: .92em; }
+.hd-body pre code { background: none; padding: 0; }
+
+/* 图：缺图时渲染占位（32 张图的实体文件不在本机，见 docs/讲义缺图清单.md） */
+.hd-body figure { margin: 18px 0; text-align: center; }
+.hd-body figure img { max-width: 100%; height: auto; border: 1px solid var(--n-400); border-radius: 6px; }
+.hd-body figcaption { font-size: 12.5px; color: var(--n-700); margin-top: 8px; }
+.hd-body .fig-missing {
+  border: 1px dashed var(--warn); border-radius: 8px; padding: 22px 16px;
+  color: var(--n-700); font-size: 13px; background: var(--n-150);
+}
+.hd-body .fig-missing b { color: var(--warn); }
+
+/* 节内的子节目录 + 名词卡 */
+.hd-subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.hd-subnav a {
+  font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--n-400); color: var(--n-800); text-decoration: none;
+}
+.hd-subnav a:hover { border-color: var(--accent); color: var(--n-900); }
+.hd-terms { margin: 18px 0 0; border-top: 1px dashed var(--n-400); padding-top: 12px; }
+.hd-terms .t { font-size: 12.5px; color: var(--n-700); margin-bottom: 8px; letter-spacing: .04em; }
+.hd-terms .card-term {
+  border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px; margin: 8px 0;
+  background: var(--n-150);
+}
+.hd-terms .card-term .h { font-weight: 700; font-size: 14px; }
+.hd-terms .card-term .h .en { color: var(--n-700); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.hd-terms .card-term .f { font-size: 13.5px; color: var(--n-800); margin-top: 6px; line-height: 1.75; }
+.hd-terms .card-term .f i { color: var(--n-700); font-style: normal; margin-right: 6px; }
+
+.hd-crumb { font-size: 12.5px; color: var(--n-700); margin-bottom: 10px; }
+.hd-crumb b { color: var(--n-900); font-weight: 600; }
+
+/* ---------------- 实验页 ---------------- */
+.lab-wrap { display: grid; gap: 18px; }
+.lab-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lab-head h2 { font-size: 20px; margin: 0; }
+.lab-rec { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 14px; }
+.lab-rec .k { color: var(--n-700); font-size: 13px; }
+.lab-rec .v { color: var(--n-900); line-height: 1.7; }
+
+.cap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.cap-grid label { display: block; font-size: 12px; color: var(--n-700); margin-bottom: 4px; }
+.cap-grid input {
+  width: 100%; padding: 7px 9px; border-radius: 6px; font-size: 13.5px;
+  border: 1px solid var(--n-500); background: var(--n-200); color: var(--n-900);
+}
+.cap-log {
+  margin-top: 12px; max-height: 260px; overflow: auto; background: var(--n-000);
+  border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px;
+  font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.6;
+  color: var(--n-800); white-space: pre-wrap;
+}
+.cap-log .warn { color: var(--warn); }
+.cap-log .err { color: var(--danger); }
+.cap-stat { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--n-800); }
+.cap-sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.cap-sess {
+  border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px; background: var(--n-150);
+  font-size: 12.5px; color: var(--n-800);
+}
+.cap-sess .id { font-weight: 700; color: var(--n-900); font-size: 12.5px; word-break: break-all; }
+.cap-sess .n { color: var(--accent); font-weight: 700; }

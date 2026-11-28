@@ -130,7 +130,7 @@ def main() -> int:
 
     known = guide_sections()
     if not known:
-        print("[错] data/guide.json 读不出来或没有小节 —— 先跑 scripts/build_guide.py")
+        print("[错] data/guide.json 读不出来或没有小节 —— 先跑 scripts/build_handout_content.py")
         return 1
 
     problems, out, seen = [], [], {}
@@ -147,7 +147,7 @@ def main() -> int:
             sec = (c.get("section") or "").strip()
             if sec and sec not in known:
                 problems.append(f"{c['_file']}:「{name}」的 section=`{sec}` 在讲义目录里找不到"
-                                f"（必须与 build_guide.py 解析出的小节标题逐字相同）")
+                                f"（必须与 build_handout_content.py 装配出的小节标题逐字相同）")
             if name in seen:
                 problems.append(f"{c['_file']}:「{name}」与 {seen[name]} 的卡片重名")
             seen[name] = c["_file"]

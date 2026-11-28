@@ -72,7 +72,7 @@ def frontmatter(meta: dict) -> str:
 
     读这份 frontmatter 的有三处，格式就这一种：
       · `app/server.py` 的 `_parse_frontmatter()` —— 启动期把 md 灌进 handout 表
-      · `scripts/build_guide.py` 的 `strip_frontmatter()` —— 切讲义目录树
+      · `scripts/build_handout_content.py` 的 `strip_tags()` —— 装配讲义目录树
       · `scripts/check_content.py` —— 格式闸，解析失败会**大声报错**而不是静默返回空
     """
     lines = ["---"]

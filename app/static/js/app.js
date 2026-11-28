@@ -107,7 +107,14 @@ const PART_LABEL = {
 const PART_SHORT = { A: '标定与三维重建', B: '2D-DIC 引擎', C: '后处理与封装' };
 
 const VIEWS = {
-  guide: ['毕业设计指导', '三个章节 —— 章节一已有讲义（第1~4章 · 25 节），章节二/三等老师发布'],
+  /* 2026-11-28 重构后的五个一级入口：讲义 / 线性代数 / 实验一 / 实验二 / 工具。
+     原 guide（三章节）、docs、a/b/c-*、upload、sync、teacher 已按
+     docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
+  handout: ['讲义', '第0–4章 + 附录 A–D —— 章节跳转与交叉引用'],
+  algebra: ['线性代数', '独立一册：矩阵乘法 … 矩阵分解，正文里的 §小节 与 L07 互链'],
+  lab1: ['实验一 · 单目标定', '记录 + 一键调用拍照程序；标定计算在外部跑'],
+  lab2: ['实验二 · 双目标定', '双机同步采集 + 立体标定记录；标定计算在外部跑'],
+  tools: ['工具', '交付包导出 + 自检清单'],
   overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
   docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
   figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
@@ -152,20 +159,23 @@ const ACCEPT_LINES = [
 
 /* ============================================================ 路由 */
 function route() {
-  let v = (location.hash || '#guide').slice(1);
-  if (!VIEWS[v]) v = 'guide';
+  /* hash 形如 #handout 或 #handout!sec-3-2（后半段是这一页里要打开哪一节）。
+     单页应用里 location.hash 被路由占用，所以交叉引用靠 '!' 把「页 + 锚点」一起带上。 */
+  const raw = (location.hash || '#handout').slice(1);
+  const v = raw.split('!')[0];
+  const anchor = raw.split('!')[1] || '';
+  if (!VIEWS[v]) v = 'handout';
   $$('.nav-i').forEach(n => n.classList.toggle('on', n.dataset.v === v));
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('#vtitle').textContent = VIEWS[v][0];
   $('#vsub').textContent = VIEWS[v][1];
   $('#body').scrollTop = 0;
   window.scrollTo(0, 0);
-  if (v === 'guide') renderGuide();
+  if (window.HDVIEW) HDVIEW.show(v, anchor);
   if (v === 'overview') renderOverview();
-  if (v === 'docs') renderDocs();
+
   if (v === 'figures') renderFigures();
-  if (v === 'mine') renderMine();
-  if (v === 'teacher') loadAudit();
+
   /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
      boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
      display:none 里跑的 —— canvas.clientWidth 为 0，paint() 直接 return，整块画布会是空白，
@@ -191,7 +201,7 @@ async function load() {
     /* 动画规格交给播放器（本地代码，不发任何请求） */
     if (window.ANIM) ANIM.setData(STATE.animations);
     $('#nav-course').textContent = STATE.course ? STATE.course.title : '';
-    $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
+    $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
     renderAll();
     loadParamRefs();
     loadGuide();        // 毕业设计指导页：讲义目录树 + 我的阅读进度
@@ -217,14 +227,10 @@ async function loadOverview() {
 function renderAll() {
   renderGuide();
   renderOverview();
-  renderDocs();
+
   renderFigures();
   PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
-  renderMine();
-  renderUploadForm();
-  renderUploads();
-  renderSync();
-  renderTeacher();
+
 }
 
 /* ==================================================== 毕业设计指导页
@@ -772,29 +778,6 @@ function docCard(h) {
   </article>`;
 }
 
-function renderDocs() {
-  const host = $('#docs-list');
-  if (!host) return;
-  const all = STATE.handouts || [];
-  const cur = STATE.docsFilter || 'all';
-  const parts = Array.from(new Set(all.map(h => h.part || 'A'))).sort();
-  $('#docs-filter').innerHTML =
-    [`<span class="chip ${cur === 'all' ? 'on' : ''}" data-df="all">全部 ${all.length}</span>`]
-      .concat(parts.map(p => {
-        const n = all.filter(h => (h.part || 'A') === p).length;
-        return `<span class="chip ${cur === p ? 'on' : ''}" data-df="${esc(p)}">${esc(p)} 部分 ${n}</span>`;
-      })).join('');
-
-  const list = cur === 'all' ? all : all.filter(h => (h.part || 'A') === cur);
-  if (!list.length) {
-    host.innerHTML = `<div class="empty"><div class="big">还没有讲义</div>
-      <div class="sm">讲义由老师在「讲课台 · ① 放讲义」发布：正文写 Markdown（支持 <span class="mono">$公式$</span>），
-      原始 Word / PDF 作为附件一起落盘。发布后这一页立刻能看到 —— 学生不用再去问「文件在哪」。</div></div>`;
-    return;
-  }
-  host.innerHTML = list.map(docCard).join('');
-}
-
 /* ============================================================ 讲义配图 + 放大（迭代11） */
 /* 图来自老师的讲义 docx（scripts/extract_figures.py 抽出 → data/figures.json，资料层）。
    两条交互：① #figures 页按章节浏览、点开放大；② 名词卡底下挂上相关配图，与动画对照。
@@ -1145,62 +1128,6 @@ function labCard(l) {
 
 /* 「我的实验」总览 —— 跨 A/B/C 的聚合视图（用户 m00663：最好可以有个人板块
    我们自己上传实验，名称，流程，数据，结果）。单部分的实验页仍各自保留。 */
-function renderMine() {
-  const host = $('#mine-host');
-  if (!host) return;
-  const q = (STATE.mineQuery || '').trim().toLowerCase();
-  const only = STATE.mineOnly || 'all';         // all | mine | teacher
-  const all = STATE.labs || [];
-  const mine = all.filter(l => (l.origin || 'self') !== 'teacher');
-
-  STATE.mineView = true;                        // 让 labCard 显示部分徽章
-  const matched = all.filter(l => {
-    if (only === 'mine' && (l.origin || 'self') === 'teacher') return false;
-    if (only === 'teacher' && l.origin !== 'teacher') return false;
-    if (!q) return true;
-    const hay = [l.name, l.goal, l.method, (l.tags || []).join(' '), l.part].join(' ').toLowerCase();
-    return hay.indexOf(q) >= 0;
-  });
-
-  const byPart = { A: 0, B: 0, C: 0 };
-  all.forEach(l => { byPart[l.part || 'A'] = (byPart[l.part || 'A'] || 0) + 1; });
-  const passN = all.reduce((n, l) => n + (l.results || []).filter(r => r.verdict === 'pass').length, 0);
-
-  host.innerHTML = `
-    <div class="callout mt2"><span class="ic"></span><div>
-      这里汇总三个部分的实验，含<b>你自己新建的</b>。新建 / 编辑走各自部分页的
-      「+ 新建实验」，或者在下面的卡片上直接点「编辑」。
-      实验只存在本机 <span class="mono">dic.db</span> 里（数据库不进 Git），
-      要带走或入库用下面的「导出」。
-    </div></div>
-
-    <div class="row mt3">
-      <div class="field" style="flex:1;min-width:220px">
-        <input class="input" data-mine-q="1" placeholder="搜索名称 / 目的 / 标签…" value="${esc(STATE.mineQuery || '')}">
-      </div>
-      <div class="row tight">
-        <span class="chip ${only === 'all' ? 'on' : ''}" data-mine-only="all">全部 ${all.length}</span>
-        <span class="chip ${only === 'mine' ? 'on' : ''}" data-mine-only="mine">我建的 ${mine.length}</span>
-        <span class="chip ${only === 'teacher' ? 'on' : ''}" data-mine-only="teacher">老师发布 ${all.length - mine.length}</span>
-      </div>
-      <span class="spacer"></span>
-      <button class="btn" data-mine-export="1">导出 labs.json</button>
-      <button class="btn primary" data-new="1">+ 新建实验</button>
-    </div>
-
-    <div class="row tight mt3">
-      ${['A', 'B', 'C'].map(p => `<span class="badge">${p} · ${PART_SHORT[p]} ${byPart[p] || 0}</span>`).join('')}
-      <span class="badge ok">判定通过 ${passN} 条</span>
-    </div>
-
-    <div class="mt4">${matched.length
-      ? matched.map(labCard).join('')
-      : `<div class="empty"><div class="big">还没有实验</div>
-         <div class="sm">点右上角「+ 新建实验」开始。每个实验填四样东西：
-         项目名称 / 流程（分步）/ 实验数据（量·值·单位）/ 结果（指标·判定）。</div></div>`}</div>`;
-  STATE.mineView = false;
-}
-
 function renderLabs(part) {
   const host = $(`#v-${part.toLowerCase()}-labs .lab-host`);
   if (!host) return;
@@ -1352,7 +1279,7 @@ async function refreshLabs() {
   STATE.labs = await API.labs.list();
   $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
   PARTS.forEach(renderLabs);
-  renderMine();
+
   renderOverview();
 }
 
@@ -1368,25 +1295,6 @@ async function saveLab() {
 }
 
 /* ============================================================ ② 上传 */
-function renderUploadForm() {
-  const sel = $('#u-type');
-  if (sel.options.length === 0) {
-    sel.innerHTML = STATE.upload_types.map(t =>
-      `<option value="${esc(t.id)}">${esc(t.name)}（${esc(t.desc)}）</option>`).join('');
-    $('#u-date').value = new Date().toISOString().slice(0, 10);
-  }
-  /* 关联实验下拉：跟随实验列表刷新，保留已选值 */
-  const labSel = $('#u-lab');
-  if (labSel) {
-    const prev = labSel.value;
-    labSel.innerHTML = '<option value="">暂不关联</option>' +
-      STATE.labs.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
-    if (prev && STATE.labs.some(l => l.id === prev)) labSel.value = prev;
-  }
-  updatePreview();
-}
-
-/* 参数引用的候选来源：没有候选时把「该填什么」讲清楚，而不是留一个黑洞 */
 async function loadParamRefs() {
   try {
     const r = await API.get('/api/params-refs');
@@ -1427,57 +1335,7 @@ function updatePreview() {
   }, 180);
 }
 
-function renderUploads() {
-  const rows = STATE.uploads;
-  $('#up-list').innerHTML = rows.length
-    ? `<thead><tr><th>类型</th><th>成员</th><th>版本</th><th>日期</th>
-        <th>归档路径</th><th>结果指标</th><th>参数引用</th><th class="num">文件</th></tr></thead><tbody>` +
-      rows.map(r => `<tr>
-        <td><span class="badge">${esc(r.lab_type)}</span></td>
-        <td>${esc(r.member)}</td>
-        <td class="mono small">${esc(r.version)}</td>
-        <td class="mono small">${esc(r.date)}</td>
-        <td class="mono small">${esc(r.archive_path)}</td>
-        <td class="mono small">${esc(r.metrics)}</td>
-        <td class="mono small muted">${esc(r.params_ref)}</td>
-        <td class="num">${(r.files || []).length}</td></tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="8" class="dim small" style="padding:20px 12px">
-         还没有上传记录。填完上面的表单点「提交」，归档路径会自动拼好并落库。</td></tr></tbody>`;
-}
-
 /* ============================================================ ③ 同步 */
-function renderSync() {
-  const cf = STATE.conflicts;
-  $('#cf-list').innerHTML = cf.length
-    ? `<thead><tr><th>类型</th><th>路径</th><th>字段</th><th>我方</th><th>对方</th><th>处理</th><th></th></tr></thead><tbody>` +
-      cf.map(c => {
-        const cls = c.resolution === 'open' ? 'warn' : 'ok';
-        const btn = c.resolution === 'open'
-          ? `<button class="btn sm" data-cf="${c.id}" data-res="kept_both">两份都留</button>`
-          : '';
-        return `<tr>
-          <td><span class="badge ${c.kind === 'param' ? '' : c.kind === 'image' ? 'warn' : 'danger'}">${esc(c.kind)}</span></td>
-          <td class="mono small">${esc(c.path)}</td>
-          <td class="small muted">${esc(c.field || '—')}</td>
-          <td class="mono small">${esc(c.ours || '—')}</td>
-          <td class="mono small">${esc(c.theirs || '—')}</td>
-          <td><span class="badge ${cls}">${esc(c.resolution)}</span></td>
-          <td>${btn}</td></tr>`;
-      }).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="7" class="dim small" style="padding:20px 12px">
-         暂无冲突。导入同名实验时会自动登记一条冲突（策略：两份都留，绝不静默覆盖）。</td></tr></tbody>`;
-
-  const sy = STATE.syncs;
-  $('#sy-list').innerHTML = sy.length
-    ? `<thead><tr><th>通道</th><th>动作</th><th>端点</th><th class="num">文件</th><th>结果</th><th>时间</th></tr></thead><tbody>` +
-      sy.map(r => `<tr>
-        <td><span class="badge ${r.channel === 'smb' ? '' : 'ok'}">${esc(r.channel)}</span></td>
-        <td>${esc(r.action)}</td><td class="mono small">${esc(r.endpoint)}</td>
-        <td class="num">${r.file_count}</td>
-        <td>${esc(r.result)}</td><td class="mono small muted">${esc(r.created_at)}</td></tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">还没有同步记录。</td></tr></tbody>`;
-}
-
 /* ==================================================== 总览 · 老师布置 */
 function renderOverviewTeacher() {
   const box = $('#ov-teacher');
@@ -1527,20 +1385,6 @@ let editingDraft = null;     // 正在展开编辑的草稿 id
 let draftFilter = 'draft';
 let dFiles = [];             // 新建讲义待挂的附件
 
-function renderTeacher() {
-  renderHandouts();
-  renderDrafts();
-  renderTasks();
-  renderTeacherLabs();
-  renderReciteRecords();
-  renderFeedback();
-  fillTeacherSelects();
-  const draftN = STATE.drafts.filter(d => d.status === 'draft').length;
-  const dot = $('#d-teacher');
-  if (dot) dot.className = 'dot ' + (draftN ? 'warn' : '');
-}
-
-/* ---- ⑥ 复述掌握情况（§3.1）：老师要看「谁讲明白了」，不是「谁点过提交」 ---- */
 function renderReciteRecords() {
   const t = $('#rc-list');
   if (!t) return;
@@ -1597,48 +1441,6 @@ function renderHandouts() {
 }
 
 /* ---- ② 名词卡草稿 ---- */
-function renderDrafts() {
-  const all = STATE.drafts;
-  const counts = { all: all.length, draft: 0, published: 0, discarded: 0, low: 0 };
-  all.forEach(d => {
-    counts[d.status] = (counts[d.status] || 0) + 1;
-    if (d.confidence === 'low' && d.status === 'draft') counts.low++;
-  });
-  $('#d-chips').innerHTML = [['draft', '待审'], ['low', '低置信'], ['published', '已发布'],
-    ['discarded', '已丢弃'], ['all', '全部']]
-    .map(([k, t]) => `<span class="chip ${draftFilter === k ? 'on' : ''}" data-df="${k}">${t} ${counts[k] || 0}</span>`)
-    .join('');
-
-  const high = all.filter(d => d.status === 'draft' && d.confidence === 'high').length;
-  const batch = $('#d-batch');
-  batch.textContent = high ? `发布全部高置信（${high} 张）` : '发布全部高置信';
-  batch.disabled = !high;
-
-  const list = all.filter(d => {
-    if (draftFilter === 'all') return true;
-    if (draftFilter === 'low') return d.confidence === 'low' && d.status === 'draft';
-    return d.status === draftFilter;
-  });
-  const host = $('#d-list');
-  if (!list.length) {
-    host.innerHTML = all.length
-      ? `<div class="empty"><div class="big">这个筛选下没有草稿</div>
-          <div class="sm">换个筛选条件看看 —— 全部 ${all.length} 张</div></div>`
-      : `<div class="empty"><div class="big">还没有名词卡草稿</div>
-          <div class="sm">先在上面 ① 放一份讲义，点「保存讲义」或「解析生成」</div>
-          <div class="box">引擎只搬运讲义里已经写着的话：<br>
-            ① 「X：Y」「X 是指 Y」定义句 → 填进「定义」<br>
-            ② 「## 术语名」小节标题 → 只当<b>候选</b>（章节目录大多是标题，不一定是术语）<br>
-            ③ 行内代码 <span class="mono">&#96;cv2.xxx&#96;</span> → 填进「代码落点」<br>
-            ④ <span class="mono">$$公式$$</span> → 填进「公式」<br><br>
-            「通俗化解释」<b>引擎永远抽不出</b> —— 讲给没学过的人听这件事只能人来做，
-            所以每张草稿都必然带一条待补充，这是让你复核的信号，不是缺陷。</div></div>`;
-    return;
-  }
-  host.innerHTML = `<div style="display:flex;flex-direction:column;gap:16px">`
-    + list.map(draftCard).join('') + `</div>`;
-}
-
 function draftCard(d) {
   const open = editingDraft === d.id;
   const published = d.status === 'published';
@@ -1709,74 +1511,6 @@ function draftCard(d) {
 }
 
 /* ---- ③ 任务 ---- */
-function renderTasks() {
-  const rows = STATE.tasks;
-  $('#t-list').innerHTML = rows.length
-    ? `<thead><tr><th>状态</th><th>任务</th><th>部分</th><th>截止</th>
-        <th>关联实验</th><th></th></tr></thead><tbody>` +
-      rows.map(t => `<tr>
-        <td><span class="badge ${TASK_BADGE[t.status]}">${TASK_LABEL[t.status]}</span></td>
-        <td><b>${esc(t.title)}</b>${t.brief
-          ? `<div class="dim small mt2">${esc(t.brief)}</div>` : ''}</td>
-        <td><span class="badge">${esc(t.part)}</span></td>
-        <td class="mono small">${esc(t.due || '—')}</td>
-        <td class="mono small muted">${esc(t.lab_id || '—')}</td>
-        <td class="nowrap">
-          ${t.status === 'open' ? `<button class="btn sm" data-tst="${esc(t.id)}" data-to="doing">开始</button>` : ''}
-          ${t.status !== 'closed' ? `<button class="btn sm" data-tst="${esc(t.id)}" data-to="closed">关闭</button>` : ''}
-          <button class="btn sm danger" data-tdel="${esc(t.id)}">删除</button>
-        </td></tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">
-        还没有任务。填好上面的标题点「发布任务」—— 学生会在总览页看到。</td></tr></tbody>`;
-}
-
-/* ---- ④ 老师发布的实验 ---- */
-function renderTeacherLabs() {
-  const rows = STATE.labs.filter(l => l.origin === 'teacher');
-  $('#l-list').innerHTML = rows.length
-    ? `<thead><tr><th>实验</th><th>部分</th><th>状态</th><th>学生填写情况</th><th></th></tr></thead><tbody>` +
-      rows.map(l => `<tr>
-        <td><b>${esc(l.name)}</b>${l.goal
-          ? `<div class="dim small mt2">${esc(l.goal)}</div>` : ''}</td>
-        <td><span class="badge">${esc(l.part)}</span></td>
-        <td><span class="badge ${STATUS_BADGE[l.status]}">${STATUS_LABEL[l.status]}</span></td>
-        <td class="small muted">${(l.steps || []).length} 步 · ${(l.data || []).length} 数据 · ${(l.results || []).length} 结果</td>
-        <td><span class="chip" data-golab="${esc(l.part)}">去实验页</span></td>
-      </tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="5" class="dim small" style="padding:20px 12px">
-        还没有发布实验。发布后会直接落到对应部分的「实验」页，学生只需填数据与结果。</td></tr></tbody>`;
-}
-
-/* ---- ⑤ 台账 ---- */
-async function loadAudit() {
-  try {
-    STATE.audit = await API.teacher.audit();
-    renderAudit();
-  } catch (e) { /* 拿不到台账不影响其它操作 */ }
-}
-
-function renderAudit() {
-  const rows = STATE.audit || [];
-  $('#a-list').innerHTML = rows.length
-    ? `<thead><tr><th>动作</th><th>目标</th><th>对象</th><th>改前备份</th><th>说明</th><th>时间</th></tr></thead><tbody>` +
-      rows.map(a => `<tr>
-        <td><span class="badge ${a.action === 'merge_term' ? 'warn' : ''}">${esc(a.action)}</span></td>
-        <td class="mono small">${esc(a.target)}</td>
-        <td class="mono small">${esc(a.ref || '—')}</td>
-        <td class="mono small muted">${esc(a.backup || '—')}</td>
-        <td class="small dim">${esc(a.detail || '')}</td>
-        <td class="mono small muted nowrap">${esc(a.created_at)}</td>
-      </tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">
-        还没有台账记录。每次发布名词卡 / 合并 / 布置任务都会在这里留一条。</td></tr></tbody>`;
-}
-
-/* ---- ⑧ 用户反馈（迭代15）—— 迭代环的真人输入口 ---- */
-/* 这张表的意义不在"收集"，在于**把迭代环的输入从代写换成真人**。
-   以前 out/迭代10、迭代11 的 events.json 是按六个画像编的，优先级公式再准也是自问自答。 */
-
-const FB_STATUS = { new: ['待处理', 'warn'], triaged: ['已定性', ''], fixed: ['已修复', 'ok'], wontfix: ['不处理', 'muted'] };
-
 async function renderFeedback() {
   const host = $('#fb-list');
   if (!host) return;
@@ -2078,7 +1812,7 @@ function bind() {
       if (!e.target.matches('[data-mine-q]')) return;
       STATE.mineQuery = e.target.value;
       const keep = e.target.value.length;
-      renderMine();
+
       const again = $('#mine-host [data-mine-q]');
       if (again) { again.focus(); again.setSelectionRange(keep, keep); }
     });
@@ -2288,9 +2022,9 @@ function bind() {
       }));
       toast('已上传 → ' + r.archive_path);
       STATE.uploads = await API.uploads.list();
-      renderUploads(); renderOverview();
+      renderOverview();
       $('#u-summary').value = ''; $('#u-metrics').value = ''; $('#u-file').value = '';
-      $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
+      $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
     } catch (e) { toast('提交失败：' + e.message, 'err'); }
     finally { btn.disabled = false; btn.textContent = '提交'; updatePreview(); }
   };
@@ -2320,7 +2054,7 @@ function bind() {
       });
       $('#sync-mask').classList.remove('on');
       STATE.syncs = await API.sync.list();
-      renderSync();
+
       toast('已记录同步');
     } catch (e) { toast('记录失败：' + e.message, 'err'); }
   };
@@ -2331,7 +2065,7 @@ function bind() {
     try {
       await API.conflicts.resolve(b.dataset.cf, { resolution: b.dataset.res, decided_by: 'ui' });
       STATE.conflicts = await API.get('/api/conflicts');
-      renderSync();
+
       toast('已登记处理方式');
     } catch (err) { toast('操作失败：' + err.message, 'err'); }
   });
@@ -2358,7 +2092,7 @@ function bind() {
       toast(`导入完成：新增 ${r.added} 条` + (r.conflicted.length ? `，${r.conflicted.length} 条同名已另存为副本` : ''));
       const d = await API.bootstrap();
       Object.assign(STATE, { labs: d.labs, conflicts: d.conflicts });
-      PARTS.forEach(renderLabs); renderMine(); renderSync(); renderOverview();
+      PARTS.forEach(renderLabs); renderOverview(); if (window.HDVIEW) HDVIEW.show('lab1');
     } catch (err) { toast('导入失败：' + err.message, 'err'); }
     e.target.value = '';
   };
@@ -2499,7 +2233,7 @@ function bind() {
     const ed = e.target.closest('[data-dedit]');
     if (ed) {
       editingDraft = editingDraft === ed.dataset.dedit ? null : ed.dataset.dedit;
-      renderDrafts();
+
       return;
     }
     const sv = e.target.closest('[data-dsave]');

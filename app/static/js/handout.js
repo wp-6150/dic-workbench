@@ -25,13 +25,16 @@
   };
 
   /* ---------------- 数据 ---------------- */
+  /* 注意：HD.hand / HD.alg 里必须存**解析后的数据**，不能存 Promise ——
+     findSection / nextSection / 返回条都直接读它，存 Promise 的话它们拿到的是空对象，
+     表现是「返回条写成了 sec-3.5 这种 id」、「自动续读不触发」这类静默错误。 */
   function fetchHandout() {
-    if (!HD.hand) HD.hand = window.API.get('/api/handout');
-    return Promise.resolve(HD.hand);
+    if (HD.hand) return Promise.resolve(HD.hand);
+    return window.API.get('/api/handout').then(function (d) { HD.hand = d; return d; });
   }
   function fetchAlg() {
-    if (!HD.alg) HD.alg = window.API.get('/api/algebra');
-    return Promise.resolve(HD.alg);
+    if (HD.alg) return Promise.resolve(HD.alg);
+    return window.API.get('/api/algebra').then(function (d) { HD.alg = d; return d; });
   }
 
   function chaptersOf(doc) { return (doc && doc.chapters) || []; }
@@ -104,6 +107,27 @@
     });
   }
 
+  /* 图加载失败时换成看得见的占位：浏览器默认只给一个裂图小图标，用户会以为页面坏了。
+     这里把图注与原始路径一起写出来，缺哪张一眼就知道。 */
+  function wireImages(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('img'), function (img) {
+      img.addEventListener('error', function () {
+        var fig = img.closest ? img.closest('figure') : null;
+        var cap = fig ? fig.querySelector('figcaption') : null;
+        var box = document.createElement('div');
+        box.className = 'fig-missing';
+        box.innerHTML = '<b>图未载入</b> —— ' + (cap ? cap.textContent : (img.alt || ''))
+          + '<br><span class="tiny">原文件 ' + (img.getAttribute('src') || '') + '</span>';
+        if (fig) {
+          if (cap) fig.insertBefore(box, cap); else fig.appendChild(box);
+          img.remove();
+        } else {
+          img.parentNode.replaceChild(box, img);
+        }
+      });
+    });
+  }
+
   /* ---------------- 名词卡（该节挂的卡，来自 terms.json 手写层） ---------------- */
   function termsOf(secTitle) {
     var terms = (window.STATE && window.STATE.terms) || [];
@@ -137,8 +161,12 @@
         }).join('') + '</div>'
       : '';
     var html = fixFigures(sec.html || '', missing);
-    return '<div class="hd-crumb">' + esc(ch.title) + ' / <b>' + esc(sec.title) + '</b></div>'
-      + subnav + '<div class="hd-body">' + html + '</div>' + termsBlock(sec);
+    var back = HD.back
+      ? '<a class="hd-back" data-back="1">← 返回 ' + esc(HD.back.label) + '</a>'
+      : '';
+    return back + '<div class="hd-crumb">' + esc(ch.title) + ' / <b>' + esc(sec.title) + '</b></div>'
+      + subnav + '<div class="hd-body">' + html + '</div>' + termsBlock(sec)
+      + '<div class="hd-end" data-end="' + esc(sec.id) + '">本节到底了 —— 继续往下滚会翻到下一节</div>';
   }
 
   /* 在已加载的讲义里按 HTML 片段找它属于哪一节（用于跨章节的 term-* 锚点）。 */
@@ -181,7 +209,10 @@
       HD.open[hit.ch.id] = true;
       HD.cur.hand = hit.sec.id;
       host.innerHTML = treeHTML(doc, HD.cur.hand);
-      main.innerHTML = bodyHTML(hit.ch, hit.sec, doc.missing_images) ;
+      main.innerHTML = bodyHTML(hit.ch, hit.sec, doc.missing_images);
+      wireImages(main);
+      HD.shownAt = Date.now();
+      HD.autoFor = '';
       main.scrollTop = 0;
       window.scrollTo(0, 0);
       var stat = doc.stats || {};
@@ -192,6 +223,58 @@
       main.innerHTML = '<div class="empty sm">讲义读不出来：' + esc(e.message) + '</div>';
     });
   }
+
+  /* 下一节：章内顺序向后找；到章尾就进下一章第一节。没有下一节返回 null。 */
+  function nextSection(doc, secId) {
+    var chs = chaptersOf(doc);
+    var flat = [];
+    for (var i = 0; i < chs.length; i++) {
+      var ss = chs[i].sections || [];
+      for (var j = 0; j < ss.length; j++) flat.push({ ch: chs[i], sec: ss[j] });
+    }
+    for (var k = 0; k < flat.length - 1; k++) {
+      if (flat[k].sec.id === secId) return flat[k + 1];
+    }
+    return null;
+  }
+
+  /* 记住「从哪跳来的」，好给一条返回路径。跨册跳转（讲义 ⇄ 线代）才记。 */
+  function rememberBack(targetView) {
+    var fromView = (location.hash || '#handout').slice(1).split('!')[0];
+    if (fromView === targetView) return;
+    var doc = fromView === 'algebra' ? HD.alg : HD.hand;
+    var id = fromView === 'algebra' ? HD.cur.alg : HD.cur.hand;
+    var hit = doc && id ? findSection(doc, id) : null;
+    HD.back = {
+      view: fromView,
+      anchor: id,
+      label: (fromView === 'algebra' ? '线代 · ' : '讲义 · ') + (hit ? hit.sec.title : id),
+    };
+  }
+
+  /* 滚到底就翻下一节。为什么加 1.2 秒的停留判据：短节一渲染就在底部，
+     不加判据会一口气连翻好几节（实测过）。 */
+  var scrollTimer = null;
+  function onScroll() {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(function () {
+      scrollTimer = null;
+      var v = (location.hash || '').slice(1).split('!')[0];
+      if (v !== 'handout' && v !== 'algebra') return;
+      if (Date.now() - (HD.shownAt || 0) < 1200) return;
+      if (window.innerHeight + window.scrollY < document.body.scrollHeight - 80) return;
+      var doc = v === 'handout' ? HD.hand : HD.alg;
+      var cur = v === 'handout' ? HD.cur.hand : HD.cur.alg;
+      if (!doc || !cur || HD.autoFor === cur) return;
+      var nxt = nextSection(doc, cur);
+      if (!nxt) return;
+      HD.autoFor = cur;
+      location.hash = '#' + v + '!' + nxt.sec.id;
+      if (v === 'handout') renderHandout(nxt.sec.id); else renderAlgebra(nxt.sec.id);
+      window.toast && window.toast('已翻到下一节：' + nxt.sec.title, 'ok');
+    }, 260);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   /* ---------------- 线性代数页 ---------------- */
   function renderAlgebra(secId) {
@@ -212,6 +295,9 @@
       HD.cur.alg = hit.sec.id;
       host.innerHTML = treeHTML(doc, HD.cur.alg);
       main.innerHTML = bodyHTML(hit.ch, hit.sec, []);
+      wireImages(main);
+      HD.shownAt = Date.now();
+      HD.autoFor = '';
       window.scrollTo(0, 0);
     }).catch(function (e) {
       main.innerHTML = '<div class="empty sm">线代读不出来：' + esc(e.message) + '</div>';
@@ -244,6 +330,7 @@
         if (doc && !hit) { var f = findSection(doc, id); if (f) hit = { doc: doc, sec: f }; }
       });
       if (!hit) return;
+      rememberBack(hit.doc === HD.hand ? 'handout' : 'algebra');
       if (hit.doc === HD.hand) { location.hash = '#handout!' + id; renderHandout(id); }
       else { location.hash = '#algebra!' + id; renderAlgebra(id); }
       return;
@@ -259,6 +346,7 @@
 
     if (/^L\d{2}/.test(id)) {
       ev.preventDefault();
+      rememberBack('algebra');
       location.hash = '#algebra!' + id;
       renderAlgebra(id);
       return;
@@ -489,6 +577,16 @@
   }
 
   document.addEventListener('click', function (ev) {
+    var back = ev.target.closest ? ev.target.closest('[data-back]') : null;
+    if (back) {
+      ev.preventDefault();
+      var target = HD.back;
+      HD.back = null;
+      if (!target) return;
+      location.hash = '#' + target.view + '!' + (target.anchor || '');
+      if (target.view === 'algebra') renderAlgebra(target.anchor); else renderHandout(target.anchor);
+      return;
+    }
     // 目录树：点章展开/收起，点节翻到那一节
     var ch = ev.target.closest ? ev.target.closest('.hd-ch') : null;
     if (ch) {

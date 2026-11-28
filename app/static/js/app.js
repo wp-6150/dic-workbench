@@ -186,6 +186,13 @@ function route() {
   $('#vsub').textContent = VIEWS[v][1];
   $('#body').scrollTop = 0;
   window.scrollTo(0, 0);
+  /* 导出/导入只对「实验」有意义：讲义、线代、工具页上摆着两个点不动的按钮
+     （2026-11-28 用户指出的死入口），按当前页显隐。 */
+  const labPage = (v === 'lab1' || v === 'lab2');
+  ['#export-btn', '#import-btn'].forEach(function (sel) {
+    const el = $(sel);
+    if (el) el.classList.toggle('hide', !labPage);
+  });
   if (window.HDVIEW) HDVIEW.show(v, anchor);
   if (v === 'overview') renderOverview();
 

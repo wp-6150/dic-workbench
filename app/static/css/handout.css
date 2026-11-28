@@ -157,6 +157,20 @@
 .hd-terms .card-term .f { font-size: 13.5px; color: var(--n-800); margin-top: 6px; line-height: 1.75; }
 .hd-terms .card-term .f i { color: var(--n-700); font-style: normal; margin-right: 6px; }
 
+/* 返回条：跨册跳转（讲义 ⇄ 线代）之后给一条明确的路回去，不靠浏览器后退 */
+.hd-back {
+  display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: 999px;
+  font-size: 12.5px; cursor: pointer; color: var(--n-800);
+  border: 1px solid var(--n-400); background: var(--n-150);
+}
+.hd-back:hover { border-color: var(--accent); color: var(--n-900); }
+
+/* 节末尾的提示：告诉人「继续往下滚会翻页」，自动跳转才不显得突然 */
+.hd-end {
+  margin: 26px 0 8px; padding-top: 12px; border-top: 1px dashed var(--n-400);
+  font-size: 12.5px; color: var(--n-700); text-align: center;
+}
+
 .hd-crumb { font-size: 12.5px; color: var(--n-700); margin-bottom: 10px; }
 .hd-crumb b { color: var(--n-900); font-weight: 600; }
 

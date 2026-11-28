@@ -19,7 +19,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 **手写层 / 生成层（改 `content/**` 或 `data/*.json` 后必跑）**
 
 - 手写层格式闸：`.venv/Scripts/python.exe scripts/check_content.py` —— frontmatter 解析失败会大声报错（不静默返回空）、`定义`/`通俗化解释` 非空、每张卡的 `section` 能挂到 `data/guide.json` 的小节上、讲义里每个 `图N.M` 都能在 `figures.json` 里找到
-- 重建生成层：`build_terms.py`（→ `terms.json`）、`build_guide.py`（→ `guide.json`）、`build_code_refs.py`（→ `code_refs.json`）；加 `--check` 只校验不写盘
+- 重建生成层：`build_terms.py`（→ `terms.json`）、`build_handout_content.py`（→ `handout.json` + `guide.json` + `algebra.json`）、`build_code_refs.py`（→ `code_refs.json`）；加 `--check` 只校验不写盘
 - 公式渲染：`node scripts/check_formulas.js`（同时盯残留 `\` 与残留 `$`）、`node scripts/check_md_math.js`（讲义 markdown 的公式片段）
 
 **引擎 / 前端（改抽取器、评分器或 `app/static/**` 后必跑）**

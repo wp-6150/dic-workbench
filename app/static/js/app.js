@@ -189,8 +189,6 @@ function route() {
   if (window.HDVIEW) HDVIEW.show(v, anchor);
   if (v === 'overview') renderOverview();
 
-  if (v === 'figures') renderFigures();
-
   /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
      boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
      display:none 里跑的 —— canvas.clientWidth 为 0，paint() 直接 return，整块画布会是空白，
@@ -219,7 +217,8 @@ async function load() {
     $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
     renderAll();
     loadParamRefs();
-    loadGuide();        // 毕业设计指导页：讲义目录树 + 我的阅读进度
+    /* 讲义的目录树与阅读进度已搬到 handout.js（它按需自己取 /api/handout），
+       这里不再拉 guide —— 否则一个已删函数会让整个 load() 抛错、页面停在「未连接」。 */
     loadOverview();     // 实时状态卡墙：只读聚合，失败不影响页面其余部分
     loadRecite();       // 复述记录：读不到就一句「不可读」，不假装有数据
   } catch (e) {
@@ -235,15 +234,23 @@ async function loadOverview() {
   } catch (e) {
     STATE.overview = null;
   }
+  /* 拍图程序的会话数：单人工作台里这才是「最近有什么动静」。读不到就显示 …，不编 0。 */
+  try {
+    const cs = await API.get('/api/capture/sessions?limit=50');
+    const items = cs.items || [];
+    STATE.capSessions = items.length;
+    STATE.capPairs = items.reduce((a, s) => a + (s.pairs || 0), 0);
+  } catch (e) {
+    STATE.capSessions = null;
+    STATE.capPairs = null;
+  }
   renderOverviewStatus();
   PARTS.forEach(p => renderDock(p));
 }
 
 function renderAll() {
-  renderGuide();
   renderOverview();
 
-  renderFigures();
   PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
 
 }
@@ -262,101 +269,6 @@ function guideOpen() {
   return STATE.guideOpen;
 }
 
-function renderGuideChaps() {
-  const host = $('#guide-chaps');
-  if (!host) return;
-  const g = STATE.guide || { chapters: [] };
-  const open = guideOpen();
-  if (!g.chapters || !g.chapters.length) {
-    host.innerHTML = '<div class="empty sm">讲义目录还没生成 —— 跑一次 '
-      + '<span class="mono">scripts/build_guide.py</span> 就有了</div>';
-    return;
-  }
-  host.innerHTML = g.chapters.map(ch => {
-    const on = open.chap === ch.id;
-    const has = ch.books && ch.books.length;
-    const badge = has
-      ? `<span class="badge ${ch.percent >= 100 ? 'ok' : ''}">${ch.done}/${ch.total} 节</span>`
-      : '<span class="badge muted">待发布</span>';
-    const bar = has
-      ? `<div class="gbar"><i style="width:${ch.percent}%"></i></div>`
-      : '';
-    return `<div class="gchap ${on ? 'on' : ''}" data-gchap="${esc(ch.id)}">
-      <span class="t">${esc(ch.title)}</span>
-      <span class="g-tail">${bar}${badge}<span class="arw">${on ? '▾' : '▸'}</span></span></div>`;
-  }).join('');
-}
-
-function renderGuideBody() {
-  const host = $('#guide-body');
-  if (!host) return;
-  const g = STATE.guide || { chapters: [] };
-  const open = guideOpen();
-  const ch = (g.chapters || []).find(c => c.id === open.chap);
-  if (!ch) { host.innerHTML = '<div class="empty sm">上面选一个章节</div>'; return; }
-
-  // 章节二/三：老师还没发讲义。按 R7-Q1 的结论，**入口保留、内容留空** ——
-  // 学生能看见"这一章将来会有 B1/B2/B3"，而不是一片空白。
-  if (!ch.books || !ch.books.length) {
-    host.innerHTML = `
-      <div class="card"><div class="card-h"><h2>${esc(ch.title)}</h2>
-        <span class="spacer"></span><span class="badge muted">讲义待发布</span></div>
-      <div class="card-b">
-        <div class="callout warn"><span class="ic"></span><div>
-          <b>老师尚未发布这一章的讲义。</b>
-          按毕业设计指导的划分，它对应 <b>${esc(ch.part)} 部分</b>；
-          讲义到位后这一页会自动长出来，不需要改代码。
-        </div></div>
-        <div class="row mt3">
-          ${partEntries(ch.part)}
-        </div>
-      </div></div>`;
-    return;
-  }
-
-  const bySection = termsBySection();
-  const byRef = codeRefsBySection();
-  const books = ch.books.map(bk => {
-    const bkey = ch.id + '/' + (bk.no == null ? 'ref' : bk.no);
-    const bon = open.books[bkey] !== false;   // 默认展开
-    const inner = (bk.sections || []).map(s => {
-      const son = !!open.sections[s.id];
-      /* 用 s.title 而不是 s.section 取名词 —— 目录树里的节对象**没有 section 字段**
-         （keys 只有 body/figures/id/num/subs/title），而 title 与 data/terms.json 的
-         section 值逐字相同（实测 22/22 全中）。写成 s.section 的话永远是 undefined，
-         页面会静默地一个名词都挂不上 —— 这个坑踩过一次。 */
-      const terms = bySection[sectionKey(s)] || [];
-      const refs = byRef[sectionKey(s)] || [];
-      return `<div class="gsec">
-        <div class="gsec-h" data-gsec="${esc(s.id)}">
-          <span class="arw">${son ? '▾' : '▸'}</span>
-          <span class="t">${esc(s.title)}</span>
-          <span class="g-tail">
-            ${terms.length ? `<span class="badge muted">${terms.length} 名词</span>` : ''}
-            ${refs.length ? `<span class="badge muted">${refs.length} 代码对照</span>` : ''}
-            ${readStat(s)}
-          </span>
-        </div>
-        ${son ? `<div class="gsec-b">${sectionBody(s.body)}${codeBlock(refs)}${termsBlock(terms)}</div>` : ''}
-      </div>`;
-    }).join('');
-    const intro = bk.intro
-      ? `<div class="gsec"><div class="gsec-b gsec-b-flat">${MD.render(bk.intro)}</div></div>`
-      : '';
-    return `<div class="gbook">
-      <div class="gbook-h" data-gbook="${esc(bkey)}">
-        <span class="arw">${bon ? '▾' : '▸'}</span>
-        <span class="t">${esc(bk.title)}</span>
-        <span class="g-tail"><span class="tiny muted">${bk.done || 0}/${bk.total || 0} 已懂</span></span>
-      </div>
-      <div class="gbook-b ${bon ? '' : 'hide'}">${intro}${inner || '<div class="empty sm">这一章还没有小节</div>'}</div>
-    </div>`;
-  }).join('');
-  host.innerHTML = books;
-}
-
-/* 「进程展示」：三档阅读状态。分母是讲义真正解析出的小节数（见 build_guide.py），
-   不是写死的常数 —— 老师多发一章，进度条自己就变长了。 */
 function readStat(s) {
   const cur = s.status || '未读';
   const btns = ['未读', '在读', '已懂'].map(v =>
@@ -437,34 +349,7 @@ function termsBySection() {
 }
 
 /* 章节二/三的"入口保留、内容留空"：把 B/C 的三栏入口摆出来（R7-Q1） */
-function partEntries(part) {
-  const p = String(part || '').toLowerCase();
-  return [['flow', '总览流程'], ['terms', '名词解释'], ['labs', '实验']].map(([k, label]) =>
-    `<a class="btn sm ghost" href="#${p}-${k}">${label} →</a>`).join(' ');
-}
 
-async function loadGuide() {
-  const host = $('#guide-body');
-  try {
-    /* 服务端返回的是信封 {guide, rows, stats} —— 只取 guide 那一层。
-       直接存整个信封的话 STATE.guide.chapters 是 undefined，页面会一直停在
-       「讲义目录还没生成」，而接口其实一切正常（这个坑踩过一次）。 */
-    const d = await API.guide.get('');
-    STATE.guide = d.guide || { chapters: [] };
-    STATE.guideRows = d.rows || [];
-  } catch (e) {
-    if (host) host.innerHTML = `<div class="empty sm">讲义目录读不出来：${esc(e.message)}</div>`;
-    return;
-  }
-  renderGuide();
-}
-
-function renderGuide() {
-  renderGuideChaps();
-  renderGuideBody();
-}
-
-/* ============================================================ 总览 */
 function partProgress(pid) {
   const steps = (STATE.flows[pid] || []);
   const done = steps.filter(s => s.state === 'done').length;
@@ -506,36 +391,6 @@ function renderOverview() {
         <td class="dim">${esc(i.to)}</td>
         <td class="mono small">${esc(i.fmt)}</td></tr>`).join('') + '</tbody>';
 
-  /* 今日三件事：跨三部分取 */
-  const todos = [];
-  const seen = new Set();
-  const add = (t, d, st) => { if (!seen.has(t)) { seen.add(t); todos.push([t, d, st]); } };
-  for (const pid of PARTS) {
-    const next = (STATE.flows[pid] || []).find(s => s.state === 'todo' || s.state === 'doing');
-    if (next) { add(`${next.id.toUpperCase()} ${next.name}`, next.accept, next.state); break; }
-  }
-  if (!STATE.labs.length)
-    add('实验板块填写', 'A/B/C 各部分的实验 —— 项目名称 / 流程 / 实验数据 / 结果，由你自己添加', 'todo');
-  const blocked = [];
-  for (const pid of PARTS)
-    for (const s of (STATE.flows[pid] || []))
-      if (s.state === 'blocked') blocked.push(s);
-  if (blocked.length)
-    add(`${blocked[0].id.toUpperCase()} ${blocked[0].name}（受阻）`, blocked[0].trap, 'blocked');
-  else
-    add('上传一条 DIC 结果', '参数引用必填，归档路径自动拼接', 'todo');
-  todos.length = Math.min(todos.length, 3);
-
-  $('#ov-todo').innerHTML = todos.length ? todos.map(([t, d, st], i) => {
-    const [lab, cls] = STEP_STATE[st] || STEP_STATE.todo;
-    return `<div class="step">
-      <div class="no">${i + 1}</div>
-      <div><h3>${esc(t)}<span class="badge ${cls}">${lab}</span></h3>
-        <div class="dim small">${esc(d)}</div></div>
-    </div>`;
-  }).join('') : `<div class="card-b dim small">三个部分的流程全部完成。</div>`;
-
-  renderOverviewTeacher();
   renderOverviewStatus();
 }
 
@@ -555,13 +410,12 @@ function renderOverviewStatus() {
     return;
   }
   const C = OV.capabilities;
+  /* 卡片只留单人工作台里真实存在的东西：上传台账 / 老师任务 / 冲突 / 名词草稿
+     都随多人协作模块一起下线了，再摆着只会显示一排 0（决策 D10）。 */
   const cards = [
     { v: C.lab_total, l: '实验总数', x: `进行中 ${C.lab_doing} · 受阻 ${C.lab_blocked}`, acc: !!C.lab_doing },
-    { v: C.upload_total, l: '已上传结果', x: '含归档路径与参数引用' },
-    { v: C.task_open + C.task_doing, l: '老师布置未完成', x: `进行中 ${C.task_doing}` },
-    { v: C.conflict_open, l: '未解决冲突', x: C.conflict_open ? '冲突不许静默覆盖' : '三方口径一致', warn: !!C.conflict_open },
-    { v: C.draft_pending, l: '待审阅名词草稿', x: C.draft_pending ? '审阅后才进名词页' : '没有积压' },
-    { v: C.sample_active, l: '原始采集记录', x: '采样台账（刻意为空）' },
+    { v: STATE.capPairs == null ? '…' : STATE.capPairs, l: '已拍对数', x: '读自拍图程序的会话目录' },
+    { v: STATE.capSessions == null ? '…' : STATE.capSessions, l: '采集会话', x: '05_标定方案\data\runs 下的会话数' },
   ];
   host.innerHTML = cards.map(c => `<div class="card"><div class="card-b">
     <div class="stat">
@@ -580,27 +434,17 @@ function renderOverviewStatus() {
       <div class="card"><div class="card-b">
         <div class="dock-h"><span>下一步</span></div>
         ${next ? `<div class="ovlist-i"><span class="badge warn">${esc(next.status)}</span>
-          <span class="who">${esc(next.step_id.toUpperCase())}</span></div>` : '—'}
-        <div class="mt2"><span class="link small" data-goview="a-flow">去流程页改状态 ▸</span></div>
+          <span class="who">${esc(next.step_id.toUpperCase())}</span></div>`
+          : '<span class="tiny muted">流程步骤都已完成</span>'}
+
       </div></div>
       <div class="card"><div class="card-b">
-        <div class="dock-h"><span>待验收 ${revs.length}</span></div>
-        <div class="ovlist">${revs.length ? revs.map(r => `<div class="ovlist-i rev-i ${r.kind === 'lab' ? 'ok' : ''}">
-          <span class="badge">${esc(r.part || '-')}</span>
-          <span class="what">${esc(r.label)}</span>
-          <span class="when">${esc(r.who || '')}</span></div>`).join('')
-          : '<span class="tiny muted">没有待验收项</span>'}</div>
-      </div></div>
-      <div class="card"><div class="card-b">
-        <div class="dock-h"><span>最近动静</span></div>
-        <div class="ovlist">${acts.length ? acts.map(a => `<div class="ovlist-i">
-          <span class="who">${esc(a.who)}</span>
-          <span class="what">${esc(a.what)}</span>
-          <span class="when">${esc((a.when || '').slice(5, 16))}</span></div>`).join('')
-          : '<span class="tiny muted">还没有上传或发布记录</span>'}</div>
-        ${owners.length ? `<div class="hr"></div><div class="dock-h"><span>参与人</span></div>
-          <div class="dock-b">${owners.map(([w, n]) => `<div class="dock-row">
-            <span class="k">${esc(w || '未署名')}</span><span class="v mono">${n} 条实验</span></div>`).join('')}</div>` : ''}
+        <div class="dock-h"><span>去哪里看</span></div>
+        <div class="ovlist">
+          <div class="ovlist-i"><span class="what">讲义：第0–4章 + 附录，按章节读</span></div>
+          <div class="ovlist-i"><span class="what">线性代数：10 篇，正文里的术语可点过去</span></div>
+          <div class="ovlist-i"><span class="what">实验一/二：记录 + 一键调用拍图程序</span></div>
+        </div>
       </div></div>
     </div>`);
 }
@@ -865,42 +709,6 @@ function figStrip(termId) {
     }).join('')}</div>
   </div>`;
 }
-
-function renderFigures() {
-  const host = $('#fig-list');
-  if (!host) return;
-  const all = allFigures();
-  const cur = STATE.figFilter || 'all';
-  const chapters = Array.from(new Set(all.map(f => f.chapter || '未分章')));
-  $('#fig-filter').innerHTML =
-    [`<span class="chip ${cur === 'all' ? 'on' : ''}" data-ff="all">全部 ${all.length}</span>`]
-      .concat(chapters.map(c => {
-        const n = all.filter(f => (f.chapter || '未分章') === c).length;
-        return `<span class="chip ${cur === c ? 'on' : ''}" data-ff="${esc(c)}">${esc(c)} ${n}</span>`;
-      })).join('');
-
-  if (!all.length) {
-    host.innerHTML = `<div class="empty"><div class="big">还没有讲义配图</div>
-      <div class="sm">配图是从老师的讲义 docx 里抽出来的。把 docx 路径传给
-      <span class="mono">scripts/extract_figures.py</span> 重新生成
-      <span class="mono">data/figures.json</span> 与 <span class="mono">app/static/figures/</span> 即可；
-      抽出后名词卡会自动挂上相关的那几张。</div></div>`;
-    return;
-  }
-
-  const show = cur === 'all' ? all : all.filter(f => (f.chapter || '未分章') === cur);
-  const groups = Array.from(new Set(show.map(f => f.chapter || '未分章')));
-  host.innerHTML = groups.map(g => {
-    const items = show.filter(f => (f.chapter || '未分章') === g);
-    return `<div class="sec-t"><h2>${esc(g)}</h2>
-        <span class="hint">${items.length} 张 · 点开放大</span></div>
-      <div class="figgrid">${items.map(f => figCard(f, all.indexOf(f))).join('')}</div>`;
-  }).join('');
-}
-
-/* ============================================================ 复述（§3.1 教学闭环） */
-/* 复述区是名词卡的**输出**部分：卡片负责讲，这里负责检验「你有没有真的讲得出来」。
-   评分完全在服务端离线算（app/learn.py），前端只负责收集四问与显示结论。 */
 
 function reciteBadge(tid) {
   const m = STATE.reciteMastery[tid];
@@ -1352,53 +1160,6 @@ function updatePreview() {
 
 /* ============================================================ ③ 同步 */
 /* ==================================================== 总览 · 老师布置 */
-function renderOverviewTeacher() {
-  const box = $('#ov-teacher');
-  if (!box) return;
-  const tasks = STATE.tasks.filter(t => t.status !== 'closed');
-  const tlabs = STATE.labs.filter(l => l.origin === 'teacher');
-  if (!tasks.length && !tlabs.length) {
-    box.innerHTML = `<div class="card-b dim small">
-      老师还没有布置任务或实验。老师在左侧「讲课台」发布后，这里会出现。</div>`;
-    return;
-  }
-  let html = '';
-  tasks.forEach(t => {
-    const cls = TASK_BADGE[t.status] || 'muted';
-    html += `<div class="step">
-      <div class="no">✓</div>
-      <div><h3>${esc(t.title)}<span class="badge ${cls}">${TASK_LABEL[t.status] || t.status}</span>
-        <span class="spacer"></span>
-        <span class="row tight" style="gap:4px">
-          ${t.status === 'open' ? `<span class="chip" data-tk="${esc(t.id)}" data-ts="doing">开始做</span>` : ''}
-          ${t.status !== 'done'
-            ? `<span class="chip" data-tk="${esc(t.id)}" data-ts="done">标为完成</span>`
-            : `<span class="chip" data-tk="${esc(t.id)}" data-ts="doing">重新打开</span>`}
-        </span></h3>
-        ${t.brief ? `<div class="dim small">${rich(t.brief)}</div>` : ''}
-        <div class="tiny muted mt2 mono">${esc(t.id)} · 归属 ${esc(t.part)}${t.due ? ' · 截止 ' + esc(t.due) : ''}</div>
-      </div></div>`;
-  });
-  tlabs.forEach(l => {
-    html += `<div class="step">
-      <div class="no">${esc(l.part)}</div>
-      <div><h3>${esc(l.name)}
-        <span class="badge warn">老师发布</span>
-        <span class="badge ${STATUS_BADGE[l.status]}">${STATUS_LABEL[l.status]}</span>
-        <span class="spacer"></span>
-        <span class="chip" data-golab="${esc(l.part)}">去实验页填写</span></h3>
-        ${l.goal ? `<div class="dim small">${esc(l.goal)}</div>` : ''}
-        <div class="tiny muted mt2 mono">${esc(l.id)}${l.method ? ' · 方法：' + esc(l.method) : ''}</div>
-      </div></div>`;
-  });
-  box.innerHTML = html;
-}
-
-/* ==================================================== 讲课台（老师） */
-let editingHandout = null;   // 正在编辑的讲义 id（null = 新建）
-let editingDraft = null;     // 正在展开编辑的草稿 id
-let draftFilter = 'draft';
-let dFiles = [];             // 新建讲义待挂的附件
 
 function renderReciteRecords() {
   const t = $('#rc-list');
@@ -1423,149 +1184,7 @@ function renderReciteRecords() {
 }
 
 /* 任务可以挂到某个实验上（可选）—— 下拉跟着实验列表走，保留已选值 */
-function fillTeacherSelects() {
-  const sel = $('#t-lab');
-  if (!sel) return;
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">不关联</option>' +
-    STATE.labs.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
-  if (prev && STATE.labs.some(l => l.id === prev)) sel.value = prev;
-}
 
-/* ---- ① 讲义 ---- */
-function renderHandouts() {
-  const rows = STATE.handouts;
-  $('#h-list').innerHTML = rows.length
-    ? `<thead><tr><th>标题</th><th>部分</th><th class="num">字数</th>
-        <th class="num">已生成</th><th>更新时间</th><th></th></tr></thead><tbody>` +
-      rows.map(h => `<tr>
-        <td><b>${esc(h.title)}</b>${(h.files || []).length
-          ? `<div class="tiny muted mt2">附件 ${(h.files || []).length} 个</div>` : ''}</td>
-        <td><span class="badge">${esc(h.part)}</span></td>
-        <td class="num">${(h.body || '').length}</td>
-        <td class="num">${h.gen_count || 0}</td>
-        <td class="mono small muted">${esc(h.updated_at)}</td>
-        <td class="nowrap">
-          <button class="btn sm primary" data-hgen="${esc(h.id)}">解析生成</button>
-          <button class="btn sm" data-hedit="${esc(h.id)}">编辑</button>
-          <button class="btn sm danger" data-hdel="${esc(h.id)}">删除</button>
-        </td></tr>`).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">
-        还没有讲义。把讲义正文粘到上面的框里，点「保存讲义」—— 保存后会自动跑一遍解析，
-        名词卡草稿就出现在 ② 里。</td></tr></tbody>`;
-}
-
-/* ---- ② 名词卡草稿 ---- */
-function draftCard(d) {
-  const open = editingDraft === d.id;
-  const published = d.status === 'published';
-  const discarded = d.status === 'discarded';
-  const ev = d.evidence || {};
-  const dupLive = d.dup_with && STATE.terms.some(t => t.id === d.dup_with);
-
-  const segs = DRAFT_SEGS.map(([k, num, label, hint]) => {
-    const v = d[k] || '';
-    let body;
-    if (open) {
-      body = `<textarea class="textarea${(k === 'formula' || k === 'code') ? ' mono' : ''}"
-        data-dk="${k}" rows="${(k === 'formula' || k === 'code') ? 2 : 3}"
-        placeholder="${esc(hint)}">${esc(v)}</textarea>`;
-    } else if (!v) {
-      body = `<span class="muted small">讲义里没写 → 待补充</span>`;
-    } else if (k === 'formula') {
-      body = `<div class="formula fx-wrap">${renderFormula(v)}</div>`;
-    } else if (k === 'code') {
-      body = `<span class="code">${rich(v)}</span>`;
-    } else {
-      body = rich(v);
-    }
-    return `<div class="feyn"><div class="lab"><span class="n">${num}</span>${label}</div>
-      <div class="val">${body}</div></div>`;
-  }).join('');
-
-  let acts;
-  if (open) {
-    acts = `<button class="btn sm primary" data-dsave="${esc(d.id)}">保存</button>
-            <button class="btn sm" data-dedit="${esc(d.id)}">取消</button>`;
-  } else if (published || discarded) {
-    acts = `<button class="btn sm danger" data-ddel="${esc(d.id)}">删除草稿</button>`;
-  } else {
-    acts = `<button class="btn sm" data-dedit="${esc(d.id)}">编辑</button>`
-      + (dupLive
-        ? `<button class="btn sm primary" data-dpub="${esc(d.id)}" data-mode="merge">并入 ${esc(d.dup_with)}</button>
-           <button class="btn sm" data-dpub="${esc(d.id)}" data-mode="rename">另存为新卡</button>`
-        : `<button class="btn sm primary" data-dpub="${esc(d.id)}" data-mode="rename">发布到名词解释页</button>`)
-      + `<button class="btn sm ghost" data-dpub="${esc(d.id)}" data-mode="skip">丢弃</button>`;
-  }
-
-  const tail = [
-    `来源：讲义 <span class="mono">${esc(d.handout_id || '—')}</span>`,
-    ev.section ? `小节「${esc(ev.section)}」` : '',
-    ev.def ? `原文「${esc(ev.def)}」` : '',
-    ev.from_heading ? `<span class="badge warn">标题型候选</span>` : '',
-    (d.needs || []).length ? `缺：${d.needs.map(x => SEG_NAME[x] || x).join('、')}` : '',
-    d.origin === 'manual' ? '老师手写' : '',
-  ].filter(Boolean).join(' · ');
-
-  return `<div class="term">
-    <div class="term-h">
-      <span class="badge ${CONF_BADGE[d.confidence]}">${d.coverage}/5 · ${CONF_LABEL[d.confidence]}</span>
-      <span class="t">${esc(d.term)}</span>
-      ${d.en ? `<span class="en">${esc(d.en)}</span>` : ''}
-      <span class="badge">${esc(d.part)}</span>
-      <span class="badge">${esc(d.grp)}</span>
-      ${dupLive ? `<span class="badge warn">与已有卡 ${esc(d.dup_with)} 重名</span>` : ''}
-      ${published ? `<span class="badge ok">已发布 ${esc(d.published_id)}</span>` : ''}
-      ${discarded ? `<span class="badge muted">已丢弃</span>` : ''}
-      <span class="spacer"></span>
-      <span class="row tight" style="gap:6px">${acts}</span>
-    </div>
-    <div class="term-b">${segs}</div>
-    <div class="term-f tiny muted">${tail}</div>
-  </div>`;
-}
-
-/* ---- ③ 任务 ---- */
-async function renderFeedback() {
-  const host = $('#fb-list');
-  if (!host) return;
-  let rows = [];
-  try {
-    rows = await API.feedback.list();
-  } catch (e) {
-    $('#fb-stat').textContent = '反馈读不到：' + e.message;
-    return;
-  }
-  STATE.feedback = rows;
-  const nNew = rows.filter(r => r.status === 'new').length;
-  $('#fb-stat').textContent = rows.length
-    ? `共 ${rows.length} 条，其中待处理 ${nNew} 条`
-    : '还没有人提过意见 —— 把侧栏左下角那个 ✎ 告诉同学';
-  host.innerHTML = rows.length
-    ? `<thead><tr><th>状态</th><th>现象（同学原话）</th><th>在哪</th><th>身份 / 影响</th><th>时间</th><th></th></tr></thead><tbody>` +
-      rows.map(r => {
-        const st = FB_STATUS[r.status] || FB_STATUS.new;
-        return `<tr>
-        <td><span class="badge ${st[1]}">${esc(st[0])}</span></td>
-        <td><b>${esc(r.observed)}</b>
-            ${r.task ? `<div class="dim small mt2">想做的：${esc(r.task)}</div>` : ''}
-            ${r.expectation ? `<div class="dim small">期望：${esc(r.expectation)}</div>` : ''}
-            ${r.note ? `<div class="tiny muted mt2">处理说明：${esc(r.note)}</div>` : ''}</td>
-        <td><span class="mono small">${esc(r.screen || '—')}</span></td>
-        <td><span class="badge">${esc(r.persona)}</span>
-            <span class="tiny muted">${esc(r.friction || '—')} · sev ${r.severity}</span></td>
-        <td class="mono small muted nowrap">${esc(r.created_at)}</td>
-        <td class="nowrap">
-          ${r.status === 'new' ? `<button class="btn sm" data-fb="${r.id}" data-to="triaged">定性</button>` : ''}
-          ${r.status !== 'fixed' ? `<button class="btn sm" data-fb="${r.id}" data-to="fixed">已修复</button>` : ''}
-          ${r.status !== 'wontfix' ? `<button class="btn sm ghost" data-fb="${r.id}" data-to="wontfix">不处理</button>` : ''}
-        </td></tr>`;
-      }).join('') + '</tbody>'
-    : `<tbody><tr><td colspan="6" class="dim small" style="padding:20px 12px">
-        还没有反馈。同学/老师在侧栏左下角点 <b>✎</b> 就能提 —— 只存在本机，不用注册。</td></tr></tbody>`;
-}
-
-/* ---- 讲课台的动作 ---- */
 function resetHandoutForm() {
   editingHandout = null;
   dFiles = [];
@@ -1695,7 +1314,6 @@ function bind() {
   const ff = $('#fig-filter');
   if (ff) ff.addEventListener('click', e => {
     const c = e.target.closest('[data-ff]');
-    if (c) { STATE.figFilter = c.dataset.ff; renderFigures(); }
   });
 
   /* 用户反馈（迭代15）：入口在侧栏左下角 ✎，**任何角色都能提**（同学/老师）。
@@ -1918,8 +1536,7 @@ function bind() {
     if (!g.chapters || !g.chapters.length) return;
     const i = g.chapters.findIndex(c => c.id === guideOpen().chap);
     guideOpen().chap = g.chapters[(i + 1) % g.chapters.length].id;
-    renderGuide();
-  });
+    });
   const guideHost = $('#v-guide');
   if (guideHost) guideHost.addEventListener('click', async e => {
     const r = e.target.closest('[data-read]');
@@ -1939,30 +1556,26 @@ function bind() {
             ch.total = (ch.books || []).reduce((a, b) => a + (b.total || 0), 0);
             ch.percent = ch.total ? Math.round(100 * ch.done / ch.total) : 0;
           })));
-        renderGuide();
-      } catch (err) { toast('进度没存上：' + err.message, 'err'); }
+            } catch (err) { toast('进度没存上：' + err.message, 'err'); }
       return;
     }
     const ch = e.target.closest('[data-gchap]');
     if (ch) {
       const id = ch.dataset.gchap;
       guideOpen().chap = guideOpen().chap === id ? '' : id;
-      renderGuide();
-      return;
+          return;
     }
     const bk = e.target.closest('[data-gbook]');
     if (bk) {
       const k = bk.dataset.gbook, o = guideOpen();
       o.books[k] = o.books[k] === false ? true : false;
-      renderGuide();
-      return;
+          return;
     }
     const sec = e.target.closest('[data-gsec]');
     if (sec) {
       const id = sec.dataset.gsec, o = guideOpen();
       o.sections[id] = !o.sections[id];
-      renderGuide();
-      return;
+          return;
     }
   });
 

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css?v=20261128d">
-<link rel="stylesheet" href="/static/css/theme.css?v=20261128d">
-<link rel="stylesheet" href="/static/css/components.css?v=20261128d">
-  <link rel="stylesheet" href="/static/css/handout.css?v=20261128d">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261128h">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261128h">
+<link rel="stylesheet" href="/static/css/components.css?v=20261128h">
+  <link rel="stylesheet" href="/static/css/handout.css?v=20261128h">
 </head>
 <body>
 
@@ -34,8 +34,6 @@
       <div class="nav-group-t">讲义</div>
       <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–D，按章节读，支持章节跳转与交叉引用">
         <span class="idx">▤</span><span class="lbl">讲义正文</span><span class="dot" id="d-handout"></span></div>
-      <div class="nav-i" data-v="figures" title="讲义里引用的图 —— 缺图的会标出来">
-        <span class="idx">▦</span><span class="lbl">讲义配图</span><span class="dot" id="d-figures"></span></div>
     </div>
 
     <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
@@ -104,7 +102,7 @@
           <span class="tiny muted">实验记录 + 上传台账 + 已归档文件 + 自动生成的交付说明 —— 中期/答辩前点一下，拿到能直接交的文件</span>
         </div>
 
-        <div class="sec-t"><h2>现在什么状态</h2><span class="hint">实时读自已有的进度 / 实验 / 上传 / 冲突 / 草稿表 —— 没有新增任何接口或数据表</span></div>
+        <div class="sec-t"><h2>现在什么状态</h2><span class="hint">实时读自已有的进度 / 实验表 + 拍图程序的会话目录 —— 没有新增任何接口或数据表</span></div>
         <div class="grid g4" id="ov-status"><div class="empty sm">读取中…</div></div>
 
         <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
@@ -113,29 +111,9 @@
         <div class="sec-t"><h2>数据接口链</h2><span class="hint">三人协作的粘合剂 —— 改接口 = 全员返工，改前必须三方确认</span></div>
         <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"></table></div></div>
 
-        <div class="sec-t"><h2>今日三件事</h2><span class="hint">跨三个部分，按推进顺序排</span></div>
-        <div class="card"><div class="card-b flush" id="ov-todo"></div></div>
-
-        <div class="sec-t"><h2>老师布置</h2><span class="hint">任务与待完成的实验 —— 由老师在「讲课台」发布</span></div>
-        <div class="card"><div class="card-b flush" id="ov-teacher"></div></div>
       </section>
 
       <!-- ------------------------ 讲义与资料（迭代10，只读） ------------------------ -->
-      <!-- 学生在自己那一侧第一次有了"老师发的文件在哪"的答案。讲义正文用自研极简
-           Markdown 渲染（md.js），附件按类型分流打开：PDF 走浏览器内置阅读器
-           （<iframe>，零第三方资产），图片 <img>，其余一律给下载 + 一句说明。 -->
-      <section class="view" id="v-figures">
-        <div class="callout mt2"><span class="ic"></span><div>
-          <b>讲义配图</b> —— 从讲义 docx 里抽出来的插图，按章节分组。
-          <b>点任意一张放大</b>，放大后可用 <span class="mono">← →</span> 翻页、<span class="mono">Esc</span> 关闭；
-          名词解释页里相关的图会直接挂在对应名词卡下面，和动画对照着看。
-        </div></div>
-        <div class="row mt3" id="fig-filter"></div>
-        <div id="fig-list" class="mt3"></div>
-      </section>
-
-      <!-- ------------------------ 各部分 · 流程 ------------------------ -->
-      <!-- A / B / C 三份同构，由 app.js 按 part 渲染 -->
       <section class="view" id="v-algebra">
         <div class="hd-wrap">
           <aside class="hd-tree" id="alg-tree"><div class="empty sm">读取中…</div></aside>
@@ -344,25 +322,15 @@
   </div>
 </div>
 
-<!-- ============================ 配图放大（lightbox） ============================ -->
-<div class="lightbox" id="lightbox" hidden>
-  <button class="lb-x" id="lb-close" type="button" aria-label="关闭">✕</button>
-  <button class="lb-arrow lb-prev" id="lb-prev" type="button" aria-label="上一张">‹</button>
-  <button class="lb-arrow lb-next" id="lb-next" type="button" aria-label="下一张">›</button>
-  <figure class="lb-fig">
-    <img id="lb-img" alt="">
-    <figcaption id="lb-cap"></figcaption>
-  </figure>
-</div>
 
 <!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
      一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
-<script src="/static/js/data.js?v=20261128d"></script>
-<script src="/static/js/latex.js?v=20261128d"></script>
-<script src="/static/js/md.js?v=20261128d"></script>
-<script src="/static/js/anim.js?v=20261128d"></script>
-<script src="/static/js/app.js?v=20261128d"></script>
-  <script src="/static/js/handout.js?v=20261128d"></script>
+<script src="/static/js/data.js?v=20261128h"></script>
+<script src="/static/js/latex.js?v=20261128h"></script>
+<script src="/static/js/md.js?v=20261128h"></script>
+<script src="/static/js/anim.js?v=20261128h"></script>
+<script src="/static/js/app.js?v=20261128h"></script>
+  <script src="/static/js/handout.js?v=20261128h"></script>
 </body>
 </html>

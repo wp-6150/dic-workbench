@@ -164,6 +164,27 @@ def split_sections(raw: str):
     return intro, sections
 
 
+IMG_SRC_RE = re.compile(r'src="assets/img/([^"]+)"')
+
+
+def fix_images(fragment: str, static_figs: set) -> tuple:
+    """把正文里的 src="assets/img/x.webp" 改写成工作台能发的 /static/figures/x.webp。
+
+    为什么在生成阶段改而不是运行时：图片与讲义文本一一对应，路径写死在一处才好核对；
+    缺图则原样保留并在 missing_images 里登记，页面渲染成占位（不偷偷换图）。
+    """
+    missing = []
+
+    def repl(m):
+        name = m.group(1)
+        if name in static_figs:
+            return 'src="/static/figures/%s"' % name
+        missing.append(name)
+        return m.group(0)
+
+    return IMG_SRC_RE.sub(repl, fragment), missing
+
+
 def figures_in(fragment: str) -> list:
     out = []
     for m in re.finditer(r"<figure.*?</figure>", fragment, re.S):
@@ -224,6 +245,8 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
         for s in secs:
             used = set()          # 一节之内每个线代术语只链第一次
             body, hits = linkify(s["html"], all_sec_ids, fig_ids, alg_ids, all_sub_ids, used)
+            body, miss = fix_images(body, static_figs)
+            missing_imgs.extend(miss)
             subs = []
             for sub in s["subs"]:
                 sub_body, sub_hits = linkify(sub["html"], all_sec_ids, fig_ids, alg_ids, all_sub_ids, used)
@@ -241,9 +264,6 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
             for fg in figs:
                 fg["id"] = "fig-" + re.sub(r"[^\d.]", "", fg["label"]).replace(".", "-") if fg["label"] else ""
                 all_figs.append(fg)
-                base = os.path.basename(fg["src"])
-                if base and base not in static_figs:
-                    missing_imgs.append(base)
             sec_out.append({
                 "id": s["id"], "num": s["num"], "title": s["title"], "html": body,
                 "text": strip_tags(body), "figures": figs, "subs": subs,

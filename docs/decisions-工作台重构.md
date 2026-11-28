@@ -114,3 +114,22 @@
   就生成一节「本章导语」，保证零丢失（重建后 9 章 / 53 节，含 9 个导语节）。
 - **多人协作模块按 D10 整体删除**：30 条后端路由（uploads / conflicts / sync / teacher）、14 个前端视图、
   11 个渲染函数；删后 `py_compile`、`node --check` 全过，六页控制台零报错，被删接口实测 404。
+
+## 六、第二轮补充（2026-11-28 晚）
+
+- **讲义配图接进来了**：图放在 `01_讲义/assets/img`（33 张），拷进 `app/static/figures/`（同名），
+  并由 `build_handout_content.py` 在生成阶段把正文里的 `assets/img/x.webp` 改写成
+  `/static/figures/x.webp`。为什么在生成阶段改：路径只有一处真源，缺图也由同一处登记。
+- **去掉三块**（用户明确不要）：「讲义配图」侧栏项与视图、「今日三件事」、「老师布置」。
+  状态卡墙里「已上传结果 / 老师布置未完成 / 未解决冲突 / 待审名词草稿」四张也一起删 —— 它们属于已下线的多人模块，
+  摆着只会常年显示 0；换成「已拍对数 / 采集会话」，读自拍图程序的会话目录。
+- **步 9 上锁**：加了 `.githooks/pre-commit`（规则见 `scripts/git_pre_commit.py`）。实测：
+  塞一个 25 KB 的 md 进暂存区，提交被拦下并打印原因；合法提交照常通过。
+- **步 11 验收**：新增 `scripts/accept.py`，一条命令跑完 7 条验收句。实测：把某张卡的
+  「定义」改成 3 个字 → 报 2 条红、退出码 1；还原后全绿、退出码 0。
+- **步 14 保养（部分）**：删掉 7 个指向已删节点且无人调用的渲染函数（fillTeacherSelects / renderHandouts /
+  draftCard / renderGuide / renderGuideChaps / renderGuideBody / partEntries），app.js 从 99.6 KB 降到 95 KB 以下；
+  顺手修掉一个真 bug —— `load()` 里还在调已删的 `loadGuide()`，会让整页停在「未连接」。
+- **剩余欠账（写在这里，不靠记忆）**：app.js 里仍有 A/B/C 三部分的流程渲染（renderFlow / renderDock /
+  renderTerms / renderLabs）与旧 guide 的事件处理器，它们指向已删节点、靠空壳元素兜住不再报错；
+  清它们要连 总览的「三个部分」一起重构，排到下一次拆 app.js 时做。

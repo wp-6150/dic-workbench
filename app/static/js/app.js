@@ -126,7 +126,7 @@ const VIEWS = {
      原 guide（三章节）、docs、a/b/c-*、upload、sync、teacher 已按
      docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
   handout: ['讲义', '第0–4章 + 附录 A–D —— 章节跳转与交叉引用'],
-  algebra: ['线性代数', '独立一册：矩阵乘法 … 矩阵分解，正文里的 §小节 与 L07 互链'],
+  algebra: ['线性代数', '独立一册 8 篇：奇异值分解 / RQ 分解 / 最小二乘 / 本质矩阵与三角化 —— 与讲义 §小节双向互链'],
   lab1: ['实验一 · 单目标定', '记录 + 一键调用拍照程序；标定计算在外部跑'],
   lab2: ['实验二 · 双目标定', '双机同步采集 + 立体标定记录；标定计算在外部跑'],
   tools: ['工具', '交付包导出 + 自检清单'],
@@ -276,72 +276,15 @@ function guideOpen() {
   return STATE.guideOpen;
 }
 
-function readStat(s) {
-  const cur = s.status || '未读';
-  const btns = ['未读', '在读', '已懂'].map(v =>
-    `<button data-read="${esc(s.id)}" data-to="${v}" class="${v === cur ? 'on' : ''}">${v}</button>`
-  ).join('');
-  return `<span class="gstat" onclick="event.stopPropagation()">${btns}</span>`;
-}
-
 /* 讲义正文里混着 markdown（标题 / 图 / 表格 / 公式），必须过 MD.render 才不至于
    把 `![图1.1 …](…)` 原样显示出来。这也是修 md.js 双重转义那条路线的真实用户。 */
-function sectionBody(body) {
-  if (!body) return '<div class="empty sm">这一节没有正文</div>';
-  return window.MD ? `<div class="doc-b md">${MD.render(body)}</div>` : nl2br(body);
-}
-
-/* 挂在节下的名词解释：只列「这个词在这一节出现过」，完整卡片仍在名词解释页 */
-function termsBlock(terms) {
-  if (!terms.length) return '';
-  return `<div class="gterms"><div class="gt-t">本节名词解释（${terms.length}）</div>`
-    + terms.map(t => `<div class="gterm"><span class="gt-n">${esc(t.term)}</span>`
-        + (t.en ? ` <span class="tiny muted">${esc(t.en)}</span>` : '')
-        + `<div class="mt1 small">${rich(t.def || '')}</div></div>`).join('')
-    + `</div>`;
-}
 
 /* 代码对照卡（用户 m00663 只选了这一种形态）：函数 → 作用 → 对应公式 → 对应数据文件。
    按 section 挂在讲义小节下，和名词解释并列 —— 讲义的 §1.6/§2.7/§3.5/§4.7
    本来就是「代码对照」小节，卡片上那四行就是它的正文结构。 */
-function codeBlock(refs) {
-  if (!refs.length) return '';
-  const cards = refs.map(r => {
-    const fx = r.formula ? `<div class="cr-fx">${renderFormula(r.formula)}</div>` : '';
-    const code = r.code
-      ? `<div class="cr-code"><span class="tiny muted">代码</span><pre class="mono">${esc(r.code)}</pre></div>` : '';
-    return `<div class="cr">
-      <div class="cr-h"><span class="cr-n">${esc(r.name)}</span>`
-        + (r.func ? `<span class="cr-f tiny mono muted">${esc(r.func)}</span>` : '') + `</div>
-      <div class="cr-b">
-        <div class="cr-w"><span class="tiny muted">作用</span><div class="small">${rich(r.what)}</div></div>
-        ${fx}
-        <div class="cr-file"><span class="tiny muted">数据文件</span> <span class="mono small">${esc(r.file)}</span></div>
-        ${code}
-        ${r.src ? `<div class="tiny dim mt1">出处：${esc(r.src)}</div>` : ''}
-      </div></div>`;
-  }).join('');
-  return `<div class="gcode"><div class="gt-t">代码对照（${refs.length}）</div>${cards}</div>`;
-}
-
-/* 按小节标题索引，与 termsBySection 同一个键约定 */
-function codeRefsBySection() {
-  if (STATE._codeBySection) return STATE._codeBySection;
-  const out = {};
-  (STATE.codeRefs || []).forEach(r => {
-    const k = (r.section || '').trim();
-    if (!k) return;
-    (out[k] = out[k] || []).push(r);
-  });
-  STATE._codeBySection = out;
-  return out;
-}
 
 /* 目录树的节 → 名词卡的 section 键。两者都是「N.N 小节名」这一个字符串，
    拿 title 直接查表即可；单独抽成函数是为了把这个约定写在一处。 */
-function sectionKey(s) {
-  return (s.title || '').trim();
-}
 
 function termsBySection() {
   if (STATE._termsBySection) return STATE._termsBySection;

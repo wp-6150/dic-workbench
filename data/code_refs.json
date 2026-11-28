@@ -65,7 +65,7 @@
   },
   {
    "name": "张正友标定 estimateCameraParameters",
-   "section": "3.5 DuoDIC 代码对照",
+   "section": "3.6 DuoDIC 代码对照",
    "func": "estimateCameraParameters(imagePoints, worldPoints, ...)   — 单目标定",
    "what": "张正友标定法的实现：用多张不同角度的棋盘格，一次解出内参、畸变系数与外参。先把每张图的平面单应性解出来建立约束，再非线性最小化重投影误差。",
    "formula": "H=K\\,[\\,r_1\\ \\ r_2\\ \\ t\\,]",
@@ -75,7 +75,7 @@
   },
   {
    "name": "双目标定 stereoCameraCalibrator",
-   "section": "3.5 DuoDIC 代码对照",
+   "section": "3.6 DuoDIC 代码对照",
    "func": "stereoCameraCalibrator(folder1, folder2, squareSize)   — STEP1，67 行",
    "what": "同时标定左右两个相机，除了各自的内参畸变，还给出两者之间的 R、t。图形界面交互完成；在单目标定的基础上追加极线约束，最小化两相机的**联合**重投影误差。",
    "formula": "\\min\\sum_{i}\\left(\\left\\|x_{1i}-\\hat{x}_{1i}\\right\\|^{2}+\\left\\|x_{2i}-\\hat{x}_{2i}\\right\\|^{2}\\right)",
@@ -85,7 +85,7 @@
   },
   {
    "name": "重投影误差 reprojectionErrors",
-   "section": "3.5 DuoDIC 代码对照",
+   "section": "3.6 DuoDIC 代码对照",
    "func": "reprojectionErrors（triangulate 的第二个返回值）   — STEP3 第 93 行",
    "what": "每个点的重建误差 —— 把三角化得到的 3D 点重新投影回两个相机，和原始像素比对，差多少就是多少。用来逐点判断可信度。",
    "formula": "$e=\\left\\|\\,\\hat{x}-x\\,\\right\\|_{2}$",
@@ -95,7 +95,7 @@
   },
   {
    "name": "DLT 三角化 triangulate",
-   "section": "4.7 DuoDIC 代码对照",
+   "section": "4.8 DuoDIC 代码对照",
    "func": "triangulate(ptsL, ptsR, stereoParams)   — STEP3 第 92 行",
    "what": "由左右相机的同名像点反推 3D 坐标，是整个重建的核心一步。输入必须是去畸变后的点；解的是方程组 $A\\,X=0$，取最小奇异值对应的右奇异向量（DLT，Hartley & Zisserman §12.2）。",
    "formula": "$A\\,X=0$",
@@ -105,7 +105,7 @@
   },
   {
    "name": "刚体运动消除 rigidTransformation",
-   "section": "4.7 DuoDIC 代码对照",
+   "section": "4.8 DuoDIC 代码对照",
    "func": "rigidTransformation(Pfrom, Pto)   — STEP4 第 56 行",
    "what": "把整块试件的整体平移+旋转扣掉，只留下真正的变形。不做这一步，试件被碰一下都会被算成「变形」。做法是 SVD 最小二乘。",
    "formula": "$R=U S V^{\\top},\\qquad t=c_{to}-R\\,c_{from}$",
@@ -115,7 +115,7 @@
   },
   {
    "name": "TCPE 变形与应变 triSurfaceDeformation",
-   "section": "4.7 DuoDIC 代码对照",
+   "section": "4.8 DuoDIC 代码对照",
    "func": "triSurfaceDeformation(F, Vref, Vdef)   — STEP4 第 76 行",
    "what": "在三角面片网格上算出变形梯度、应变张量、主应变方向等 20 多个字段。到这一步才真正回答「试件变形多少」。主拉伸就是 Cauchy-Green 张量的特征值。",
    "formula": "$F=\\partial x/\\partial X,\\qquad C=F^{\\top}F$",
@@ -125,7 +125,7 @@
   },
   {
    "name": "数据流：四个 .mat",
-   "section": "4.7 DuoDIC 代码对照",
+   "section": "4.8 DuoDIC 代码对照",
    "func": "（不是函数，是四个阶段的落盘文件）",
    "what": "看一眼就知道「现在做到哪一步、下一步吃什么」。四步之间只靠这四个文件传递，没有别的通道。",
    "formula": "$\\text{STEP1}\\to\\text{STEP2}\\to\\text{STEP3}\\to\\text{STEP4}$",

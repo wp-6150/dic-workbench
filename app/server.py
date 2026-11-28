@@ -788,14 +788,12 @@ def api_params_refs():
     }
 
 
-@app.get("/api/uploads")
 def api_uploads():
     conn = db.connect()
     return [upload_row(r) for r in conn.execute(
         "SELECT * FROM upload_log ORDER BY id DESC LIMIT 200")]
 
 
-@app.post("/api/uploads/preview")
 def api_upload_preview(payload: dict):
     """只做路径拼接与校验，不落库 —— 供前端实时预演。"""
     lab_type = (payload.get("lab_type") or "").strip()
@@ -821,7 +819,6 @@ def api_upload_preview(payload: dict):
     }
 
 
-@app.post("/api/uploads")
 def api_upload_add(payload: dict):
     lab_type = (payload.get("lab_type") or "").strip()
     member = (payload.get("member") or "").strip()
@@ -848,34 +845,13 @@ def api_upload_add(payload: dict):
     return {"ok": True, "id": rid, "archive_path": ap}
 
 
-@app.post("/api/uploads/file")
-async def api_upload_file(file: UploadFile = File(...),
-                          lab_type: str = Form("results"),
-                          member: str = Form("A"),
-                          date: str = Form(""),
-                          version: str = Form("v1.0")):
-    """真实落盘：uploads/<实验类型>/<成员>/<日期>_<版本>/<原文件名>"""
-    date = date or datetime.now().strftime("%Y-%m-%d")
-    if member not in ("A", "B", "C"):
-        raise _err(400, "成员必须是 A / B / C", "请重新选择上传人再提交")
-    folder = os.path.join(UPLOADS, archive_path(lab_type, member, date, version).rstrip("/"))
-    os.makedirs(folder, exist_ok=True)
-    raw = await file.read()
-    sha = hashlib.sha256(raw).hexdigest()
-    dest = os.path.join(folder, os.path.basename(file.filename or "unnamed.bin"))
-    with open(dest, "wb") as f:
-        f.write(raw)
-    rel = os.path.relpath(dest, ROOT).replace("\\", "/")
-    return {"ok": True, "rel": rel, "sha256": sha, "size": len(raw), "name": os.path.basename(dest)}
 
 
-@app.get("/api/conflicts")
 def api_conflicts():
     conn = db.connect()
     return [dict(r) for r in conn.execute("SELECT * FROM conflict ORDER BY id DESC")]
 
 
-@app.post("/api/conflicts/{cid}/resolve")
 def api_conflict_resolve(cid: int, payload: dict):
     res = payload.get("resolution") or "manual"
     if res not in ("kept_both", "taken_newer", "manual"):
@@ -887,7 +863,6 @@ def api_conflict_resolve(cid: int, payload: dict):
     return {"ok": True}
 
 
-@app.get("/api/sync")
 def api_sync_list():
     conn = db.connect()
     return [dict(r) for r in conn.execute("SELECT * FROM sync_log ORDER BY id DESC LIMIT 100")]
@@ -1092,7 +1067,6 @@ def api_export_dossier():
 
 
 
-@app.post("/api/sync")
 def api_sync_add(payload: dict):
     ch = payload.get("channel")
     if ch not in ("smb", "git"):
@@ -1130,14 +1104,12 @@ def api_step_set(sid: str, payload: dict):
 #   3. 同名词条**不许静默覆盖** → 自动改名「X（讲义补充）」，两份都留
 # ---------------------------------------------------------------------------
 
-@app.get("/api/teacher/handouts")
 def api_handouts():
     conn = db.connect()
     return [handout_row(r) for r in conn.execute(
         "SELECT * FROM handout ORDER BY seq DESC")]
 
 
-@app.post("/api/teacher/handouts")
 def api_handout_save(payload: dict):
     """新建（不带 id）或更新（带 id）一份讲义。"""
     title = (payload.get("title") or "").strip()
@@ -1167,7 +1139,6 @@ def api_handout_save(payload: dict):
     return {"ok": True, "id": hid}
 
 
-@app.get("/api/teacher/handouts/{hid}")
 def api_handout_get(hid: str):
     conn = db.connect()
     row = conn.execute("SELECT * FROM handout WHERE id=?", (hid,)).fetchone()
@@ -1180,7 +1151,6 @@ def api_handout_get(hid: str):
     return h
 
 
-@app.delete("/api/teacher/handouts/{hid}")
 def api_handout_delete(hid: str):
     """删讲义。**不连带删已发布的卡**（那些已经是资料层的东西了），只删草稿。"""
     with db.tx() as conn:
@@ -1189,13 +1159,11 @@ def api_handout_delete(hid: str):
     return {"ok": True}
 
 
-@app.post("/api/teacher/analyze")
 def api_teacher_analyze(payload: dict):
     """预览：这份讲义看上去能抽出什么（不落库，边写边看）。"""
     return _teacher.analyze(payload.get("body") or payload.get("text") or "")
 
 
-@app.post("/api/teacher/handouts/{hid}/generate")
 def api_handout_generate(hid: str):
     """跑一遍引擎，把候选术语变成草稿。重复点不会产生重复卡。
 
@@ -1252,59 +1220,9 @@ def api_handout_generate(hid: str):
     return {"ok": True, "created": created, "skipped": len(cards) - created, "dups": dups}
 
 
-@app.post("/api/teacher/handouts/file")
-async def api_handout_file(file: UploadFile = File(...)):
-    """讲义附件：落 handouts/<日期>/，正文仍以数据库为准。"""
-    day = datetime.now().strftime("%Y-%m-%d")
-    folder = os.path.join(HANDOUTS, day)
-    os.makedirs(folder, exist_ok=True)
-    raw = await file.read()
-    sha = hashlib.sha256(raw).hexdigest()
-    dest = os.path.join(folder, os.path.basename(file.filename or "unnamed.bin"))
-    with open(dest, "wb") as f:
-        f.write(raw)
-    rel = os.path.relpath(dest, ROOT).replace("\\", "/")
-    return {"ok": True, "name": os.path.basename(dest), "rel": rel,
-            "sha256": sha, "size": len(raw)}
 
 
-@app.post("/api/teacher/handouts/docx")
-async def api_handout_docx(file: UploadFile = File(...)):
-    """讲义 Word 导入：.docx → Markdown（公式由 OMML 转成 `$LaTeX$`）。
 
-    为什么必须有这条：Word 的公式是 OMML（XML 嵌套结构），**用文本方式读会碎成
-    `_tx ,_ty, _tz` 这种碎片**，看上去就是"公式乱码"。转换细节见 `app/docx_ingest.py`。
-
-    **只转换、不落库** —— 老师看过、改过，再用「保存讲义」正式发布；
-    原始 .docx 由既有的 `/api/teacher/handouts/file` 落盘留档。
-    """
-    name = (file.filename or "")
-    if not name.lower().endswith(".docx"):
-        raise _err(400, "只支持 .docx 格式（.doc 是旧格式，读不了）", "请先用 Word 打开、另存为 .docx，再重新导入")
-    raw = await file.read()
-    if len(raw) > 40 * 1024 * 1024:
-        raise _err(400, "文件超过 40MB", "请把讲义按章拆成几份分别上传（每份都会单独保存）")
-
-    tmp = os.path.join(tempfile.gettempdir(), "dic_ho_%s.docx" % uuid.uuid4().hex)
-    try:
-        with open(tmp, "wb") as f:
-            f.write(raw)
-        out = _docx_ingest.docx_to_markdown(tmp)
-    except Exception as exc:                      # 坏 docx 不该把服务带崩
-        raise _err(400, "这份 .docx 解析失败：%s" % exc, "请确认文件没损坏（能用 Word 正常打开）；也可以另存一份新的 .docx 再试")
-    finally:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-
-    return {"ok": True, "filename": name,
-            "markdown": out["markdown"], "stats": out["stats"]}
-
-
-# ---- 名词卡草稿 -----------------------------------------------------------
-
-@app.get("/api/teacher/drafts")
 def api_drafts(status: str = "", handout_id: str = "", part: str = ""):
     q = "SELECT * FROM term_draft WHERE 1=1"
     args: list = []
@@ -1321,7 +1239,6 @@ def api_drafts(status: str = "", handout_id: str = "", part: str = ""):
     return [draft_row(r) for r in db.connect().execute(q, args)]
 
 
-@app.post("/api/teacher/drafts")
 def api_draft_create(payload: dict):
     """老师自己手写一张卡（不靠引擎）。"""
     f = _clean_draft(payload)
@@ -1344,7 +1261,6 @@ def api_draft_create(payload: dict):
     return {"ok": True, "id": did, "coverage": cov, "confidence": conf, "needs": needs}
 
 
-@app.put("/api/teacher/drafts/{did}")
 def api_draft_update(did: str, payload: dict):
     conn = db.connect()
     if not conn.execute("SELECT 1 FROM term_draft WHERE id=?", (did,)).fetchone():
@@ -1458,7 +1374,6 @@ def _do_publish(conn, rows: list, mode: str = "rename") -> dict:
             "backup": backup, "renamed": renamed}
 
 
-@app.post("/api/teacher/drafts/{did}/publish")
 def api_draft_publish(did: str, payload: Optional[dict] = None):
     mode = ((payload or {}).get("mode") or "rename").strip()
     if mode not in ("rename", "merge", "skip"):
@@ -1477,7 +1392,6 @@ def api_draft_publish(did: str, payload: Optional[dict] = None):
     return {"ok": True, "mode": mode, **r}
 
 
-@app.post("/api/teacher/drafts/publish-batch")
 def api_draft_publish_batch(payload: dict):
     ids = payload.get("ids") or []
     if not isinstance(ids, list) or not ids:
@@ -1496,7 +1410,6 @@ def api_draft_publish_batch(payload: dict):
     return {"ok": True, "mode": mode, **r}
 
 
-@app.post("/api/teacher/drafts/{did}/discard")
 def api_draft_discard(did: str):
     with db.tx() as c:
         c.execute("UPDATE term_draft SET status='discarded', updated_at=? WHERE id=?",
@@ -1504,7 +1417,6 @@ def api_draft_discard(did: str):
     return {"ok": True}
 
 
-@app.delete("/api/teacher/drafts/{did}")
 def api_draft_delete(did: str):
     with db.tx() as c:
         c.execute("DELETE FROM term_draft WHERE id=?", (did,))
@@ -1513,14 +1425,12 @@ def api_draft_delete(did: str):
 
 # ---- 任务与实验发布 -------------------------------------------------------
 
-@app.get("/api/teacher/tasks")
 def api_tasks():
     return [task_row(r) for r in db.connect().execute(
         "SELECT * FROM task ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'doing' THEN 1"
         " WHEN 'done' THEN 2 ELSE 3 END, seq")]
 
 
-@app.post("/api/teacher/tasks")
 def api_task_create(payload: dict):
     title = (payload.get("title") or "").strip()
     if not title:
@@ -1545,7 +1455,6 @@ def api_task_create(payload: dict):
     return {"ok": True, "id": tid}
 
 
-@app.post("/api/teacher/tasks/{tid}/status")
 def api_task_status(tid: str, payload: dict):
     st = payload.get("status")
     if st not in ("open", "doing", "done", "closed"):
@@ -1555,14 +1464,12 @@ def api_task_status(tid: str, payload: dict):
     return {"ok": True}
 
 
-@app.delete("/api/teacher/tasks/{tid}")
 def api_task_delete(tid: str):
     with db.tx() as c:
         c.execute("DELETE FROM task WHERE id=?", (tid,))
     return {"ok": True}
 
 
-@app.get("/api/teacher/audit")
 def api_audit():
     """内容台账：谁在什么时候发布了什么、改前备份在哪。"""
     return [dict(r) for r in db.connect().execute(
@@ -1736,11 +1643,11 @@ def _guide() -> dict:
 
     刻意**不走 `_read_json`**：它在文件缺失时会把 default 写盘，而这里的 default
     是 None —— 那会凭空造出一个内容为 `null` 的 guide.json，下次真跑
-    build_guide.py 前，谁都看不出这文件是"没生成"还是"生成坏了"。
+    build_handout_content.py 前，谁都看不出这文件是"没生成"还是"生成坏了"。
     """
     path = os.path.join(DATA, "guide.json")
     if not os.path.exists(path):
-        return {"schema": 1, "note": "data/guide.json 还没生成，请跑 scripts/build_guide.py",
+        return {"schema": 1, "note": "data/guide.json 还没生成，请跑 scripts/build_handout_content.py",
                 "chapters": []}
     try:
         with open(path, encoding="utf-8") as f:
@@ -1749,7 +1656,7 @@ def _guide() -> dict:
         data = None
     if isinstance(data, dict) and data.get("chapters"):
         return data
-    return {"schema": 1, "note": "data/guide.json 读不出来或没有章节，请重跑 scripts/build_guide.py",
+    return {"schema": 1, "note": "data/guide.json 读不出来或没有章节，请重跑 scripts/build_handout_content.py",
             "chapters": []}
 
 
@@ -1858,6 +1765,71 @@ DEFAULT_UPLOAD_TYPES = [
 # 页面路由
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# 讲义 / 线性代数 / 拍照程序（2026-11-28 重构新增）
+# ---------------------------------------------------------------------------
+# 为什么这三块单独成段：重构后侧栏只剩「总览 / 讲义 / 线性代数 / 实验 / 工具」，
+# 前三块是新骨架，实验页要调外部拍照程序。原「结果上传 / 协同同步」已按
+# docs/decisions-工作台重构.md 的 D10 删除 —— 单人使用，不需要多端与冲突台账。
+import capture as _capture  # noqa: E402  （与 db / learn 同款：放在模块内，避免循环导入）
+
+
+@app.get("/api/handout")
+def api_handout():
+    """讲义正文（真源 content/讲义/*.html → scripts/build_handout_content.py → 本文件）。"""
+    return _read_json("handout.json", {
+        "schema": "dic-workbench-handout/2", "chapters": [], "algebra_ids": [],
+        "missing_images": [], "stats": {"chapters": 0, "sections": 0, "subs": 0, "chars": 0},
+        "hint": "还没生成 —— 跑 scripts/build_handout_content.py",
+    })
+
+
+@app.get("/api/algebra")
+def api_algebra():
+    """线性代数独立一册（真源 content/线性代数/*.html，由同一脚本装配）。"""
+    return _read_json("algebra.json", {
+        "schema": "dic-workbench-algebra/1", "book": "线性代数工具箱", "chapters": [], "stats": {},
+        "hint": "还没生成 —— 跑 scripts/build_handout_content.py",
+    })
+
+
+@app.get("/api/capture/state")
+def api_capture_state():
+    return _capture.MANAGER.state()
+
+
+@app.get("/api/capture/sessions")
+def api_capture_sessions(limit: int = 20):
+    return {"items": _capture.MANAGER.sessions(limit)}
+
+
+@app.post("/api/capture/start")
+def api_capture_start(payload: dict):
+    res = _capture.MANAGER.start(payload or {})
+    if not res.get("ok"):
+        raise _err(400, res.get("error") or "起不来", "按下面对话里的原因改一下再点一次")
+    return res
+
+
+@app.post("/api/capture/stop")
+def api_capture_stop():
+    res = _capture.MANAGER.stop()
+    if not res.get("ok"):
+        raise _err(500, res.get("error") or "停不下来", "到任务管理器里结束 python 进程")
+    return res
+
+
+@app.get("/api/capture/photo")
+def api_capture_photo(session: str, name: str):
+    """把采集到的照片发给页面（照片在 05_标定方案\data\runs 下，不在静态目录里）。
+    路径必须落在配置的输出根目录内 —— 这是唯一一处能读工作区外文件的入口。"""
+    root = os.path.abspath(_capture.config()["out"])
+    path = os.path.abspath(os.path.join(root, session, name))
+    if not path.startswith(root + os.sep) or not os.path.isfile(path):
+        raise _err(404, "照片不存在", "刷新会话列表再点一次")
+    return FileResponse(path, media_type=mimetypes.guess_type(path)[0] or "image/jpeg")
+
+
 def _page(name: str):
     path = os.path.join(STATIC, name)
     if not os.path.exists(path):
@@ -1886,7 +1858,6 @@ def page_upload():
     return RedirectResponse("/#upload")
 
 
-@app.get("/sync")
 def page_sync():
     return RedirectResponse("/#sync")
 
@@ -1896,7 +1867,6 @@ def page_terms():
     return RedirectResponse("/#a-terms")
 
 
-@app.get("/teacher")
 def page_teacher():
     return RedirectResponse("/#teacher")
 

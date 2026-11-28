@@ -262,7 +262,7 @@ def main() -> int:
     secs = guide_sections()
     if not secs:
         notes.append("data/guide.json 不在或没有小节 —— 跳过 section 挂靠检查"
-                     "（先跑 scripts/build_guide.py）")
+                     "（先跑 scripts/build_handout_content.py）")
     else:
         for c in terms + refs:
             f = c.get("_file", "")

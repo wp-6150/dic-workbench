@@ -1,0 +1,270 @@
+{
+  "items": [
+    {
+      "label": "图0.1",
+      "caption": "全书主线：光 → 像素 → 标定板 → 双目交会",
+      "src": "assets/img/fig-0-01-overview-mainline.webp",
+      "chapter": 0,
+      "section": ""
+    },
+    {
+      "label": "图0.2",
+      "caption": "全书知识链：从一枚像素到一个三维点（archify 交互版 · 可直接缩放、点节点看详情）",
+      "src": "",
+      "chapter": 0,
+      "section": ""
+    },
+    {
+      "label": "图1.1",
+      "caption": "工业相机剖视：镜头组、光圈、快门、传感器与处理板",
+      "src": "assets/img/fig-1-01-camera-cutaway.webp",
+      "chapter": 1,
+      "section": "1.1"
+    },
+    {
+      "label": "图1.2",
+      "caption": "相机工作过程示意图",
+      "src": "assets/img/fig-1-02-camera-workflow.webp",
+      "chapter": 1,
+      "section": "1.1"
+    },
+    {
+      "label": "图1.3",
+      "caption": "相机内部光路与感光元件示意",
+      "src": "assets/img/fig-1-03-camera-optics.webp",
+      "chapter": 1,
+      "section": "1.1"
+    },
+    {
+      "label": "图1.4",
+      "caption": "相机、视场锥与被测物的位置关系",
+      "src": "assets/img/fig-1-04-fov-cone.webp",
+      "chapter": 1,
+      "section": "1.3"
+    },
+    {
+      "label": "图1.5",
+      "caption": "视场角 α、工作距离与视场宽度构成的相似三角形（图中 α 为半视场角）",
+      "src": "assets/img/fig-1-05-fov-angle.webp",
+      "chapter": 1,
+      "section": "1.4"
+    },
+    {
+      "label": "图1.6",
+      "caption": "彩色、灰度和二值图像示例",
+      "src": "assets/img/fig-1-07-image-types.webp",
+      "chapter": 1,
+      "section": "1.4"
+    },
+    {
+      "label": "图2.1",
+      "caption": "针孔成像：光线过孔成倒像",
+      "src": "assets/img/fig-2-04-pinhole-inverted.webp",
+      "chapter": 2,
+      "section": "2.2"
+    },
+    {
+      "label": "图2.2",
+      "caption": "从相机坐标到图像坐标的变换关系",
+      "src": "assets/img/fig-2-05-forward-imaging-model.webp",
+      "chapter": 2,
+      "section": "2.2"
+    },
+    {
+      "label": "图2.3",
+      "caption": "图像坐标系与像素坐标系",
+      "src": "assets/img/fig-2-06-image-to-pixel.webp",
+      "chapter": 2,
+      "section": "2.2"
+    },
+    {
+      "label": "图2.4",
+      "caption": "二维点和三维点齐次坐标的几何解释",
+      "src": "assets/img/fig-2-07-homogeneous-coords.webp",
+      "chapter": 2,
+      "section": "2.2"
+    },
+    {
+      "label": "图2.5",
+      "caption": "从世界坐标到像素坐标的完整转换过程",
+      "src": "",
+      "chapter": 2,
+      "section": "2.2"
+    },
+    {
+      "label": "图2.6",
+      "caption": "外参 R 的几何含义：R 的三行分别是三个相机坐标轴在世界系中的方向",
+      "src": "assets/img/fig-2-10-extrinsic-params.webp",
+      "chapter": 2,
+      "section": "2.3"
+    },
+    {
+      "label": "图2.7",
+      "caption": "投影矩阵 P 的尺度不变性示意",
+      "src": "assets/img/fig-2-11-projection-scale.webp",
+      "chapter": 2,
+      "section": "2.4"
+    },
+    {
+      "label": "图2.8",
+      "caption": "理想无畸变成像与实际畸变成像的对比",
+      "src": "",
+      "chapter": 2,
+      "section": "2.5"
+    },
+    {
+      "label": "图3.1",
+      "caption": "单目标定五步流程与验收（archify 交互版 · 可直接缩放、点节点看详情）",
+      "src": "",
+      "chapter": 3,
+      "section": "3.0"
+    },
+    {
+      "label": "图3.2",
+      "caption": "用于相机标定的已知几何对象（立方体）",
+      "src": "assets/img/fig-3-03-calibration-cube.webp",
+      "chapter": 3,
+      "section": "3.1"
+    },
+    {
+      "label": "图3.3",
+      "caption": "一个三维点变成像素的三步",
+      "src": "assets/img/fig-3-04-point-to-pixel-3steps.webp",
+      "chapter": 3,
+      "section": "3.1"
+    },
+    {
+      "label": "图3.4",
+      "caption": "零解与尺度不定：DLT 的两处退化",
+      "src": "assets/img/fig-3-06-dlt-degeneracy.webp",
+      "chapter": 3,
+      "section": "3.1"
+    },
+    {
+      "label": "图3.5",
+      "caption": "RQ 分解中交换矩阵 J 的作用",
+      "src": "assets/img/fig-3-09-rq-exchange-matrix.webp",
+      "chapter": 3,
+      "section": "3.2"
+    },
+    {
+      "label": "图3.6",
+      "caption": "张正友标定法流程",
+      "src": "",
+      "chapter": 3,
+      "section": "3.3"
+    },
+    {
+      "label": "图3.7",
+      "caption": "相机标定过程中标定板覆盖范围示意",
+      "src": "assets/img/fig-3-13-board-coverage.webp",
+      "chapter": 3,
+      "section": "3.3"
+    },
+    {
+      "label": "图3.8",
+      "caption": "径向与切向畸变的成因",
+      "src": "assets/img/fig-3-15-distortion-cause.webp",
+      "chapter": 3,
+      "section": "3.4"
+    },
+    {
+      "label": "图3.9",
+      "caption": "去畸变前后的网格对比",
+      "src": "assets/img/fig-3-16-undistort-grid.webp",
+      "chapter": 3,
+      "section": "3.4"
+    },
+    {
+      "label": "图3.10",
+      "caption": "重投影误差：同一个角点的两个位置",
+      "src": "assets/img/fig-3-18-reproj-error.webp",
+      "chapter": 3,
+      "section": "3.5"
+    },
+    {
+      "label": "图3.11",
+      "caption": "LM 阻尼的调节过程",
+      "src": "assets/img/fig-3-19-lm-damping.webp",
+      "chapter": 3,
+      "section": "3.5"
+    },
+    {
+      "label": "图3.12",
+      "caption": "单目标定完整调用链（archify 交互版 · 可直接缩放、点节点看详情）",
+      "src": "",
+      "chapter": 3,
+      "section": "3.6"
+    },
+    {
+      "label": "图4.1",
+      "caption": "双目立体视觉所要解决的基本问题",
+      "src": "assets/img/fig-4-01-stereo-basic-problem.webp",
+      "chapter": 4,
+      "section": ""
+    },
+    {
+      "label": "图4.2",
+      "caption": "双相机、像平面极线与极点",
+      "src": "assets/img/fig-4-02-epipolar-lines.webp",
+      "chapter": 4,
+      "section": "4.1"
+    },
+    {
+      "label": "图4.3",
+      "caption": "对极几何中的极点与极线",
+      "src": "assets/img/fig-4-03-epipoles.webp",
+      "chapter": 4,
+      "section": "4.1"
+    },
+    {
+      "label": "图4.4",
+      "caption": "三维点、光心与极点构成的对极平面",
+      "src": "assets/img/fig-4-04-epipolar-plane.webp",
+      "chapter": 4,
+      "section": "4.1"
+    },
+    {
+      "label": "图4.5",
+      "caption": "极点约束条件示意",
+      "src": "assets/img/fig-4-05-epipolar-constraint.webp",
+      "chapter": 4,
+      "section": "4.2"
+    },
+    {
+      "label": "图4.6",
+      "caption": "左右相机图像上的对应点及其像素坐标",
+      "src": "assets/img/fig-4-06-correspondences.webp",
+      "chapter": 4,
+      "section": "4.2"
+    },
+    {
+      "label": "图4.7",
+      "caption": "利用极线进行一维匹配点搜索",
+      "src": "assets/img/fig-4-07-epipolar-1d-search.webp",
+      "chapter": 4,
+      "section": "4.5"
+    },
+    {
+      "label": "图4.8",
+      "caption": "立体三角化：两条视线求交恢复空间点三维坐标",
+      "src": "assets/img/fig-4-09-triangulation.webp",
+      "chapter": 4,
+      "section": "4.6"
+    },
+    {
+      "label": "图4.9",
+      "caption": "同一扫描行上的匹配窗口与视差",
+      "src": "assets/img/fig-4-10-disparity-window.webp",
+      "chapter": 4,
+      "section": "4.6"
+    },
+    {
+      "label": "图4.10",
+      "caption": "立体匹配中的窗口尺寸选择及其效果比较",
+      "src": "assets/img/fig-4-11-window-size.webp",
+      "chapter": 4,
+      "section": "4.6"
+    }
+  ]
+}

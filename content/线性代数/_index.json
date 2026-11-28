@@ -1,0 +1,75 @@
+{
+  "book": "线性代数工具箱",
+  "items": [
+    {
+      "id": "L01",
+      "order": 1,
+      "title": "矩阵乘法",
+      "en": "matrix multiplication",
+      "file": "L01-矩阵乘法.html"
+    },
+    {
+      "id": "L02",
+      "order": 2,
+      "title": "转置",
+      "en": "transpose",
+      "file": "L02-转置.html"
+    },
+    {
+      "id": "L03",
+      "order": 3,
+      "title": "逆",
+      "en": "inverse",
+      "file": "L03-逆.html"
+    },
+    {
+      "id": "L04",
+      "order": 4,
+      "title": "秩",
+      "en": "rank",
+      "file": "L04-秩.html"
+    },
+    {
+      "id": "L05",
+      "order": 5,
+      "title": "零空间",
+      "en": "null space",
+      "file": "L05-零空间.html"
+    },
+    {
+      "id": "L06",
+      "order": 6,
+      "title": "最小二乘",
+      "en": "least squares",
+      "file": "L06-最小二乘.html"
+    },
+    {
+      "id": "L07",
+      "order": 7,
+      "title": "奇异值分解 SVD",
+      "en": "singular value decomposition",
+      "file": "L07-奇异值分解.html"
+    },
+    {
+      "id": "L08",
+      "order": 8,
+      "title": "齐次坐标",
+      "en": "homogeneous coordinates",
+      "file": "L08-齐次坐标.html"
+    },
+    {
+      "id": "L09",
+      "order": 9,
+      "title": "特征值与特征向量",
+      "en": "eigenvalue / eigenvector",
+      "file": "L09-特征值与特征向量.html"
+    },
+    {
+      "id": "L10",
+      "order": 10,
+      "title": "矩阵分解：SVD、QR/RQ、Cholesky",
+      "en": "matrix factorization",
+      "file": "L10-矩阵分解.html"
+    }
+  ]
+}

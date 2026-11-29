@@ -7,7 +7,7 @@
 
 ## 工作台
 
-唯一指 `D:\deepseek harness\项目\DIC课设工作台` 这个本地 Web 应用：FastAPI 后端 + `dic.db` + 原生 JS 前端，默认 `http://127.0.0.1:8770`（`app/server.py:1778`）。
+唯一指 `D:\daxue\毕设\DIC课设工作台` 这个本地 Web 应用：FastAPI 后端 + `dic.db` + 原生 JS 前端，默认 `http://127.0.0.1:8770`（`app/server.py:1778`）。
 
 **不要**用它指 DSH 自己的 worktable 插件（把 HTML 页面钉成窗格的功能，当前未安装，与本项目无关）。
 「课设平台」是口语说法，等同「工作台」。

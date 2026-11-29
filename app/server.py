@@ -458,7 +458,9 @@ def api_overview():
 @app.get("/api/labs")
 def api_labs():
     conn = db.connect()
-    return [lab_row(r) for r in conn.execute("SELECT * FROM lab ORDER BY seq, created_at")]
+    # 2026-11-29：删除＝归档，列表只出没归档的；归档的在 /api/labs/deleted 里
+    return [lab_row(r) for r in conn.execute(
+        "SELECT * FROM lab WHERE deleted_at IS NULL ORDER BY seq, created_at")]
 
 
 def _next_seq(conn) -> int:
@@ -538,9 +540,14 @@ def api_lab_update(lid: str, payload: dict):
 
 @app.delete("/api/labs/{lid}")
 def api_lab_delete(lid: str):
+    """删除＝归档（决策 13）：打 deleted_at，页面可恢复；数据库不做真删。"""
     with db.tx() as conn:
-        conn.execute("DELETE FROM lab WHERE id=?", (lid,))
-    return {"ok": True}
+        row = conn.execute("SELECT 1 FROM lab WHERE id=?", (lid,)).fetchone()
+        if not row:
+            raise _err(404, "实验不存在", "刷新页面后重试")
+        conn.execute("UPDATE lab SET deleted_at=?, updated_at=? WHERE id=?",
+                     (now(), now(), lid))
+    return {"ok": True, "archived": True}
 
 
 @app.get("/api/labs/export")
@@ -2044,6 +2051,13 @@ def _lan_ifaces() -> list:
 def _lan_ips():
     """兼容旧调用：只要 IP 字符串，顺序同 `_lan_ifaces()`"""
     return [x["ip"] for x in _lan_ifaces()]
+
+
+# 实验的「能改」这一层放在单独模块里（2026-11-29）：归档删除 / 拍摄文件夹 / 方案上传。
+# 在这里注册一次；路径都以 /api/labs/... 开头，与上面已有的实验接口不冲突。
+import lab_extra as _lab_extra
+
+_lab_extra.install(app)
 
 
 def main():

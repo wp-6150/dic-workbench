@@ -476,67 +476,124 @@
       + '</div></div></div>';
   }
 
-  function capturePanelHTML() {
-    return '<div class="card"><div class="card-h"><h2>启动采集</h2>'
-      + '<span class="spacer"></span><span class="badge muted" id="cap-badge">未启动</span></div>'
+  /* ---------------- 实验页（2026-11-29 重做：手动拍照 + 方案上传 + 归档删除） ----------------
+     规则见 docs/decisions-ux-editing.md 第 10–15 条：手动单张拍、张数不固定、
+     程序只建空文件夹、删除进归档、方案挂在本实验页。 */
+  var LAB_TITLE = { lab1: '实验一 · 单目标定', lab2: '实验二 · 双目标定' };
+
+  function labRecordHTML(lab) {
+    if (!lab) {
+      return '<div class="card"><div class="card-b"><div class="empty sm">'
+        + '这条实验还没有记录 —— 点右上角「＋ 新建实验」，名字与标签会自动带上。</div></div></div>';
+    }
+    var steps = (lab.steps || []).map(function (s, i) {
+      var t = typeof s === 'string' ? s : (s['做什么'] || s.what || '');
+      var how = typeof s === 'string' ? '' : (s['怎么做'] || s.how || '');
+      return '<div class="v">' + (i + 1) + '. ' + esc(t)
+        + (how ? '<br><span class="tiny muted">' + esc(how) + '</span>' : '') + '</div>';
+    }).join('');
+    var data = (lab.data || []).map(function (d) {
+      return '<div class="v">' + esc(d['量名'] || d.name || '') + ' = ' + esc(d['值'] || d.value || '')
+        + ' ' + esc(d['单位'] || d.unit || '') + '</div>';
+    }).join('');
+    var res = (lab.results || []).map(function (r) {
+      return '<div class="v">' + esc(r['指标'] || r.name || '') + ' = ' + esc(r['值'] || r.value || '')
+        + ' <span class="badge ' + (r['判定'] === '通过' ? 'ok' : 'muted') + '">'
+        + esc(r['判定'] || r.verdict || '') + '</span></div>';
+    }).join('');
+    return '<div class="card"><div class="card-b"><div class="lab-rec">'
+      + '<div class="k">实验名称</div><div class="v">' + esc(lab.name) + '</div>'
+      + '<div class="k">目标</div><div class="v">' + esc(lab.goal || '—') + '</div>'
+      + '<div class="k">方法</div><div class="v">' + esc(lab.method || '—') + '</div>'
+      + '<div class="k">流程</div><div class="v">' + (steps || '<span class="muted">待填</span>') + '</div>'
+      + '<div class="k">实验数据</div><div class="v">' + (data || '<span class="muted">待填</span>') + '</div>'
+      + '<div class="k">结果与判定</div><div class="v">' + (res || '<span class="muted">待填</span>') + '</div>'
+      + '</div></div></div>';
+  }
+
+  function capturePanelHTML(lab) {
+    var dis = lab ? '' : ' disabled';
+    return '<div class="card"><div class="card-h"><h2>照片</h2>'
+      + '<span class="spacer"></span><span class="badge muted">单机手动拍照</span></div>'
       + '<div class="card-b">'
-      + '<div class="cap-grid">'
-      + '<div><label>左相机编号</label><input id="cap-left" value="1" inputmode="numeric"></div>'
-      + '<div><label>右相机编号</label><input id="cap-right" value="2" inputmode="numeric"></div>'
-      + '<div><label>连拍对数</label><input id="cap-pairs" value="15" inputmode="numeric"></div>'
-      + '<div><label>间隔（秒）</label><input id="cap-interval" value="1.0"></div>'
-      + '<div><label>备注</label><input id="cap-note" value=""></div>'
-      + '</div>'
-      + '<div class="row mt3"><button class="btn primary" id="cap-start">开始采集</button>'
-      + '<button class="btn" id="cap-stop">停止</button>'
-      + '<span class="tiny muted">会弹出一个 OpenCV 预览窗口；在里面按 q 可提前结束。采集过程中别动机位。</span></div>'
-      + '<div class="cap-stat mt3"><span id="cap-state">读配置中…</span></div>'
-      + '<div class="cap-log" id="cap-log">（采集输出会出现在这里）</div>'
+      + '<p class="tiny muted" style="margin:0 0 10px">点下面的按钮，程序在照片根目录里建好两个空文件夹：'
+      + '<span class="mono">20261129_1430_L</span> 放左相机、<span class="mono">20261129_1430_R</span> 放右相机。'
+      + '你自己按快门拍，张数不固定；拍完把照片拷进对应文件夹，下面按目录里的实际张数显示。</p>'
+      + '<div class="row"><button class="btn primary" id="cap-new"' + dis + '>＋ 新建一组照片文件夹</button>'
+      + '<span class="tiny muted">根目录读 data/capture.json 的 out</span></div>'
       + '</div></div>';
   }
 
-  function sessionsHTML(items) {
+  function capturesHTML(items) {
     if (!items || !items.length) {
-      return '<div class="empty sm">还没有采集会话 —— 上面点「开始采集」，或到 05_标定方案\\data\\runs 下放已有照片</div>';
+      return '<div class="empty sm">还没有照片文件夹 —— 上面点「＋ 新建一组照片文件夹」</div>';
     }
-    return '<div class="cap-sessions">' + items.map(function (s) {
-      var when = s.meta && s.meta.created_at ? String(s.meta.created_at).replace('T', ' ') : '';
-      return '<div class="cap-sess"><div class="id">' + esc(s.id) + '</div>'
-        + '<div class="n">' + s.pairs + ' 对 / ' + s.photos + ' 张</div>'
-        + (when ? '<div class="tiny muted">' + esc(when) + '</div>' : '')
-        + '<div class="tiny muted" style="word-break:break-all">' + esc(s.dir) + '</div></div>';
+    return '<div class="lab-caps">' + items.map(function (c) {
+      return '<div class="lab-cap"><div class="hd mono">' + esc(c.session) + '</div>'
+        + '<div class="n">左 ' + (c.shots_l || 0) + ' 张 · 右 ' + (c.shots_r || 0) + ' 张</div>'
+        + '<div class="tiny muted" style="word-break:break-all">' + esc(c.dir_l) + '</div>'
+        + '<div class="tiny muted" style="word-break:break-all">' + esc(c.dir_r) + '</div>'
+        + '<button class="btn sm" data-copen="' + esc(c.id) + '">打开左文件夹</button></div>';
     }).join('') + '</div>';
+  }
+
+  function filesHTML(items) {
+    if (!items || !items.length) return '<div class="empty sm">还没有上传过方案</div>';
+    return '<div class="lab-files">' + items.map(function (f) {
+      var kb = Math.max(1, Math.round((f.bytes || 0) / 1024));
+      return '<div class="lab-file"><a class="nm" href="/api/lab-files/' + esc(f.id) + '/download">'
+        + esc(f.name) + '</a><span class="tiny muted">' + kb + ' KB · ' + esc(f.created_at || '') + '</span>'
+        + '<span class="spacer"></span>'
+        + '<button class="btn sm ghost" data-fdel="' + esc(f.id) + '">删除</button></div>';
+    }).join('') + '</div>';
+  }
+
+  function adminHTML(labId, lab, arch) {
+    var show = lab ? lab.name : LAB_TITLE[labId];
+    var h = '<div class="lab-head"><h2>' + esc(show) + '</h2>'
+      + '<span class="badge ' + (lab ? 'muted' : 'warn') + '">'
+      + (lab ? '记录 + 照片 + 方案' : (arch ? '已归档' : '还没建记录')) + '</span>'
+      + '<span class="spacer"></span><div class="row tight">';
+    if (lab) {
+      h += '<button class="btn sm" id="lab-edit">编辑</button>'
+        + '<button class="btn sm ghost" id="lab-arch">删除</button>';
+    } else if (arch) {
+      h += '<button class="btn sm primary" id="lab-restore">恢复这条实验</button>';
+    } else {
+      h += '<button class="btn sm primary" id="lab-new">＋ 新建实验</button>';
+    }
+    return h + '</div></div>';
   }
 
   function renderLab(labId) {
     var host = document.querySelector('.lab-wrap[data-lab="' + labId + '"]');
     if (!host) return Promise.resolve();
-    var title = labId === 'lab1' ? '实验一 · 单目标定' : '实验二 · 双目标定';
-    host.innerHTML = '<div class="lab-head"><h2>' + title + '</h2>'
-      + '<span class="badge muted">记录 + 采集</span>'
-      + '<span class="spacer"></span><span class="tiny muted">标定计算在外部跑（MATLAB / OpenCV），本轮只留接口位</span></div>'
-      + '<div id="lab-rec-' + labId + '"><div class="empty sm">读取中…</div></div>'
-      + capturePanelHTML()
-      + '<div class="sec-t"><h2>采集会话</h2><span class="hint">读自拍图程序写出的会话目录</span></div>'
-      + '<div class="card"><div class="card-b" id="cap-sessions-' + labId + '"><div class="empty sm">读取中…</div></div></div>';
-
-    // 记录：bootstrap 还没回来时（首屏就是 #lab1）要自己问一次接口，
-    // 否则这一块会一直是「还没建」——实测踩过。
-    var labs = (window.STATE && window.STATE.labs) || [];
-    if (!labs.length) {
-      window.API.labs.list().then(function (rows) {
-        if (window.STATE) window.STATE.labs = rows;
-        var h = document.getElementById('lab-rec-' + labId);
-        if (h) h.innerHTML = labRecordHTML(pickLab(labId, rows));
-      }).catch(function () { /* 读不到就保持空态 */ });
-    }
-    var pick = pickLab(labId, labs);
-    var recHost = document.getElementById('lab-rec-' + labId);
-    if (recHost) recHost.innerHTML = labRecordHTML(pick);
-
-    wireCapture(labId);
-    refreshSessions(labId);
-    return Promise.resolve();
+    host.innerHTML = '<div class="empty sm">读取中…</div>';
+    var gone = fetch('/api/labs/deleted').then(function (r) { return r.json(); })
+      .catch(function () { return []; });
+    return Promise.all([window.API.labs.list(), gone]).then(function (res) {
+      var labs = res[0] || [];
+      if (window.STATE) window.STATE.labs = labs;
+      var lab = pickLab(labId, labs);
+      var arch = lab ? null : pickArchived(labId, res[1] || []);
+      host.innerHTML = adminHTML(labId, lab, arch)
+        + '<div id="lab-rec">' + labRecordHTML(lab) + '</div>'
+        + capturePanelHTML(lab)
+        + '<div class="sec-t"><h2>照片分组</h2><span class="hint">每组一对空文件夹，张数按目录实时数</span></div>'
+        + '<div class="card"><div class="card-b" id="cap-list"><div class="empty sm">读取中…</div></div></div>'
+        + '<div class="sec-t"><h2>实验方案</h2><span class="hint">PDF / Word / Excel / PPT / 图片 / Markdown，单个 ≤ 50 MB</span></div>'
+        + '<div class="card"><div class="card-b">'
+        + '<div class="row"><input type="file" id="lab-file-in" multiple'
+        + ' accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.md,.txt"'
+        + (lab ? '' : ' disabled') + '><span class="tiny muted" id="lab-file-msg"></span></div>'
+        + '<div id="lab-file-list" class="mt3"><div class="empty sm">读取中…</div></div>'
+        + '</div></div>';
+      wireLabAdmin(labId, lab, arch);
+      wireCaptures(labId, lab);
+      wireFiles(labId, lab);
+    }).catch(function (e) {
+      host.innerHTML = '<div class="empty sm">实验页读不出来：' + esc(e.message) + '</div>';
+    });
   }
 
   /* 实验一/二 在 lab 表里用 tags 区分（['lab1'] / ['lab2']），名字是兜底。 */
@@ -551,74 +608,146 @@
     return (labs || []).filter(function (l) { return (l.name || '').indexOf(prefix) >= 0; })[0] || null;
   }
 
-  function wireCapture(labId) {
-    var start = document.getElementById('cap-start');
-    var stop = document.getElementById('cap-stop');
-    if (!start || start.dataset.wired) return;
-    start.dataset.wired = '1';
-    start.addEventListener('click', function () {
-      var body = {
-        left: ($('#cap-left') || {}).value,
-        right: ($('#cap-right') || {}).value,
-        pairs: ($('#cap-pairs') || {}).value,
-        interval: ($('#cap-interval') || {}).value,
-        note: ($('#cap-note') || {}).value,
+  function pickArchived(labId, rows) {
+    var prefix = labId === 'lab1' ? '实验一' : '实验二';
+    var hit = null;
+    (rows || []).forEach(function (r) {
+      var tags = (r.tags || '').toString();
+      var nm = r.name || '';
+      if (tags.indexOf(labId) >= 0 || nm.indexOf(prefix) >= 0) hit = r;
+    });
+    return hit;
+  }
+
+  function wireLabAdmin(labId, lab, arch) {
+    var bNew = document.getElementById('lab-new');
+    if (bNew) bNew.addEventListener('click', function () {
+      if (!window.openLab) return;
+      window.openLab(null, (lab && lab.part) || 'A');
+      var tags = document.getElementById('f-tags');
+      var name = document.getElementById('f-name');
+      if (tags) tags.value = labId;
+      if (name && !name.value) name.value = (labId === 'lab1' ? '实验一：' : '实验二：');
+    });
+    var bEdit = document.getElementById('lab-edit');
+    if (bEdit) bEdit.addEventListener('click', function () {
+      if (window.openLab) window.openLab(lab, lab.part || 'A');
+    });
+    var bArch = document.getElementById('lab-arch');
+    if (bArch) bArch.addEventListener('click', function () {
+      if (!window.confirm('把「' + lab.name + '」归档？\n归档后这条实验从列表消失，但可以在本页恢复。')) return;
+      fetch('/api/labs/' + encodeURIComponent(lab.id), { method: 'DELETE' })
+        .then(function (r) { return r.json(); })
+        .then(function () {
+          window.toast && window.toast('已归档，可在本页恢复', 'ok');
+          renderLab(labId);
+        }).catch(function (e) { window.toast && window.toast(String(e), 'err'); });
+    });
+    var bRes = document.getElementById('lab-restore');
+    if (bRes && arch) bRes.addEventListener('click', function () {
+      fetch('/api/labs/' + encodeURIComponent(arch.id) + '/restore', { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function () {
+          window.toast && window.toast('已恢复', 'ok');
+          renderLab(labId);
+        }).catch(function (e) { window.toast && window.toast(String(e), 'err'); });
+    });
+  }
+
+  function loadCaptures(labId, lab) {
+    var box = document.getElementById('cap-list');
+    if (!box) return;
+    if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再建照片文件夹</div>'; return; }
+    fetch('/api/labs/' + encodeURIComponent(lab.id) + '/captures')
+      .then(function (r) { return r.json(); })
+      .then(function (rows) { box.innerHTML = capturesHTML(rows || []); })
+      .catch(function () { box.innerHTML = '<div class="empty sm">照片分组读不出来</div>'; });
+  }
+
+  function wireCaptures(labId, lab) {
+    loadCaptures(labId, lab);
+    var b = document.getElementById('cap-new');
+    if (!b || !lab) return;
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      fetch('/api/labs/' + encodeURIComponent(lab.id) + '/captures', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        b.disabled = false;
+        window.toast && window.toast('已建好 ' + d.session + '_L / _R', 'ok');
+        loadCaptures(labId, lab);
+      }).catch(function (e) { b.disabled = false; window.toast && window.toast(String(e), 'err'); });
+    });
+    document.addEventListener('click', function (ev) {
+      var op = ev.target.closest ? ev.target.closest('[data-copen]') : null;
+      if (!op) return;
+      fetch('/api/labs/captures/' + encodeURIComponent(op.getAttribute('data-copen')) + '/open', { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { window.toast && window.toast('已打开 ' + (d.opened || ''), 'ok'); })
+        .catch(function (e) { window.toast && window.toast(String(e), 'err'); });
+    });
+  }
+
+  function loadFiles(lab) {
+    var box = document.getElementById('lab-file-list');
+    if (!box) return;
+    if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再传方案</div>'; return; }
+    fetch('/api/labs/' + encodeURIComponent(lab.id) + '/files')
+      .then(function (r) { return r.json(); })
+      .then(function (rows) { box.innerHTML = filesHTML(rows || []); })
+      .catch(function () { box.innerHTML = '<div class="empty sm">方案列表读不出来</div>'; });
+  }
+
+  function wireFiles(labId, lab) {
+    loadFiles(lab);
+    var inp = document.getElementById('lab-file-in');
+    if (!inp || !lab) return;
+    /* 一次选择里可能有多个文件：按顺序一个个传。
+       2026-11-29 实测踩过：原来只传第一个、还去重置 inp.files，结果同一个文件被传了两遍。 */
+    var busy = false;
+    inp.addEventListener('change', function () {
+      if (busy) return;
+      var files = Array.prototype.slice.call(inp.files || []);
+      if (!files.length) return;
+      busy = true;
+      inp.disabled = true;
+      var msg = document.getElementById('lab-file-msg');
+      var i = 0;
+      var next = function () {
+        if (i >= files.length) {
+          busy = false;
+          inp.disabled = false;
+          inp.value = '';
+          loadFiles(lab);
+          return;
+        }
+        var one = files[i++];
+        var body = new FormData();
+        body.append('file', one);
+        if (msg) msg.textContent = '上传 ' + one.name + '（' + i + '/' + files.length + '）…';
+        fetch('/api/labs/' + encodeURIComponent(lab.id) + '/files', { method: 'POST', body: body })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (msg) {
+              msg.textContent = d.ok ? ('已上传 ' + d.name)
+                : ((d.detail && d.detail.error) || '上传失败');
+            }
+            next();
+          })
+          .catch(function (e) {
+            if (msg) msg.textContent = '上传失败：' + e;
+            next();
+          });
       };
-      window.API.post('/api/capture/start', body).then(function () {
-        window.toast && window.toast('已启动采集 —— 看弹出的预览窗口', 'ok');
-        pollCapture(labId, true);
-      }).catch(function (e) {
-        window.toast && window.toast(e.message, 'err');
-      });
+      next();
     });
-    stop.addEventListener('click', function () {
-      window.API.post('/api/capture/stop', {}).then(function () {
-        window.toast && window.toast('已要求停止', 'ok');
-      }).catch(function (e) { window.toast && window.toast(e.message, 'err'); });
-    });
-    pollCapture(labId, false);
-  }
-
-  function paintCap(st) {
-    var badge = $('#cap-badge');
-    var state = $('#cap-state');
-    var log = $('#cap-log');
-    if (badge) {
-      badge.textContent = st.running ? ('采集中 · ' + st.elapsed + 's') : (st.exit_code == null ? '未启动' : ('已结束（退出码 ' + st.exit_code + '）'));
-      badge.className = 'badge ' + (st.running ? 'warn' : (st.exit_code === 0 ? 'ok' : 'muted'));
-    }
-    if (state) {
-      state.textContent = st.config
-        ? ('程序：' + st.config.script + (st.script_exists ? '' : '（找不到！）')
-           + ' · 输出：' + st.config.out + (st.session ? ' · 本次会话：' + st.session : ''))
-        : '';
-    }
-    if (log) {
-      var atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
-      log.textContent = (st.lines && st.lines.length) ? st.lines.join('\n') : '（采集输出会出现在这里）';
-      if (atBottom) log.scrollTop = log.scrollHeight;
-    }
-  }
-
-  function pollCapture(labId, immediate) {
-    if (HD.capTimer) { clearTimeout(HD.capTimer); HD.capTimer = null; }
-    var tick = function () {
-      window.API.get('/api/capture/state').then(function (st) {
-        paintCap(st);
-        if (st.running) { HD.capTimer = setTimeout(tick, 1500); }
-        else { refreshSessions(labId); }
-      }).catch(function () { /* 采集状态读不到不影响页面 */ });
-    };
-    if (immediate) tick(); else tick();
-  }
-
-  function refreshSessions(labId) {
-    var host = document.getElementById('cap-sessions-' + labId);
-    if (!host) return;
-    window.API.get('/api/capture/sessions?limit=12').then(function (d) {
-      host.innerHTML = sessionsHTML(d.items || []);
-    }).catch(function () {
-      host.innerHTML = '<div class="empty sm">会话列表读不出来</div>';
+    document.addEventListener('click', function (ev) {
+      var del = ev.target.closest ? ev.target.closest('[data-fdel]') : null;
+      if (!del) return;
+      fetch('/api/lab-files/' + encodeURIComponent(del.getAttribute('data-fdel')), { method: 'DELETE' })
+        .then(function (r) { return r.json(); })
+        .then(function () { loadFiles(lab); })
+        .catch(function (e) { window.toast && window.toast(String(e), 'err'); });
     });
   }
 

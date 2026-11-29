@@ -171,6 +171,20 @@
   font-size: var(--hd-fs-meta); color: var(--n-700); text-align: center;
 }
 
+/* 实验页：照片分组与方案列表（2026-11-29） */
+.lab-caps { display: grid; gap: 10px; }
+.lab-cap {
+  display: grid; gap: 4px; padding: 10px 12px;
+  border: 1px solid var(--n-300); border-radius: 8px; background: var(--n-050);
+}
+.lab-cap .hd { font-weight: 600; color: var(--n-900); }
+.lab-cap .n { font-size: var(--hd-fs-meta); color: var(--n-800); }
+.lab-cap .btn { justify-self: start; margin-top: 4px; }
+.lab-files { display: grid; gap: 6px; }
+.lab-file { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--n-200); }
+.lab-file .nm { color: var(--n-900); font-weight: 600; word-break: break-all; }
+.lab-file:last-child { border-bottom: 0; }
+
 /* 整章连续读（2026-11-29）：每节是一段 <section>，节标题由脚本补 */
 .hd-part { scroll-margin-top: 76px; }
 .hd-part + .hd-part { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--n-300); }

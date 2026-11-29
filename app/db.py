@@ -28,6 +28,32 @@ DB_PATH = os.environ.get("DIC_DB_PATH") or os.path.join(ROOT, "dic.db")
 _local = threading.local()
 
 SCHEMA = """
+-- 拍摄组（2026-11-29）：一次手动拍照 = 一对空目录「日期_时分_L / _R」。
+-- 这里只记路径；张数每次读接口时现扫目录，不写死（用户：张数不固定）。
+CREATE TABLE IF NOT EXISTS lab_capture (
+    id         TEXT PRIMARY KEY,
+    lab_id     TEXT NOT NULL REFERENCES lab(id),
+    session    TEXT NOT NULL,                  -- 20261129_1430
+    dir_l      TEXT NOT NULL DEFAULT '',
+    dir_r      TEXT NOT NULL DEFAULT '',
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cap_lab ON lab_capture(lab_id);
+
+-- 实验方案等附件（2026-11-29）：文件落 uploads/lab-files/<lab>/，库里只留元数据。
+CREATE TABLE IF NOT EXISTS lab_file (
+    id         TEXT PRIMARY KEY,
+    lab_id     TEXT NOT NULL REFERENCES lab(id),
+    name       TEXT NOT NULL,                  -- 原文件名，下载时还给它
+    ext        TEXT NOT NULL DEFAULT '',
+    bytes      INTEGER NOT NULL DEFAULT 0,
+    sha256     TEXT NOT NULL DEFAULT '',
+    path       TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_file_lab ON lab_file(lab_id);
+
 PRAGMA journal_mode=WAL;
 PRAGMA synchronous=NORMAL;
 PRAGMA foreign_keys=ON;
@@ -331,6 +357,8 @@ ADDED_COLUMNS = (
     # 「定义」列（2026-10 卡片模型改定：定义 + 通俗化解释）。
     # 老库的 term_draft 里没有它，而 CREATE TABLE IF NOT EXISTS 不会补列 —— 靠这一行升级。
     ("term_draft", "def", "TEXT NOT NULL DEFAULT ''"),
+    # 2026-11-29：实验删除改成「归档」——打时间戳而不是 DELETE，页面能恢复。
+    ("lab", "deleted_at", "TEXT"),
 )
 
 

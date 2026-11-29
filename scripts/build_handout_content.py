@@ -223,6 +223,15 @@ def main() -> int:
         print("[check] 不写盘")
         return 0 if n_sec else 1
 
+    # 2026-11-29 闸门：生成稿里不许出现嵌套锚点。自动交叉引用曾经钻进手写链接里，
+    # 后果是 <a><a></a></a>（浏览器会把外层拆开，点哪儿都可能跳错）＋ 手写的
+    # 「线代册 L02 →」被从中间切开、折行错乱。修在 handout_text.py，这里守住。
+    _blob = json.dumps(payload, ensure_ascii=False)
+    _nested = re.findall(r"<a\b[^>]*>(?:(?!</a>).){0,600}?<a\b", _blob, re.S)
+    if _nested:
+        print("[失败] 生成稿里有 %d 处嵌套 <a>，例如：%s" % (len(_nested), _nested[0][:90]))
+        return 1
+
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "handout.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))

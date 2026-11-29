@@ -234,6 +234,20 @@
     return null;
   }
 
+  /* 上一节：与 nextSection 对称，到章首就退到上一章最后一节。没有上一节返回 null。 */
+  function prevSection(doc, secId) {
+    var chs = chaptersOf(doc);
+    var flat = [];
+    for (var i = 0; i < chs.length; i++) {
+      var ss = chs[i].sections || [];
+      for (var j = 0; j < ss.length; j++) flat.push({ ch: chs[i], sec: ss[j] });
+    }
+    for (var k = 1; k < flat.length; k++) {
+      if (flat[k].sec.id === secId) return flat[k - 1];
+    }
+    return null;
+  }
+
   /* 记住「从哪跳来的」，好给一条返回路径。跨册跳转（讲义 ⇄ 线代）才记。 */
   function rememberBack(targetView, secId) {
     var fromView = (location.hash || '#handout').slice(1).split('!')[0];
@@ -540,9 +554,25 @@
     var ch = ev.target.closest ? ev.target.closest('.hd-ch') : null;
     if (ch) {
       var id = ch.getAttribute('data-ch');
-      HD.open[id] = !HD.open[id];
-      var isAlg = !!ch.closest('#alg-tree');
-      if (isAlg) renderAlgebra(HD.cur.alg); else renderHandout(HD.cur.hand);
+      var inAlg = !!ch.closest('#alg-tree');
+      var cv = inAlg ? 'algebra' : 'handout';
+      var curSec = inAlg ? HD.cur.alg : HD.cur.hand;
+      /* 2026-11-29 修：原来只做 HD.open 取反，章已展开时点什么都没发生，
+         用户看到的正是「章节切换失效」。现在点章＝展开并跳到该章第一节；
+         只有本来就停在这一章里，再点才收起。 */
+      var here = window.HDVIEW && HDVIEW.chapterNav && HDVIEW.chapterNav.chapterOf(cv, curSec);
+      if (HD.open[id] && here === id) {
+        /* 收起只重画目录树：走 render* 会把 HD.open 又设回 true，章永远收不起来。 */
+        HD.open[id] = false;
+        var treeHost = document.getElementById(inAlg ? 'alg-tree' : 'hd-tree');
+        if (treeHost) treeHost.innerHTML = treeHTML(inAlg ? HD.alg : HD.hand, curSec);
+        return;
+      }
+      HD.open[id] = true;
+      var first = window.HDVIEW && HDVIEW.chapterNav && HDVIEW.chapterNav.firstOf(cv, id);
+      if (!first) { if (inAlg) renderAlgebra(curSec); else renderHandout(curSec); return; }
+      location.hash = '#' + cv + '!' + first;
+      if (inAlg) renderAlgebra(first); else renderHandout(first);
       return;
     }
     var sec = ev.target.closest ? ev.target.closest('.hd-sec') : null;
@@ -565,6 +595,31 @@
       next: function (v, id) {
         var n = nextSection(v === 'algebra' ? HD.alg : HD.hand, id);
         return n ? { id: n.sec.id, title: n.sec.title } : null;
+      },
+      prev: function (v, id) {
+        var n = prevSection(v === 'algebra' ? HD.alg : HD.hand, id);
+        return n ? { id: n.sec.id, title: n.sec.title } : null;
+      },
+      /* 章节点点击要落到这一章的第一节；只有「就在本章」时再点才收起。 */
+      firstOf: function (v, chId) {
+        var doc = v === 'algebra' ? HD.alg : HD.hand;
+        var chs = chaptersOf(doc);
+        for (var i = 0; i < chs.length; i++) {
+          if (chs[i].id === chId) {
+            var s0 = (chs[i].sections || [])[0];
+            return s0 ? s0.id : null;
+          }
+        }
+        return null;
+      },
+      chapterOf: function (v, secId) {
+        var doc = v === 'algebra' ? HD.alg : HD.hand;
+        var chs = chaptersOf(doc);
+        for (var i = 0; i < chs.length; i++) {
+          var ss = chs[i].sections || [];
+          for (var j = 0; j < ss.length; j++) if (ss[j].id === secId) return chs[i].id;
+        }
+        return null;
       },
       go: function (v, id) {
         location.hash = '#' + v + '!' + id;

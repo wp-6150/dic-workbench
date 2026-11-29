@@ -57,6 +57,23 @@ def main() -> int:
     if 'window.toast = toast' not in app:
         bad.append('app.js 没有暴露 toast：翻页后用户看不到任何提示')
 
+    # 2b) 2026-11-29 实测的三条：只下不上、章节点击不跳、翻页慢到像卡住
+    hand = read(os.path.join(JS, 'handout.js'))
+    if "'hd-prev'" not in nav or '上一节：' not in nav:
+        bad.append('chapter-nav.js 缺少节首「上一节」入口：只能往下翻，向上无从下手')
+    if 'prev: function' not in hand:
+        bad.append('handout.js 没暴露 chapterNav.prev：翻节模块拿不到上一节是谁')
+    if 'atBottom' not in nav or 'scrollHeight' not in nav:
+        bad.append('chapter-nav.js 没判「页面已到底」：节尾一进视口就翻，用户还没读完')
+    m = re.search(r'DWELL_MS\s*=\s*(\d+)', nav)
+    if not m:
+        bad.append('chapter-nav.js 找不到 DWELL_MS：翻页延迟失去可核对的口径')
+    elif int(m.group(1)) > 600:
+        bad.append('chapter-nav.js DWELL_MS = %s ms > 600：实测 1.2 s 的延迟让人以为卡死' % m.group(1))
+    chk = hand[hand.find("closest('.hd-ch')"):hand.find("closest('.hd-ch')") + 1200]
+    if 'location.hash' not in chk:
+        bad.append('handout.js 点章名只展开目录、不跳转 —— 正是「章节切换失效」的原样')
+
     # 3) route() 不能对 const 变量再赋值
     block = app[app.find('function route()'):app.find('function route()') + 1200]
     decl = re.search(r'\b(const|let)\s+v\s*=\s*raw', block)

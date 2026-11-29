@@ -56,7 +56,12 @@ def split_nodes(fragment: str):
 
 # 代码与公式里的「§3.2」「图2.1」「L09」不是引用，是例子或 SVG 坐标（实测：第2章一段
 # <pre> 里的 SVG 路径 L09.0,10.0 被当成了线代 L09，生成时报警）。先整块挖出来，处理完再放回。
-_PROTECT_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1>", re.S)
+#
+# 2026-11-29 追加 <a>：自动交叉引用原来是钻进已有链接里做替换的，后果有两个 ——
+# ① 生成 <a><a></a></a> 嵌套锚点（浏览器会把外层拆开，点哪儿都可能跳错）；
+# ② 手写的跳转入口「线代册 L02 →」被从中间切开，文字折行错乱。
+# 已有的链接一律不碰，交给作者自己写。
+_PROTECT_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1>|<a\b[^>]*>.*?</a>", re.S)
 
 
 def linkify(fragment: str, sec_ids: set, fig_ids: set, alg_ids: set,

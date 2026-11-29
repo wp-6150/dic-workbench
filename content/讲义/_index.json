@@ -72,6 +72,22 @@
       "kind": "appendix",
       "title": "附录 D 参考资料",
       "file": "93-附录D-参考资料.html"
+    },
+    {
+      "id": "apE",
+      "order": 94,
+      "no": null,
+      "kind": "appendix",
+      "title": "附录 E 手算算例",
+      "file": "94-附录E-手算算例.html"
+    },
+    {
+      "id": "apF",
+      "order": 95,
+      "no": null,
+      "kind": "appendix",
+      "title": "附录 F 线代自测题",
+      "file": "95-附录F-线代自测题.html"
     }
   ]
 }

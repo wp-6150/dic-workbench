@@ -1,0 +1,147 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/"
+    },
+    {
+      "op": "eval",
+      "label": "A 无hash默认落地",
+      "ok": true,
+      "value": {
+        "href": "http://127.0.0.1:8770/",
+        "hash": "",
+        "view": "handout",
+        "viewOn": "v-handout",
+        "title": "第0章 使用说明与阅读准备 · 本章导语",
+        "chapters": [
+          "0第0章 使用说明与阅读准备",
+          "1第1章 相机与图像基础",
+          "2第2章 单目相机成像模型",
+          "3第3章 单目标定方法",
+          "4第4章 双目立体视觉",
+          "A附录 A 新名词总表",
+          "B附录 B 符号速查表",
+          "C附录 C 从标定到 3D-DIC 应变场",
+          "D附录 D 参考资料",
+          "E附录 E 手算算例",
+          "F附录 F 线代自测题"
+        ]
+      }
+    },
+    {
+      "op": "eval",
+      "label": "B 滚到底自动翻节",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "title": "第0章 使用说明与阅读准备 · 本章导语",
+        "y": 114
+      }
+    },
+    {
+      "op": "eval",
+      "label": "C 章末显式按钮",
+      "ok": true,
+      "value": {
+        "text": "下一节：0.1 正文里的五种辅助块 →",
+        "disabled": false
+      }
+    },
+    {
+      "op": "eval",
+      "label": "D 点按钮翻下一节",
+      "ok": true,
+      "value": {
+        "before": "第0章 使用说明与阅读准备 · 本章导语",
+        "after": "0.1 正文里的五种辅助块",
+        "hash": "#handout!sec-0.1"
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-01-讲义与章末按钮.png",
+      "kb": 90
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-E1"
+    },
+    {
+      "op": "eval",
+      "label": "E 附录E独立章节",
+      "ok": true,
+      "value": {
+        "title": "附录 E 手算算例 / E1 本附录怎么用",
+        "has习题": true,
+        "has代码": true,
+        "endBtn": "下一节：E2 数值验算：P 的尺度不变性（原 §2.8 的数值验算小节） →"
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-02-附录E手算算例.png",
+      "kb": 114
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-F1"
+    },
+    {
+      "op": "eval",
+      "label": "F 附录F线代自测",
+      "ok": true,
+      "value": {
+        "title": "附录 F 线代自测题 / F1 齐次坐标与投影矩阵的尺度不变性（对应 L01）",
+        "liCount": 3,
+        "jumpBack": "#L01"
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-03-附录F线代自测.png",
+      "kb": 97
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#algebra!L01"
+    },
+    {
+      "op": "eval",
+      "label": "G 线代正文已移出题目",
+      "ok": true,
+      "value": {
+        "crumb": "附录 F 线代自测题 / F1 齐次坐标与投影矩阵的尺度不变性（对应 L01）",
+        "selfCheckGone": false
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-04-线代正文跳转入口.png",
+      "kb": 97
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": []
+    },
+    {
+      "op": "net",
+      "ok": true,
+      "requests": [
+        "http://127.0.0.1:8770/api/algebra",
+        "http://127.0.0.1:8770/favicon.ico"
+      ]
+    }
+  ],
+  "pageErrors": []
+}

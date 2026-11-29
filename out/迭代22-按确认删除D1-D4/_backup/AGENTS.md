@@ -1,0 +1,75 @@
+## Agent skills
+
+### Issue tracker
+
+Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 本地 markdown；本仓库是 git 仓库但**没有 remote**。详见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+沿用五个规范角色的默认字符串；本地 markdown 追踪器里，「标签」就是 issue 文件靠近顶部的一行 `Status:`。详见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文（single-context）：根目录 `GLOSSARY.md`，`docs/adr/` 按需惰性创建。详见 `docs/agents/domain.md`。
+
+## 检查命令
+
+本项目没有 pytest 套件，自检入口是 `scripts/` 下的脚本（用项目自带的虚拟环境跑，Python 3.11.9）。
+
+**收尾只跑一条**：`.venv/Scripts/python.exe scripts/accept.py` —— 它把下面这些检查全跑一遍，
+并按人话给出 9 条验收句的判定（讲义每节有正文 / §引用无死链 / 名词卡挂得上节 / 线代 8 篇够厚 / 章节切换与交互图结构 /
+前后端语法 / 生成层与手写层一致 / 界面导航与绑定自洽 / 公式渲染）。任何一条红了退出码就是 1。
+
+**提交前闸门**：`.githooks/pre-commit`（`git config core.hooksPath .githooks` 已配好）会拦三类东西 ——
+手写源里超过 20 KB 的单个文本文件、密钥类文件（.env / *.pem / *secret*）、超过 5 MB 的二进制。
+`app/static/js/app.js` 与 `handout.js` 记在「只准变小」的基线里（拆文件是独立任务）。明知故犯用 `--no-verify`，并在提交说明里写原因。
+
+**手写层 / 生成层（改 `content/**` 或 `data/*.json` 后必跑）**
+
+- 手写层格式闸：`.venv/Scripts/python.exe scripts/check_content.py` —— frontmatter 解析失败会大声报错（不静默返回空）、`定义`/`通俗化解释` 非空、每张卡的 `section` 能挂到 `data/guide.json` 的小节上、讲义里每个 `图N.M` 都能在 `figures.json` 里找到
+- 重建生成层：`build_terms.py`（→ `terms.json`）、`build_handout_content.py`（→ `handout.json` + `guide.json` + `algebra.json`）、`build_code_refs.py`（→ `code_refs.json`）；加 `--check` 只校验不写盘
+- 公式渲染：`node scripts/check_formulas.js`（同时盯残留 `\` 与残留 `$`）、`node scripts/check_md_math.js`（讲义 markdown 的公式片段）
+
+**引擎 / 前端（改抽取器、评分器或 `app/static/**` 后必跑）**
+
+- 讲义抽取核对：`.venv/Scripts/python.exe scripts/check_teacher_recall.py --handout handouts/2026-10-07/机器视觉-讲义01.md`
+- 教师端核对：`.venv/Scripts/python.exe scripts/check_teacher.py`
+- 复述评分器：`.venv/Scripts/python.exe scripts/test_learn.py`
+- 语法：`.venv/Scripts/python.exe -m py_compile app/*.py scripts/*.py`、`node --check app/static/js/*.js`
+
+**需要真浏览器（本机 Edge + `scripts/cdp.js`）**：`layout_regression.py`（布局回归）、`perf_check.py`（首屏耗时预算）、`shot_ui.py`（截图）。这几条要先手动起服务与无头浏览器，跑法见各自 docstring。
+
+**放映版幻灯片（改 `handouts/*/…/pages/**` 或 `slides-build/**` 后必跑）**
+
+工具在 `handouts/2026-10-11/第三章-单目标定方法/slides-build/`，语法约定见同目录 `SLIDES-SPEC.md`，页序真源见 `PAGE-PLAN.md`。
+**下面所有命令都先 `cd` 到该目录再跑**（脚本用相对路径找 `pages/`，在仓库根直接跑会 Cannot find module）：
+
+```
+cd "handouts/2026-10-11/第三章-单目标定方法"
+```
+
+- 合成与页数闸：`node slides-build/build-deck.mjs pages/_deck.md --render /tmp/deck.html` —— 段落页数、每页 layout/备注齐全、总页数一次报错；输出 `problems: 0` 才算过
+- 出 HTML + PDF：`node slides-build/render-slides.mjs pages/_deck.md <名>.html --pdf`
+- 抽讲稿：`node slides-build/build-script.mjs <名>.html 讲稿.md`（与幻灯片同源，不需人工同步）
+- 截图 + 量测：`node slides-build/shots.mjs --html <名>.html --pages 30 --out <目录>`，再 `node slides-build/measure.mjs --dir <目录> --page 1280x720 --content-right 1184 --ink 240`
+- 公式硬闸：`node slides-build/check-formulas.cjs pages/_deck.md` —— 每块公式真渲染一遍，`failures: 0` 才算过。KaTeX 语法错误不会抛异常，会把原文原样印到幻灯片上（附录 A-4 踩过）
+- **量测两个坑**：新图必须带 `--ink 240`（默认 245 会把 dpr=2 的背景当墨迹，全部假报裁切）；`blankMasked` 因底部栏而虚高，**内容铺满要看** `node slides-build/out/probe-content.cjs <目录> 60`
+
+改完代码后，至少跑一遍与你改动相关的那一个；收尾前跑一遍全量。
+
+## 收尾三步（三个 skill 的落点，缺一步不算完成）
+
+1. **tidy**：同一条规矩只留一处；死代码、复述代码的注释、作废稿删掉；单个源文件超标交给下面的闸门。
+2. **prove-it**：`scripts/accept.py` 必须全绿；改过前端就在真浏览器里把改过的流程点一遍（控制台报错即失败），截图存 `out/迭代NN-<主题>/evidence/`。
+3. **de-slop**：对着截图按清单查 —— 删掉不承载信息的说明小字、不用渐变/发光、图标只用一套、字号不超过四种、按钮写动作。
+
+| 规则 | 由什么拦住 |
+|---|---|
+| 交差前验收全绿（含界面自洽） | `scripts/accept.py`（9 条验收句，任何一条红退出码 1） |
+| 侧栏入口与视图对不上、JS 绑定已删节点 | `scripts/check_ui.py`（用真实事故验证过：注入悬空绑定必报错） |
+| 提交超大文件 / 密钥 / 大二进制 | `.githooks/pre-commit` |
+| 界面有没有 AI 味 | 截图 + 人工清单（机器判断不了，所以放在交差截图里给人看） |
+| 章节切换默认值一致 / 节尾有观察与显式按钮 / 交互图不留死链 | `scripts/check_chapter_nav.py`（已用三个真实错误做过负向验证） |
+
+> 这三个 skill 装在本机 `C:\Users\admin\.dsh\skills`，但**不会自动运行**：
+> 没有任何东西会替你调用它们，只能靠这张表在收尾时逐条走一遍。

@@ -1,0 +1,100 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8788/#handout!sec-3.1"
+    },
+    {
+      "op": "eval",
+      "label": "分步滚动前",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.1",
+        "max": 8432,
+        "shown": true
+      }
+    },
+    {
+      "op": "wait",
+      "ok": true
+    },
+    {
+      "op": "eval",
+      "label": "连续滚轮模拟",
+      "ok": true,
+      "value": {
+        "log": [
+          {
+            "i": 0,
+            "y": 120,
+            "max": 8432,
+            "hash": "#handout!sec-3.1"
+          },
+          {
+            "i": 20,
+            "y": 2520,
+            "max": 8432,
+            "hash": "#handout!sec-3.1"
+          },
+          {
+            "i": 40,
+            "y": 4920,
+            "max": 8432,
+            "hash": "#handout!sec-3.1"
+          },
+          {
+            "i": 60,
+            "y": 7320,
+            "max": 8432,
+            "hash": "#handout!sec-3.1"
+          },
+          {
+            "i": 75,
+            "FLIPPED": true,
+            "y": 0,
+            "hash": "#handout!sec-3.2"
+          }
+        ],
+        "final": {
+          "y": 0,
+          "max": 2384,
+          "hash": "#handout!sec-3.2",
+          "title": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+        }
+      }
+    },
+    {
+      "op": "eval",
+      "label": "最终",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "title": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "y": 0
+      }
+    },
+    {
+      "op": "net",
+      "ok": true,
+      "requests": [
+        "http://127.0.0.1:8788/favicon.ico",
+        "http://127.0.0.1:8788/static/figures/fig-3-03-calibration-cube.webp",
+        "http://127.0.0.1:8788/static/figures/fig-3-04-point-to-pixel-3steps.webp",
+        "http://127.0.0.1:8788/static/figures/fig-3-06-dlt-degeneracy.webp",
+        "http://127.0.0.1:8788/static/figures/fig-3-09-rq-exchange-matrix.webp"
+      ]
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": [
+        "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    }
+  ],
+  "pageErrors": [
+    "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

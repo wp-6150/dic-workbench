@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8788/"
+    },
+    {
+      "op": "eval",
+      "label": "无hash默认落地",
+      "ok": true,
+      "value": {
+        "href": "http://127.0.0.1:8788/",
+        "hash": "",
+        "viewOn": "v-handout",
+        "title": "本章导语",
+        "max": 844
+      }
+    },
+    {
+      "op": "eval",
+      "label": "滚到底并等2.5s",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "y": 844,
+        "title": "本章导语"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "再连续滚",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "title": "本章导语"
+      }
+    }
+  ],
+  "pageErrors": [
+    "[network] Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/"
+    },
+    {
+      "op": "eval",
+      "label": "1 初始",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "view": "handout",
+        "toast": "function",
+        "crumb": "第0章 使用说明与阅读准备 / 第0章 使用说明与阅读准备 · 本章导语",
+        "endBtn": "下一节：0.1 正文里的五种辅助块 →",
+        "toasts": [],
+        "docH": 919,
+        "innerH": 805
+      }
+    },
+    {
+      "op": "eval",
+      "label": "2 短节(第0章导语)滚到底等2.2s",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.2",
+        "crumb": "第0章 使用说明与阅读准备 / 0.2 全书导图",
+        "toasts": [
+          "已翻到下一节：0.1 正文里的五种辅助块",
+          "已翻到下一节：0.2 全书导图"
+        ]
+      }
+    },
+    {
+      "op": "eval",
+      "label": "3 再等1.5s看是否连翻",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.2",
+        "crumb": "第0章 使用说明与阅读准备 / 0.2 全书导图"
+      }
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-3.1"
+    },
+    {
+      "op": "eval",
+      "label": "4 长节初始",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.1",
+        "view": "handout",
+        "toast": "function",
+        "crumb": "第3章 单目标定方法 / 3.1 标定原理：DLT 求解投影矩阵 P",
+        "endBtn": "下一节：3.2 由投影矩阵 P 分解内参 K 与外参 R、t →",
+        "toasts": [],
+        "docH": 10717,
+        "innerH": 805
+      }
+    },
+    {
+      "op": "eval",
+      "label": "5 长节滚到底自动翻",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "crumb": "第3章 单目标定方法 / 3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "toasts": [
+          "已翻到下一节：3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+        ]
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-05-翻节提示.png",
+      "kb": 133
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#algebra!L01"
+    },
+    {
+      "op": "eval",
+      "label": "6 线代页",
+      "ok": true,
+      "value": {
+        "hash": "#algebra!L01-def",
+        "view": "algebra",
+        "crumb": "第3章 单目标定方法 / 3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "viewOn": "v-algebra",
+        "hasJump": false,
+        "endBtn": "下一节：在机器视觉里怎么用 →"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "7 线代滚到底自动翻",
+      "ok": true,
+      "value": {
+        "hash": "#algebra!L01-used",
+        "crumb": "第3章 单目标定方法 / 3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-06-线代正文.png",
+      "kb": 116
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": []
+    }
+  ],
+  "pageErrors": []
+}

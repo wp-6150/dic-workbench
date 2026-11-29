@@ -1,0 +1,42 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/"
+    },
+    {
+      "op": "eval",
+      "label": "最终状态",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "view": "handout",
+        "chapters": 11,
+        "firstBtn": "下一节：0.1 正文里的五种辅助块 →",
+        "toast": "function",
+        "archify": 0,
+        "consoleClean": true
+      }
+    },
+    {
+      "op": "eval",
+      "label": "翻节复核",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.1",
+        "crumb": "第0章 使用说明与阅读准备 / 0.1 正文里的五种辅助块",
+        "toasts": [
+          "已翻到下一节：0.1 正文里的五种辅助块"
+        ]
+      }
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": []
+    }
+  ],
+  "pageErrors": []
+}

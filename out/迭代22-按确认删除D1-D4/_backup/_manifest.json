@@ -1,0 +1,51 @@
+{
+  "time": "2026-11-28T22:31:56.243746",
+  "scope": "D1-D4 删除前备份",
+  "items": [
+    {
+      "file": "app/static/index.html",
+      "size": 19427,
+      "md5": "5a9dc8e5f12bb3feac803ddfd95f67f2"
+    },
+    {
+      "file": "app/static/js/app.js",
+      "size": 94935,
+      "md5": "5d4de7f8021e67a28c438ed9d9701c2f"
+    },
+    {
+      "file": "app/static/js/handout.js",
+      "size": 27735,
+      "md5": "f6ccc6323027fa6bd97b018b2a55073c"
+    },
+    {
+      "file": "app/static/css/components.css",
+      "size": 44384,
+      "md5": "e9e8e1ba935963b1ab7af47d19ec8db2"
+    },
+    {
+      "file": "scripts/check_ui.py",
+      "size": 2640,
+      "md5": "8f4cafa5aa78b77d98c98a5e893b336a"
+    },
+    {
+      "file": "AGENTS.md",
+      "size": 6175,
+      "md5": "892098534053b14fd1ab35c84e24fced"
+    },
+    {
+      "file": "README.md",
+      "size": 8024,
+      "md5": "e59b3d24024cad1806e3f5f6d851a9db"
+    },
+    {
+      "file": "使用说明.md",
+      "size": 34716,
+      "md5": "7aab635ab65a0408f76597b84b9efb27"
+    },
+    {
+      "file": "out/迭代21-真实体验与内容重排/待确认-删除范围.md",
+      "size": 2825,
+      "md5": "1ffe64a092e9184d19bfd2dfc617049f"
+    }
+  ]
+}

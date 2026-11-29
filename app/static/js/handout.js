@@ -58,7 +58,7 @@
     var id = String(ch.id || '');
     var m = id.match(/^L(\d{2})$/);
     if (m) return 'L' + m[1];
-    m = id.match(/^ap([A-F])$/i);
+    m = id.match(/^ap([A-G])$/i);
     if (m) return m[1].toUpperCase();
     m = id.match(/^ch(\d+)$/);
     if (m) return m[1];
@@ -72,16 +72,28 @@
       return '<div class="empty sm">还没有讲义数据 —— 先跑 '
         + '<span class="mono">scripts/build_handout_content.py</span></div>';
     }
-    return chs.map(function (ch) {
+    function rowHTML(ch) {
       var open = HD.open[ch.id] ? ' open' : '';
       var secs = (ch.sections || []).map(function (s) {
         return '<a class="hd-sec' + (s.id === curSec ? ' on' : '') + '" data-sec="' + esc(s.id)
           + '" data-ch="' + esc(ch.id) + '">' + esc(s.title) + '</a>';
       }).join('');
       var badge = '<span class="no">' + esc(badgeOf(ch)) + '</span>';
-      return '<div class="hd-ch' + open + '" data-ch="' + esc(ch.id) + '">' + badge
+      var curOn = (ch.sections || []).some(function (s) { return s.id === curSec; }) ? ' on' : '';
+      return '<div class="hd-ch' + open + curOn + '" data-ch="' + esc(ch.id) + '">' + badge
         + '<span>' + esc(ch.title) + '</span></div><div class="hd-secs">' + secs + '</div>';
-    }).join('');
+    }
+    /* 2026-11-29：附录不再与章并列 —— 折成书名下的一个可折叠子分组（用户决策 7）。
+       阅读时也不进附录（决策 4，见 nextSection/prevSection 的同 kind 规则）。 */
+    var main = [], ap = [];
+    chs.forEach(function (ch) { (ch.kind === 'appendix' ? ap : main).push(ch); });
+    var html = main.map(rowHTML).join('');
+    if (ap.length) {
+      html += '<div class="hd-grp' + (HD.apOpen ? ' open' : '') + '" data-grp="ap">'
+        + '<span class="caret">▸</span>附录（' + ap.length + ' 篇）</div>'
+        + '<div class="hd-apbox' + (HD.apOpen ? '' : ' closed') + '">' + ap.map(rowHTML).join('') + '</div>';
+    }
+    return html;
   }
 
   /* 缺图占位：只显示图号与图注，不偷偷换图。 */
@@ -149,22 +161,59 @@
   }
 
   /* ---------------- 正文 ---------------- */
-  function bodyHTML(ch, sec, missing) {
-    var subs = (sec.subs || []);
-    var subnav = subs.length
-      ? '<div class="hd-subnav">' + subs.map(function (x) {
-          return '<a data-sub="' + esc(x.id) + '">' + esc(x.title) + '</a>';
-        }).join('') + '</div>'
-      : '';
-    var html = fixFigures(sec.html || '', missing);
-    var onBack = HD.back && (HD.back.secId === sec.id || HD.back.secId === ch.id);
-    var back = onBack
-      ? '<a class="hd-back" data-back="1">← 返回 ' + esc(HD.back.label) + '</a>'
-      : '';
+  /* 2026-11-29：逐节渲染的 bodyHTML 已由 chapterHTML 取代（整章一次渲染），删掉不再留死代码。 */
+
+  /* 整章一次渲染（2026-11-29，决策 1）：一个人读一章要能连着滚。
+     每节一个 <section id="sec-N.M">，标题由这里补（生成数据里的 html 不含 h2），
+     锚点仍然是 sec-N.M，所以 §引用 / 术语卡 / 附录入口的老跳法全部照旧。 */
+  function chapterHTML(doc, ch, curSecId) {
+    var secs = ch.sections || [];
+    var miss = doc.missing_images || [];
+    var onBack = HD.back && HD.back.secId === ch.id;
+    var back = onBack ? '<a class="hd-back" data-back="1">← 返回 ' + esc(HD.back.label) + '</a>' : '';
     if (HD.back && !onBack) HD.back = null;
-    return back + '<div class="hd-crumb">' + esc(ch.title) + ' / <b>' + esc(sec.title) + '</b></div>'
-      + subnav + '<div class="hd-body">' + html + '</div>' + termsBlock(sec)
-      + '<div class="hd-end" data-end="' + esc(sec.id) + '">本节到底了 —— 继续往下滚会翻到下一节</div>';
+    var head = back + '<div class="hd-crumb"><b>' + esc(ch.title) + '</b></div>';
+    var parts = secs.map(function (sec) {
+      var subs = sec.subs || [];
+      var subnav = subs.length
+        ? '<div class="hd-subnav">' + subs.map(function (x) {
+            return '<a data-sub="' + esc(x.id) + '">' + esc(x.title) + '</a>';
+          }).join('') + '</div>'
+        : '';
+      return '<section class="hd-part" id="' + esc(sec.id) + '" data-sec="' + esc(sec.id) + '">'
+        + '<h2 class="hd-ptitle">' + esc(sec.title) + '</h2>' + subnav
+        + '<div class="hd-body">' + fixFigures(sec.html || '', miss) + '</div>'
+        + termsBlock(sec) + '</section>';
+    }).join('');
+    var lastId = secs.length ? secs[secs.length - 1].id : ch.id;
+    return head + parts
+      + '<div class="hd-end" data-end="' + esc(lastId) + '">本章读完了 —— 继续往下滚会翻到下一章</div>';
+  }
+
+  /* 滚到某一节：首节回顶，其余滚到该节标题下方一点。 */
+  function scrollToSec(secId, smooth) {
+    var main = $('#hd-main') || $('#alg-main');
+    if (!main) return;
+    var el = main.querySelector('.hd-part[id="' + secId + '"]');
+    if (!el) return;
+    var parts = main.querySelectorAll('.hd-part');
+    if (parts.length && parts[0] === el) { window.scrollTo(0, 0); return; }
+    /* 不用 scrollIntoView：实测它会与路由取整、平滑动画互相打断，停在该节上方 1200px。
+       直接算绝对位置再滚，落点可测（目标节顶边对齐到顶栏下方 88px）。 */
+    var want = Math.max(0, Math.round(el.getBoundingClientRect().top + (window.scrollY || 0) - 88));
+    window.scrollTo({ top: want, behavior: smooth ? 'smooth' : 'auto' });
+    /* 落点会被「图片/字体晚到导致的内容增高」顶偏，所以平滑滚动后连查三次再校正。
+       实测：只查一次时目标节顶边跑到视口上方 48px，标题被顶栏盖住。 */
+    if (smooth) {
+      [300, 800, 1500].forEach(function (ms) {
+        setTimeout(function () {
+          var d = Math.round(el.getBoundingClientRect().top - 88);
+          if (Math.abs(d) > 60) window.scrollTo(0, Math.max(0, Math.round(window.scrollY + d)));
+        }, ms);
+      });
+    }
+    el.classList.add('hd-flash');
+    setTimeout(function () { el.classList.remove('hd-flash'); }, 1200);
   }
 
   /* 在已加载的讲义里按 HTML 片段找它属于哪一节（用于跨章节的 term-* 锚点）。 */
@@ -205,12 +254,25 @@
       }
       if (!hit || !hit.sec) { main.innerHTML = '<div class="empty sm">这一章还没有小节</div>'; return; }
       HD.open[hit.ch.id] = true;
+      if (hit.ch.kind === 'appendix') HD.apOpen = true;
       HD.cur.hand = hit.sec.id;
+      /* 同一章里换小节：只滚动，不重画（整章已经在页面上） */
+      if (HD.curCh === hit.ch.id && main.querySelector('.hd-part')) {
+        host.innerHTML = treeHTML(doc, HD.cur.hand);
+        scrollToSec(hit.sec.id, true);
+        return;
+      }
+      HD.curCh = hit.ch.id;
       host.innerHTML = treeHTML(doc, HD.cur.hand);
-      main.innerHTML = bodyHTML(hit.ch, hit.sec, doc.missing_images);
+      main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
       wireImages(main);
       main.scrollTop = 0;
-      window.scrollTo(0, 0);
+      requestAnimationFrame(function () {
+        if (HD.pendingEnd) { HD.pendingEnd = false; window.scrollTo(0, document.documentElement.scrollHeight); return; }
+        var parts = main.querySelectorAll('.hd-part');
+        if (parts.length && parts[0].id === hit.sec.id) window.scrollTo(0, 0);
+        else scrollToSec(hit.sec.id, false);
+      });
       var stat = doc.stats || {};
       var sub = $('#vsub');
       if (sub) sub.textContent = stat.chapters + ' 章 · ' + stat.sections + ' 节 · 正文 '
@@ -220,9 +282,10 @@
     });
   }
 
-  /* 下一节：章内顺序向后找；到章尾就进下一章第一节。没有下一节返回 null。 */
+  /* 下一节：章内顺序向后找；到章尾就进下一章第一节。
+     2026-11-29：只在同一类（正文 / 附录）里走 —— 第 4 章读完停住，不滚进附录 A。 */
   function nextSection(doc, secId) {
-    var chs = chaptersOf(doc);
+    var chs = sameKindAs(doc, secId);
     var flat = [];
     for (var i = 0; i < chs.length; i++) {
       var ss = chs[i].sections || [];
@@ -236,7 +299,7 @@
 
   /* 上一节：与 nextSection 对称，到章首就退到上一章最后一节。没有上一节返回 null。 */
   function prevSection(doc, secId) {
-    var chs = chaptersOf(doc);
+    var chs = sameKindAs(doc, secId);
     var flat = [];
     for (var i = 0; i < chs.length; i++) {
       var ss = chs[i].sections || [];
@@ -246,6 +309,21 @@
       if (flat[k].sec.id === secId) return flat[k - 1];
     }
     return null;
+  }
+
+  /* 当前小节所在那一类章（正文 kind=chapter / 附录 kind=appendix）。找不到就返回全部。 */
+  function sameKindAs(doc, secId) {
+    var chs = chaptersOf(doc);
+    for (var i = 0; i < chs.length; i++) {
+      var ss = chs[i].sections || [];
+      for (var j = 0; j < ss.length; j++) {
+        if (ss[j].id === secId) {
+          var kind = chs[i].kind || 'chapter';
+          return chs.filter(function (c) { return (c.kind || 'chapter') === kind; });
+        }
+      }
+    }
+    return chs;
   }
 
   /* 记住「从哪跳来的」，好给一条返回路径。跨册跳转（讲义 ⇄ 线代）才记。 */
@@ -281,11 +359,23 @@
       if (!hit) { var ch = chs[0]; HD.open[ch.id] = true; hit = { ch: ch, sec: (ch.sections || [])[0] }; }
       if (!hit || !hit.sec) { main.innerHTML = '<div class="empty sm">还没内容</div>'; return; }
       HD.open[hit.ch.id] = true;
+      if (hit.ch.kind === 'appendix') HD.apOpen = true;
       HD.cur.alg = hit.sec.id;
+      if (HD.curChAlg === hit.ch.id && main.querySelector('.hd-part')) {
+        host.innerHTML = treeHTML(doc, HD.cur.alg);
+        scrollToSec(hit.sec.id, true);
+        return;
+      }
+      HD.curChAlg = hit.ch.id;
       host.innerHTML = treeHTML(doc, HD.cur.alg);
-      main.innerHTML = bodyHTML(hit.ch, hit.sec, []);
+      main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
       wireImages(main);
-      window.scrollTo(0, 0);
+      requestAnimationFrame(function () {
+        if (HD.pendingEnd) { HD.pendingEnd = false; window.scrollTo(0, document.documentElement.scrollHeight); return; }
+        var parts = main.querySelectorAll('.hd-part');
+        if (parts.length && parts[0].id === hit.sec.id) window.scrollTo(0, 0);
+        else scrollToSec(hit.sec.id, false);
+      });
     }).catch(function (e) {
       main.innerHTML = '<div class="empty sm">线代读不出来：' + esc(e.message) + '</div>';
     });
@@ -550,6 +640,15 @@
       if (target.view === 'algebra') renderAlgebra(target.anchor); else renderHandout(target.anchor);
       return;
     }
+    // 目录树：附录分组头只折叠，不导航
+    var grp = ev.target.closest ? ev.target.closest('.hd-grp') : null;
+    if (grp) {
+      HD.apOpen = !HD.apOpen;
+      var box = document.getElementById(grp.closest('#alg-tree') ? 'alg-tree' : 'hd-tree');
+      var doc = grp.closest('#alg-tree') ? HD.alg : HD.hand;
+      if (box) box.innerHTML = treeHTML(doc, grp.closest('#alg-tree') ? HD.cur.alg : HD.cur.hand);
+      return;
+    }
     // 目录树：点章展开/收起，点节翻到那一节
     var ch = ev.target.closest ? ev.target.closest('.hd-ch') : null;
     if (ch) {
@@ -594,11 +693,35 @@
       docs: function () { return { handout: HD.hand, algebra: HD.alg }; },
       next: function (v, id) {
         var n = nextSection(v === 'algebra' ? HD.alg : HD.hand, id);
-        return n ? { id: n.sec.id, title: n.sec.title } : null;
+        return n ? { id: n.sec.id, title: n.sec.title, ch: n.ch.id, chTitle: n.ch.title } : null;
       },
       prev: function (v, id) {
         var n = prevSection(v === 'algebra' ? HD.alg : HD.hand, id);
-        return n ? { id: n.sec.id, title: n.sec.title } : null;
+        return n ? { id: n.sec.id, title: n.sec.title, ch: n.ch.id, chTitle: n.ch.title } : null;
+      },
+      /* 滚动联动：右侧读到哪一节，左侧那一节与它所在的章都亮起来（决策 2）。
+         只改类名不重画目录树 —— 每滚一下重画一次会卡。 */
+      mark: function (v, secId) {
+        var tree = document.getElementById(v === 'algebra' ? 'alg-tree' : 'hd-tree');
+        if (!tree || !secId) return;
+        var cur = v === 'algebra' ? HD.cur.alg : HD.cur.hand;
+        if (cur === secId) return;
+        if (v === 'algebra') HD.cur.alg = secId; else HD.cur.hand = secId;
+        var on = tree.querySelector('.hd-sec.on');
+        if (on) on.classList.remove('on');
+        var next = null;
+        var all = tree.querySelectorAll('.hd-sec');
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].getAttribute('data-sec') === secId) { next = all[i]; break; }
+        }
+        if (next) next.classList.add('on');
+        var chId = next ? next.getAttribute('data-ch') : null;
+        var chOn = tree.querySelector('.hd-ch.on');
+        if (chOn && chOn.getAttribute('data-ch') !== chId) chOn.classList.remove('on');
+        if (chId) {
+          var cm = tree.querySelector('.hd-ch[data-ch="' + chId + '"]');
+          if (cm) cm.classList.add('on');
+        }
       },
       /* 章节点点击要落到这一章的第一节；只有「就在本章」时再点才收起。 */
       firstOf: function (v, chId) {
@@ -621,7 +744,9 @@
         }
         return null;
       },
-      go: function (v, id) {
+      go: function (v, id, opts) {
+        /* 往上翻时应该落在上一章的「末尾」，不是它的最后一节开头（整章连续读的直觉）。 */
+        HD.pendingEnd = !!(opts && opts.end);
         location.hash = '#' + v + '!' + id;
         if (v === 'algebra') renderAlgebra(id); else renderHandout(id);
       },

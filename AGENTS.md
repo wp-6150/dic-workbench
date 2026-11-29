@@ -39,6 +39,10 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 
 **需要真浏览器（本机 Edge + `scripts/cdp.js`）**：`layout_regression.py`（布局回归）、`perf_check.py`（首屏耗时预算）、`shot_ui.py`（截图）。这几条要先手动起服务与无头浏览器，跑法见各自 docstring。
 
+例外：`.venv/Scripts/python.exe scripts/test_reading.py` **会自己拉起服务和无头 Edge、跑完关掉**，
+改过 `app/static/js/handout.js` / `chapter-nav.js` 或 `content/**` 的章节结构后必跑 ——
+它守的是「点左边第 3.3 节，右边真停在 3.3」「滚动时左侧章与节同时高亮」「跨章上下翻」「附录不混进正文」。
+
 **放映版幻灯片（改 `handouts/*/…/pages/**` 或 `slides-build/**` 后必跑）**
 
 工具在 `handouts/2026-10-11/第三章-单目标定方法/slides-build/`，语法约定见同目录 `SLIDES-SPEC.md`，页序真源见 `PAGE-PLAN.md`。
@@ -70,6 +74,7 @@ cd "handouts/2026-10-11/第三章-单目标定方法"
 | 提交超大文件 / 密钥 / 大二进制 | `.githooks/pre-commit` |
 | 界面有没有 AI 味 | 截图 + 人工清单（机器判断不了，所以放在交差截图里给人看） |
 | 章节切换默认值一致 / 节尾有观察与显式按钮 / 交互图不留死链 | `scripts/check_chapter_nav.py`（已用三个真实错误做过负向验证） |
+| 点左侧小节后右侧落在该节（不被顶栏盖住）/ 滚动时章节双级高亮 / 跨章上下翻 / 附录不混进正文 / 控制台零报错 | `scripts/test_reading.py`（真浏览器 16 条断言；用「落点偏移改坏」「章首目标改成章末」两次注入验证过会报红） |
 
 > 这三个 skill 装在本机 `C:\Users\admin\.dsh\skills`，但**不会自动运行**：
 > 没有任何东西会替你调用它们，只能靠这张表在收尾时逐条走一遍。

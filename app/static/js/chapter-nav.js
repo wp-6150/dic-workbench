@@ -114,7 +114,8 @@
       btn.textContent = '已经是最后一章';
       btn.disabled = true;
       var first = e.firstChild;
-      if (first && first.nodeType === 3) first.nodeValue = '本章读完了 —— 已经是最后一章';
+      /* 别把按钮文案重复一遍：提示说「后面没有正文」，按钮说「已经是最后一章」。 */
+      if (first && first.nodeType === 3) first.nodeValue = '本章读完了 —— 后面没有正文了';
     }
     e.appendChild(btn);
   }

@@ -171,6 +171,26 @@
   font-size: var(--hd-fs-meta); color: var(--n-700); text-align: center;
 }
 
+/* 整章连续读（2026-11-29）：每节是一段 <section>，节标题由脚本补 */
+.hd-part { scroll-margin-top: 76px; }
+.hd-part + .hd-part { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--n-300); }
+.hd-ptitle {
+  font-size: var(--hd-fs-h2); margin: 0 0 14px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--n-400);
+}
+.hd-tree .hd-ch.on { background: var(--n-200); font-weight: 600; }
+
+/* 附录子分组（2026-11-29）：附录不再与章并列，折叠在目录树底部 */
+.hd-grp {
+  display: flex; gap: 6px; align-items: center; margin-top: 12px; padding: 7px 8px 5px;
+  border-top: 1px solid var(--n-300); cursor: pointer;
+  font-size: var(--hd-fs-meta); font-weight: 600; color: var(--n-700);
+}
+.hd-grp:hover { color: var(--n-900); }
+.hd-grp .caret { display: inline-block; transition: transform var(--dur-1, 150ms); }
+.hd-grp.open .caret { transform: rotate(90deg); }
+.hd-apbox.closed { display: none; }
+
 .hd-crumb { font-size: var(--hd-fs-meta); color: var(--n-700); margin-bottom: 10px; }
 .hd-crumb b { color: var(--n-900); font-weight: 600; }
 

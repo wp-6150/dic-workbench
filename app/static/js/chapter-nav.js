@@ -29,6 +29,10 @@
   var atEnd = false, atStart = false, quietUntil = 0, lockFor = '';
 
   function nav() { return window.HDVIEW && window.HDVIEW.chapterNav; }
+  function curChOf(v, secId) {
+    var n = nav();
+    return (n && n.chapterOf) ? n.chapterOf(v, secId) : null;
+  }
   function view() { return window.currentView ? window.currentView() : ''; }
   function isReadView(v) { return v === 'handout' || v === 'algebra'; }
   function host(v) { return document.getElementById(v === 'algebra' ? 'alg-main' : 'hd-main'); }
@@ -37,6 +41,13 @@
   function secId(v) {
     var e = endEl(v);
     return e ? (e.getAttribute('data-end') || '') : '';
+  }
+  /* 整章连续渲染后，「章首」要拿的是第一节，不是章末 .hd-end 上记的最后一节。
+     （2026-11-29 实测：章首按钮曾显示「上一节：2.7」—— 就是读错了这一头。） */
+  function firstSec(v) {
+    var h = host(v);
+    var p = h ? h.querySelector('.hd-part') : null;
+    return p ? (p.getAttribute('data-sec') || '') : secId(v);
   }
   function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
 
@@ -58,7 +69,7 @@
       var crumb = h.querySelector('.hd-crumb');
       h.insertBefore(box, crumb ? crumb.nextSibling : h.firstChild);
     }
-    var id = secId(v);
+    var id = firstSec(v);
     if (!id || box.dataset.for === id) return box;
     box.dataset.for = id;
     box.innerHTML = '';
@@ -95,11 +106,15 @@
     btn.className = 'hd-next';
     btn.setAttribute('data-next', '1');
     if (nxt) {
-      btn.textContent = '下一节：' + nxt.title + ' →';
+      /* 整章连续读（2026-11-29）之后，章末那个按钮跨的是「章」不是「节」。 */
+      var cross = nxt.ch && nxt.ch !== curChOf(v, id);
+      btn.textContent = (cross ? '下一章：' + (nxt.chTitle || nxt.title) : '下一节：' + nxt.title) + ' →';
       btn.addEventListener('click', function () { go(v, id, 'next'); });
     } else {
-      btn.textContent = '已经是最后一节';
+      btn.textContent = '已经是最后一章';
       btn.disabled = true;
+      var first = e.firstChild;
+      if (first && first.nodeType === 3) first.nodeValue = '本章读完了 —— 已经是最后一章';
     }
     e.appendChild(btn);
   }
@@ -113,7 +128,7 @@
     cancel();
     lockFor = fromId + dir;
     quietUntil = Date.now() + QUIET_MS;
-    n.go(v, t.id);
+    n.go(v, t.id, { end: dir === 'prev' });
     if (window.toast) window.toast((dir === 'prev' ? '已翻到上一节：' : '已翻到下一节：') + t.title, 'ok');
   }
 
@@ -127,7 +142,7 @@
       go(v, secId(v), 'next');
     } else {
       if (!(atStart && atTop())) return;
-      go(v, secId(v), 'prev');
+      go(v, firstSec(v), 'prev');
     }
   }
 
@@ -173,7 +188,32 @@
     try { io.disconnect(); } catch (err) { /* 忽略 */ }
     if (e) io.observe(e);
     if (s) io.observe(s);
+    spyTick();
   }
+
+  /* ---------------- 滚动联动（2026-11-29，决策 2） ----------------
+     整章连续渲染之后，一屏里可能压着好几节。取「标题已经越过顶部那条线」的最后一节
+     作为当前节，交给 handout.js 点亮左侧的节与它所在的章。用 rAF 节流，不重画目录树。 */
+  var spyRaf = 0;
+  function spyTick() {
+    spyRaf = 0;
+    var v = view();
+    if (!isReadView(v)) return;
+    var h = host(v);
+    if (!h) return;
+    var parts = h.querySelectorAll('.hd-part');
+    if (!parts.length) return;
+    var cur = parts[0];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].getBoundingClientRect().top <= 130) cur = parts[i];
+    }
+    var n = nav();
+    var sid = cur.getAttribute('data-sec');
+    if (n && n.mark) n.mark(v, sid);
+  }
+  window.addEventListener('scroll', function () {
+    if (!spyRaf) spyRaf = requestAnimationFrame(spyTick);
+  }, { passive: true });
 
   /* 侧栏自己会滚，不该把它当成「读完本节、继续往下」的动作。 */
   function inSidebar(ev) {
@@ -250,5 +290,9 @@
   });
 
   setTimeout(bind, 400);
-  window.CHAPTER_NAV = { bind: bind, arm: arm };
+  window.CHAPTER_NAV = { bind: bind, arm: arm,
+    state: function () {
+      return { atStart: atStart, atEnd: atEnd, y: Math.round(window.scrollY || 0),
+        lockFor: lockFor, quiet: Date.now() < quietUntil, first: firstSec(view()) };
+    } };
 })();

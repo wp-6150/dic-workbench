@@ -153,6 +153,8 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
 
 /* 纵向内边距留在正文自己身上，横向交给 .col —— 这样两处的左右边线由同一个来源决定 */
 .body { padding-top: var(--sp-6); padding-bottom: var(--sp-6); }
+/* 通栏：目录树贴着一级导航，中间不留居中的空档（讲义 / 线代两页） */
+main.body.wide { max-width: none; padding-inline: var(--sp-4); }
 .view { display: none; }
 .view.on { display: block; animation: fade var(--dur-2) ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(var(--sp-1)); } to { opacity: 1; transform: none; } }

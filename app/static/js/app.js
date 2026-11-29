@@ -127,7 +127,7 @@ const VIEWS = {
   /* 2026-11-28 重构后的五个一级入口：讲义 / 线性代数 / 实验一 / 实验二 / 工具。
      原 guide（三章节）、docs、a/b/c-*、upload、sync、teacher 已按
      docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
-  handout: ['讲义', '第0–4章 + 附录 A–F —— 章节跳转与交叉引用'],
+  handout: ['立体视觉标定与三维重建', '第 0–4 章连续阅读；附录 A–G 收在目录树底部，正文不夹附录'],
   algebra: ['线性代数', '独立一册 8 篇：奇异值分解 / RQ 分解 / 最小二乘 / 本质矩阵与三角化 —— 与讲义 §小节双向互链'],
   lab1: ['实验一 · 单目标定', '单机手动拍照 + 记录；标定计算在外部跑'],
   lab2: ['实验二 · 双目标定', '左右各拍一组（单机手动）+ 立体标定记录；标定计算在外部跑'],
@@ -204,8 +204,18 @@ function route() {
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('#vtitle').textContent = VIEWS[v][0];
   $('#vsub').textContent = VIEWS[v][1];
-  $('#body').scrollTop = 0;
-  window.scrollTo(0, 0);
+  /* 2026-11-29：讲义/线代是「目录树 + 正文」两栏工具页，居中留白会在导航与目录树之间
+     空出 200 多像素（1764 宽实测 207px）。这两页改成通栏，其余页仍按 --w-body 居中。 */
+  $('#body').classList.toggle('wide', v === 'handout' || v === 'algebra');
+  /* 2026-11-29：整章连续读之后，点左侧同章的某一节只改 hash、就地滚动。
+     这里若无条件 scrollTo(0,0)，会和 scrollToSec 的平滑滚动打架（实测：点 2.5 被拽回顶部）。
+     判据：当前视图没变 + 锚点元素已经在页面上 → 说明目标就在已渲染的这一章里，别动滚动条。 */
+  const sameView = document.querySelector('.view.on') && document.querySelector('.view.on').id === 'v-' + v;
+  const anchorHere = anchor && document.getElementById(anchor);
+  if (!(sameView && anchorHere)) {
+    $('#body').scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
   if (window.HDVIEW) HDVIEW.show(v, anchor);
   if (v === 'overview') renderOverview();
 

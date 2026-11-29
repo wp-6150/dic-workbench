@@ -1,0 +1,336 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIC 课设工作台</title>
+<!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261128n">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261128n">
+<link rel="stylesheet" href="/static/css/components.css?v=20261128n">
+  <link rel="stylesheet" href="/static/css/handout.css?v=20261128n">
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <!-- ============================ 侧栏 ============================ -->
+  <!-- ≤700px 时侧栏收成抽屉：#nav-btn 打开，点遮罩或按 Esc 收起。
+       宽屏（>880px）上同一个按钮把侧栏折成图标条，给流程/名词页的分栏对照腾宽度。 -->
+  <div class="nav-scrim" id="nav-scrim"></div>
+  <aside class="nav" id="nav">
+    <div class="nav-brand">
+      <div class="mark"><i></i>DIC 课设工作台</div>
+      <div class="sub" id="nav-course">基于 DuoDIC 的独立 3D-DIC 系统</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">总览</div>
+      <div class="nav-i" data-v="overview"><span class="idx">◆</span><span class="lbl">整个课设的进度</span><span class="dot" id="d-overview"></span></div>
+    </div>
+
+    <!-- 讲义与资料：老师放的 Word / Markdown / PDF，学生第一个要看的东西。
+         迭代10 前它只活在「讲课台 → 已有讲义」那层表单里，学生侧没有任何入口。 -->
+    <div class="nav-group">
+      <div class="nav-group-t">讲义</div>
+      <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–D，按章节读，支持章节跳转与交叉引用">
+        <span class="idx">▤</span><span class="lbl">讲义正文</span><span class="dot" id="d-handout"></span></div>
+    </div>
+
+    <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
+         正文是 content/线性代数/ 的十篇，讲义正文里的 L07 这类锚点直接跳到这里。 -->
+    <div class="nav-group">
+      <div class="nav-group-t">线性代数</div>
+      <div class="nav-i" data-v="algebra" title="线代工具箱 10 篇：矩阵乘法 … 矩阵分解">
+        <span class="idx">∑</span><span class="lbl">线代工具箱</span><span class="dot" id="d-algebra"></span></div>
+    </div>
+
+    <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
+         只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
+    <div class="nav-group">
+      <div class="nav-group-t">实验</div>
+      <div class="nav-i" data-v="lab1" title="实验一 · 单目标定：拍照 → 角点 → 内参与畸变"><span class="idx">一</span><span class="lbl">单目标定</span><span class="dot" id="d-lab1"></span></div>
+      <div class="nav-i" data-v="lab2" title="实验二 · 双目标定：双机同步采集 → 立体标定"><span class="idx">二</span><span class="lbl">双目标定</span><span class="dot" id="d-lab2"></span></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-t">工具</div>
+      <div class="nav-i" data-v="tools" title="交付包导出 + 自检清单"><span class="idx">✦</span><span class="lbl">交付与自检</span><span class="dot" id="d-tools"></span></div>
+    </div>
+
+    <div class="nav-foot">
+      <span id="db-stat" class="mono tiny">连接中…</span>
+      <button class="btn sm ghost" id="fb-open" title="提个意见 —— 只存在这台电脑上，不会联网">✎</button>
+      <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
+    </div>
+  </aside>
+
+  <!-- ============================ 主区 ============================ -->
+  <div class="main">
+    <header class="top">
+      <!-- 通栏横条，但内容收进内容列 .col —— 与下面的 <main class="body col"> 同一个来源
+           算左右边线。顶栏与正文各自算宽度就会在宽视口下差 42 / 202 / 522px。 -->
+      <div class="col">
+        <button class="btn sm ghost" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏">☰</button>
+        <h1 id="vtitle">总览</h1>
+        <span class="crumb" id="vsub"></span>
+        <span class="spacer"></span>
+        <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
+        <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
+        <input type="file" id="import-file" accept="application/json" class="hide">
+      </div>
+    </header>
+
+    <main class="body col" id="body">
+      <!-- ------------------- 毕业设计指导：三章节 → 讲义目录树 -------------------
+           左侧「dic」是这一页的入口标记（不是产品名、也不是 dic.db）；右侧三行是
+           毕业设计指导的三个章节，均可点击展开。章节一已有老师给的讲义，展开后是
+           「第N章 → N.N 节 → 正文 + 该节名词」；章节二/三老师尚未发布讲义，
+           保留标题与 B/C 的三栏入口（流程 / 名词解释 / 实验），讲义位置写"待发布"。 -->
+      <section class="view on" id="v-handout">
+        <div class="hd-wrap">
+          <aside class="hd-tree" id="hd-tree"><div class="empty sm">读取中…</div></aside>
+          <div class="hd-main" id="hd-main"><div class="empty sm">左边选一章</div></div>
+        </div>
+      </section>
+
+      <section class="view" id="v-overview">
+        <div class="callout mt2"><span class="ic"></span><div>
+          <b id="ov-final"></b>
+        </div></div>
+        <div class="row mt3">
+          <button class="btn primary" id="dossier-btn">⬇ 导出交付包（zip）</button>
+          <span class="tiny muted">实验记录 + 上传台账 + 已归档文件 + 自动生成的交付说明 —— 中期/答辩前点一下，拿到能直接交的文件</span>
+        </div>
+
+        <div class="sec-t"><h2>现在什么状态</h2><span class="hint">实时读自已有的进度 / 实验表 + 拍图程序的会话目录 —— 没有新增任何接口或数据表</span></div>
+        <div class="grid g4" id="ov-status"><div class="empty sm">读取中…</div></div>
+
+        <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
+        <div class="grid g3" id="ov-parts"></div>
+
+        <div class="sec-t"><h2>数据接口链</h2><span class="hint">三人协作的粘合剂 —— 改接口 = 全员返工，改前必须三方确认</span></div>
+        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"></table></div></div>
+
+      </section>
+
+      <!-- ------------------------ 讲义与资料（迭代10，只读） ------------------------ -->
+      <section class="view" id="v-algebra">
+        <div class="hd-wrap">
+          <aside class="hd-tree" id="alg-tree"><div class="empty sm">读取中…</div></aside>
+          <div class="hd-main" id="alg-main"><div class="empty sm">左边选一篇</div></div>
+        </div>
+      </section>
+
+      <!-- ------------------------ 实验一 / 实验二（2026-11-28） ------------------------
+           每个实验页两件事：① 记录（名称/目标/流程/数据/结果，走已有的 lab 表与 /api/labs）；
+           ② 启动采集（起 05_标定方案	ools\pair_capture_v8.py 子进程，日志回流，读会话目录）。
+           标定计算本轮不接（见 docs/decisions-工作台重构.md 的 D7），只留接口位。 -->
+      <section class="view" id="v-lab1">
+        <div class="lab-wrap" data-lab="lab1"></div>
+      </section>
+
+      <section class="view" id="v-lab2">
+        <div class="lab-wrap" data-lab="lab2"></div>
+      </section>
+
+      <!-- ------------------------ 工具：交付与自检 ------------------------ -->
+      <section class="view" id="v-tools">
+        <div class="sec-t mt2"><h2>交付包</h2>
+          <span class="hint">实验记录 + 采集会话台账 + 自动生成的交付说明 —— 中期 / 答辩前点一下</span></div>
+        <div class="card"><div class="card-b">
+          <div class="row">
+            <button class="btn primary" id="tools-dossier">⬇ 导出交付包（zip）</button>
+            <span class="tiny muted" id="tools-dossier-hint">导出到 交付/ 目录，不联网</span>
+          </div>
+          <div class="tiny muted mt3">原来这里还有「结果上传」和「协同同步」—— 单人使用已删除（决策 D10）。局域网分享仍在：启动后顶栏会打印地址。</div>
+        </div></div>
+
+        <div class="sec-t"><h2>自检清单</h2>
+          <span class="hint">改完 content/ 或 data/ 之后跑这几条，红一条就说明有东西坏了</span></div>
+        <div class="card"><div class="card-b flush" id="tools-checks"><div class="empty sm">读取中…</div></div></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============================ 实验编辑弹层 ============================ -->
+<div class="mask" id="lab-mask">
+  <div class="modal">
+    <div class="modal-h">
+      <h2 id="lab-modal-t">新建实验</h2>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" id="lab-close">✕</button>
+    </div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>所属部分<span class="req">*</span></label>
+          <select class="select" id="f-part">
+            <option value="A">A · 立体视觉标定与三维重建</option>
+            <option value="B">B · 2D-DIC 图像匹配引擎</option>
+            <option value="C">C · 变形后处理与系统封装</option>
+          </select></div>
+        <div class="field"><label>状态</label>
+          <select class="select" id="f-status">
+            <option value="planned">planned 未开展</option>
+            <option value="running">running 进行中</option>
+            <option value="done">done 已完成</option>
+            <option value="blocked">blocked 受阻</option>
+            <option value="dropped">dropped 已放弃</option>
+          </select></div>
+        <div class="field"><label>负责人</label>
+          <select class="select" id="f-owner">
+            <option value="">未指定</option>
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+          </select></div>
+        <div class="field"><label>标签</label>
+          <input class="input" id="f-tags" placeholder="标定, 内参 （逗号分隔）"></div>
+        <div class="field full"><label>项目名称<span class="req">*</span></label>
+          <input class="input" id="f-name" placeholder="单相机内参测定"></div>
+        <div class="field full"><label>目的 / 想验证什么</label>
+          <textarea class="textarea" id="f-goal" placeholder="例如：验证 24 张棋盘格姿态是否足够把 fx 的不确定度压到 0.5% 以内"></textarea></div>
+        <div class="field full"><label>方法一句话</label>
+          <input class="input" id="f-method" placeholder="张正友标定法，OpenCV calibrateCamera"></div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">流程</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="step">+ 加一步</button></div>
+      <div class="rep" id="rep-steps"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">实验数据</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="data">+ 加一条</button></div>
+      <div class="rep" id="rep-data"></div>
+
+      <div class="sec-t"><h2 style="font-size:var(--fs-15)">结果</h2>
+        <span class="spacer"></span>
+        <button class="btn sm" data-add="result">+ 加一条</button></div>
+      <div class="rep" id="rep-results"></div>
+    </div>
+    <div class="modal-f">
+      <span class="tiny muted" id="lab-modal-hint"></span>
+      <span class="spacer"></span>
+      <button class="btn danger hide" id="lab-del">删除</button>
+      <button class="btn" id="lab-cancel">取消</button>
+      <button class="btn primary" id="lab-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 采集登记弹层已删除：入口从未存在、接口不可达，属死链路（迭代05 冗余审查 R2） -->
+<div class="mask" id="sync-mask">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-h"><h2>记录一次同步</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="sync-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="form-grid">
+        <div class="field"><label>通道<span class="req">*</span></label>
+          <select class="select" id="y-channel">
+            <option value="smb">smb — 共享目录（走二进制）</option>
+            <option value="git">git — 内网 Git（走清单）</option>
+          </select></div>
+        <div class="field"><label>动作</label>
+          <select class="select" id="y-action">
+            <option value="push">push 上传</option>
+            <option value="pull">pull 拉取</option>
+            <option value="scan">scan 扫描比对</option>
+          </select></div>
+        <div class="field full"><label>端点</label>
+          <input class="input mono" id="y-endpoint" placeholder="\\10.20.30.40\dic-course\"></div>
+        <div class="field"><label>文件数</label><input class="input mono" id="y-count" value="0"></div>
+        <div class="field"><label>结果</label>
+          <select class="select" id="y-result">
+            <option value="ok">ok</option>
+            <option value="partial">partial 部分成功</option>
+            <option value="failed">failed 失败</option>
+          </select></div>
+        <div class="field full"><label>备注</label>
+          <input class="input" id="y-message" placeholder="例如：A 的棋盘格 24 张已推送到共享目录"></div>
+      </div>
+    </div>
+    <div class="modal-f"><span class="spacer"></span>
+      <button class="btn" data-close="sync-mask">取消</button>
+      <button class="btn primary" id="y-save">保存</button></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ============================ 提个意见（迭代15） ============================ -->
+<!-- 迭代环的真人输入口。字段与 agent小组-体验反馈迭代.md §2 的事件格式对齐，
+     所以「导出 NDJSON」出来的东西可以直接进 out/迭代NN-*/events.json 池子。 -->
+<div class="mask" id="fb-mask">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-h"><h2>提个意见</h2><span class="spacer"></span>
+      <button class="btn sm ghost" data-close="fb-mask">✕</button></div>
+    <div class="modal-b">
+      <div class="callout"><span class="ic"></span><div>
+        只存在<b>这台电脑</b>上（<span class="mono">dic.db</span>），<b>不会联网、也不用注册</b>。
+        写<b>你遇到的现象</b>就够了 —— <b>不用替我们想方案</b>，想了方案反而会把线索弄丢。
+      </div></div>
+      <div class="form-grid mt3">
+        <div class="field"><label>你当时在哪个页面</label>
+          <input class="input" id="fb-screen" placeholder="自动填当前页面"></div>
+        <div class="field"><label>你的身份（可不说）</label>
+          <select class="select" id="fb-persona">
+            <option value="unknown">不说</option>
+            <option value="newbie">第一次用，靠猜</option>
+            <option value="sprint">赶进度，盯着交材料</option>
+            <option value="fragment">手机上瞄一眼</option>
+            <option value="scholar">要搞懂才敢用</option>
+            <option value="cross">力学强、编程弱</option>
+            <option value="rush">答辩前赶材料</option>
+            <option value="teacher">老师</option>
+          </select></div>
+        <div class="field full"><label>你当时想干什么<span class="req">*</span></label>
+          <input class="input" id="fb-task"
+                 placeholder="例如：把这次内参测定的结果填进表单、提交归档完就走"></div>
+        <div class="field full"><label>实际发生了什么<span class="req">*</span></label>
+          <textarea class="textarea" id="fb-observed" rows="3"
+                    placeholder="只写你看到的现象。例如：点了提交按钮没有反应，也没提示我缺什么"></textarea>
+          <span class="hint">不要写"应该加个下拉框"这类方案 —— 那是我们要想的事</span></div>
+        <div class="field full"><label>你期望它怎么样</label>
+          <input class="input" id="fb-expect" placeholder="例如：点一下就把结果归档掉"></div>
+        <div class="field"><label>卡在哪一类</label>
+          <select class="select" id="fb-friction">
+            <option value="">说不清</option>
+            <option value="找不到">找不到入口</option>
+            <option value="看不懂">看不懂</option>
+            <option value="慢">太慢 / 多绕一步</option>
+            <option value="误触">点错 / 误触</option>
+            <option value="打断">被打断 / 状态丢了</option>
+          </select></div>
+        <div class="field"><label>有多影响你</label>
+          <select class="select" id="fb-severity">
+            <option value="5">5 · 做不下去了</option>
+            <option value="4">4 · 能做完但要绕路</option>
+            <option value="3" selected>3 · 明显卡手，反复出现</option>
+            <option value="2">2 · 别扭一下就好了</option>
+            <option value="1">1 · 只是不好看</option>
+          </select></div>
+        <div class="field full"><label>想被回访就留个联系方式（可不填）</label>
+          <input class="input" id="fb-contact" placeholder="QQ / 微信 / 手机号；不填就是匿名的"></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <span class="tiny muted" id="fb-hint"></span><span class="spacer"></span>
+      <button class="btn" data-close="fb-mask">取消</button>
+      <button class="btn primary" id="fb-save">提交</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
+     一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
+<script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
+<script src="/static/js/data.js?v=20261128n"></script>
+<script src="/static/js/latex.js?v=20261128n"></script>
+<script src="/static/js/md.js?v=20261128n"></script>
+<script src="/static/js/anim.js?v=20261128n"></script>
+<script src="/static/js/app.js?v=20261128n"></script>
+  <script src="/static/js/handout.js?v=20261128n"></script>
+</body>
+</html>

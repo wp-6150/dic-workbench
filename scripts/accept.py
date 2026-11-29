@@ -118,6 +118,11 @@ def check_formulas():
     return not bad, '公式渲染：%s' % ('全部通过' if not bad else '有错：%s' % bad)
 
 
+def check_chapter_nav():
+    code, out = run([PY, os.path.join('scripts', 'check_chapter_nav.py')])
+    return code == 0, '章节切换与交互图：' + ('结构全绿' if code == 0 else out.strip().splitlines()[-1][:120])
+
+
 ITEMS = [
     ('讲义每一节都有正文', check_handout_complete),
     ('正文里的 §引用 没有死链', check_no_dead_links),
@@ -127,6 +132,7 @@ ITEMS = [
     ('生成层与手写层一致', check_generators),
     ('界面导航与绑定自洽', check_ui_wiring),
     ('公式全部渲染通过', check_formulas),
+    ('章节切换与交互图结构', check_chapter_nav),
 ]
 
 

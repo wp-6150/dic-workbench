@@ -55,6 +55,8 @@ function toast(msg, kind) {
   setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, 2400);
   setTimeout(() => d.remove(), 2800);
 }
+/* chapter-nav.js 在 IIFE 外，需要复用这一条提示，不另写一套 toast。 */
+window.toast = toast;
 
 /* 复制一段文本（迭代09 · UX-09-02）。
    为什么不能直接用 navigator.clipboard：同学用的是 http://10.161.x.x:8770，
@@ -125,11 +127,10 @@ const VIEWS = {
   /* 2026-11-28 重构后的五个一级入口：讲义 / 线性代数 / 实验一 / 实验二 / 工具。
      原 guide（三章节）、docs、a/b/c-*、upload、sync、teacher 已按
      docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
-  handout: ['讲义', '第0–4章 + 附录 A–D —— 章节跳转与交叉引用'],
+  handout: ['讲义', '第0–4章 + 附录 A–F —— 章节跳转与交叉引用'],
   algebra: ['线性代数', '独立一册 8 篇：奇异值分解 / RQ 分解 / 最小二乘 / 本质矩阵与三角化 —— 与讲义 §小节双向互链'],
   lab1: ['实验一 · 单目标定', '记录 + 一键调用拍照程序；标定计算在外部跑'],
   lab2: ['实验二 · 双目标定', '双机同步采集 + 立体标定记录；标定计算在外部跑'],
-  tools: ['工具', '交付包导出 + 自检清单'],
   overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
   docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
   figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
@@ -173,26 +174,38 @@ const ACCEPT_LINES = [
 ];
 
 /* ============================================================ 路由 */
+/* 默认视图只有这一处真源。以前 route() 写 '#handout'、handout.js 的自动翻节却写
+   (location.hash || '')，用户直接打开根 URL（无 #）时两者不一致：页面显示讲义，
+   翻节却认为「不在讲义页」而永久失效（2026-11-28 实测复现）。所有要判断当前页的
+   地方一律走这个函数，不再各自猜默认值。 */
+const DEFAULT_VIEW = 'handout';
+function currentView() {
+  const raw = (location.hash || '').slice(1);
+  if (raw) return raw.split('!')[0];
+  const on = document.querySelector('.view.on');
+  return on ? on.id.replace(/^v-/, '') : DEFAULT_VIEW;
+}
+window.currentView = currentView;
+window.DEFAULT_VIEW = DEFAULT_VIEW;
+
 function route() {
   /* hash 形如 #handout 或 #handout!sec-3-2（后半段是这一页里要打开哪一节）。
      单页应用里 location.hash 被路由占用，所以交叉引用靠 '!' 把「页 + 锚点」一起带上。 */
-  const raw = (location.hash || '#handout').slice(1);
-  const v = raw.split('!')[0];
+  const raw = (location.hash || '#' + DEFAULT_VIEW).slice(1);
+  let v = raw.split('!')[0];
   const anchor = raw.split('!')[1] || '';
-  if (!VIEWS[v]) v = 'handout';
+  /* 锚点被浏览器写进 hash 时（#sub-3.6.3 / #L07），它不是视图名：
+     原来这里对 const v 再赋值会抛 Assignment to constant variable（点子节交叉引用
+     必现，页面卡在「读取中…」），改成 let 并按锚点种类归回正确视图。 */
+  if (/^L\d{2}/.test(v)) v = 'algebra';
+  else if (/^sec-|^sub-|^fig-|^term-/.test(v)) v = 'handout';
+  if (!VIEWS[v]) v = DEFAULT_VIEW;
   $$('.nav-i').forEach(n => n.classList.toggle('on', n.dataset.v === v));
   $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('#vtitle').textContent = VIEWS[v][0];
   $('#vsub').textContent = VIEWS[v][1];
   $('#body').scrollTop = 0;
   window.scrollTo(0, 0);
-  /* 导出/导入只对「实验」有意义：讲义、线代、工具页上摆着两个点不动的按钮
-     （2026-11-28 用户指出的死入口），按当前页显隐。 */
-  const labPage = (v === 'lab1' || v === 'lab2');
-  ['#export-btn', '#import-btn'].forEach(function (sel) {
-    const el = $(sel);
-    if (el) el.classList.toggle('hide', !labPage);
-  });
   if (window.HDVIEW) HDVIEW.show(v, anchor);
   if (v === 'overview') renderOverview();
 
@@ -241,17 +254,6 @@ async function loadOverview() {
   } catch (e) {
     STATE.overview = null;
   }
-  /* 拍图程序的会话数：单人工作台里这才是「最近有什么动静」。读不到就显示 …，不编 0。 */
-  try {
-    const cs = await API.get('/api/capture/sessions?limit=50');
-    const items = cs.items || [];
-    STATE.capSessions = items.length;
-    STATE.capPairs = items.reduce((a, s) => a + (s.pairs || 0), 0);
-  } catch (e) {
-    STATE.capSessions = null;
-    STATE.capPairs = null;
-  }
-  renderOverviewStatus();
   PARTS.forEach(p => renderDock(p));
 }
 
@@ -341,62 +343,6 @@ function renderOverview() {
         <td class="dim">${esc(i.to)}</td>
         <td class="mono small">${esc(i.fmt)}</td></tr>`).join('') + '</tbody>';
 
-  renderOverviewStatus();
-}
-
-/* 实时状态卡墙（§3.4）。数据全部来自既有表 —— 单一只读接口 /api/overview，
-   没有新表、没有第二个接口。取不到就显示一句「读取不到」，不编数字。 */
-function renderOverviewStatus() {
-  const host = $('#ov-status');
-  if (!host) return;
-  // 这一段会被调用两次：boot 时 renderOverview() 先跑一次（此时 /api/overview
-  // 还没回来，显示「读不到」），随后 loadOverview() 拿到数据再跑一次。
-  // 所以必须把**所有**同名节点清掉：`$('#ov-status2')` 只取第一个，第二个会留下
-  // 变成重复 id（同样的卡看两遍）。用 querySelectorAll 逐个 remove 才是幂等的。
-  document.querySelectorAll('#ov-status2').forEach(el => el.remove());
-  const OV = STATE.overview;
-  if (!OV || !OV.capabilities) {
-    host.innerHTML = `<div class="empty sm">读不到实时状态 —— 双击 启动.bat 后刷新页面</div>`;
-    return;
-  }
-  const C = OV.capabilities;
-  /* 卡片只留单人工作台里真实存在的东西：上传台账 / 老师任务 / 冲突 / 名词草稿
-     都随多人协作模块一起下线了，再摆着只会显示一排 0（决策 D10）。 */
-  const cards = [
-    { v: C.lab_total, l: '实验总数', x: `进行中 ${C.lab_doing} · 受阻 ${C.lab_blocked}`, acc: !!C.lab_doing },
-    { v: STATE.capPairs == null ? '…' : STATE.capPairs, l: '已拍对数', x: '读自拍图程序的会话目录' },
-    { v: STATE.capSessions == null ? '…' : STATE.capSessions, l: '采集会话', x: '05_标定方案\data\runs 下的会话数' },
-  ];
-  host.innerHTML = cards.map(c => `<div class="card"><div class="card-b">
-    <div class="stat">
-      <span class="stat-v ${c.acc ? 'acc' : ''}" style="${c.warn ? 'color:var(--danger)' : ''}">${c.v}</span>
-      <span class="stat-l">${esc(c.l)}</span>
-      <span class="stat-x">${esc(c.x)}</span>
-    </div>
-  </div></div>`).join('');
-
-  const next = OV.next_step;
-  const revs = OV.reviews || [];
-  const acts = OV.activity || [];
-  const owners = Object.entries(OV.owners || {}).sort((a, b) => b[1] - a[1]);
-  host.insertAdjacentHTML('afterend', `
-    <div class="grid g3 mt3" id="ov-status2">
-      <div class="card"><div class="card-b">
-        <div class="dock-h"><span>下一步</span></div>
-        ${next ? `<div class="ovlist-i"><span class="badge warn">${esc(next.status)}</span>
-          <span class="who">${esc(next.step_id.toUpperCase())}</span></div>`
-          : '<span class="tiny muted">流程步骤都已完成</span>'}
-
-      </div></div>
-      <div class="card"><div class="card-b">
-        <div class="dock-h"><span>去哪里看</span></div>
-        <div class="ovlist">
-          <div class="ovlist-i"><span class="what">讲义：第0–4章 + 附录，按章节读</span></div>
-          <div class="ovlist-i"><span class="what">线性代数：10 篇，正文里的术语可点过去</span></div>
-          <div class="ovlist-i"><span class="what">实验一/二：记录 + 一键调用拍图程序</span></div>
-        </div>
-      </div></div>
-    </div>`);
 }
 
 /* ============================================================ 流程 */
@@ -1648,32 +1594,13 @@ function bind() {
     } catch (err) { toast('操作失败：' + err.message, 'err'); }
   });
 
-  /* 导出 / 导入 */
-  _el('#export-btn').onclick = () => {
-    if (!STATE.labs.length) { toast('还没有实验可导出', 'err'); return; }
-    window.location.href = '/api/labs/export';
-    toast('已导出 labs.json 到 data/ 目录');
-  };
   /* 交付包：实验记录 + 上传台账 + 已归档文件 + 自动交付说明 */
   const dbtn = $('#dossier-btn');
   if (dbtn) dbtn.onclick = () => {
     window.location.href = '/api/export/dossier';
     toast('正在打包交付包……浏览器会自动下载 zip');
   };
-  _el('#import-btn').onclick = () => $('#import-file').click();
-  _el('#import-file').onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    try {
-      const txt = await f.text();
-      const json = JSON.parse(txt);
-      const r = await API.labs.import(json);
-      toast(`导入完成：新增 ${r.added} 条` + (r.conflicted.length ? `，${r.conflicted.length} 条同名已另存为副本` : ''));
-      const d = await API.bootstrap();
-      Object.assign(STATE, { labs: d.labs, conflicts: d.conflicts });
-      PARTS.forEach(renderLabs); renderOverview(); if (window.HDVIEW) HDVIEW.show('lab1');
-    } catch (err) { toast('导入失败：' + err.message, 'err'); }
-    e.target.value = '';
-  };
+
 
   /* ---------------- 讲课台（老师） ---------------- */
   const gotoLab = p => { location.hash = '#' + String(p).toLowerCase() + '-labs'; };

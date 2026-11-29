@@ -1,0 +1,115 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8788/#handout!sec-3.1"
+    },
+    {
+      "op": "eval",
+      "label": "初始几何",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.1",
+        "innerH": 805,
+        "scrollY": 0,
+        "bodyScrollH": 9237,
+        "bodyClientH": 805,
+        "docScrollH": 9237,
+        "docClientH": 805,
+        "bodyEl": {
+          "sh": 9181,
+          "ch": 9181,
+          "st": 0,
+          "ov": "visible"
+        },
+        "hdMain": {
+          "sh": 9133,
+          "ch": 9133,
+          "ov": "visible"
+        },
+        "hdEnd": {
+          "text": "本节到底了 —— 继续往下滚会翻到下一节",
+          "top": 9171.609375,
+          "bottom": 9205.234375,
+          "rectH": 33.625
+        },
+        "curTitle": "3.1 标定原理：DLT 求解投影矩阵 P",
+        "secCount": 53,
+        "htmlOv": "visible",
+        "bodyOv": "visible",
+        "bodyHeightCss": "805px"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "滚到底(窗口)",
+      "ok": true,
+      "value": {
+        "y": 8432,
+        "max": 8432
+      }
+    },
+    {
+      "op": "wait",
+      "ok": true
+    },
+    {
+      "op": "eval",
+      "label": "滚到底1.8s后",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "innerH": 805,
+        "scrollY": 0,
+        "bodyScrollH": 3189,
+        "bodyClientH": 805,
+        "docScrollH": 3189,
+        "docClientH": 805,
+        "bodyEl": {
+          "sh": 3133,
+          "ch": 3133,
+          "st": 0,
+          "ov": "visible"
+        },
+        "hdMain": {
+          "sh": 3085,
+          "ch": 3085,
+          "ov": "visible"
+        },
+        "hdEnd": {
+          "text": "本节到底了 —— 继续往下滚会翻到下一节",
+          "top": 3123.09375,
+          "bottom": 3156.71875,
+          "rectH": 33.625
+        },
+        "curTitle": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "secCount": 53,
+        "htmlOv": "visible",
+        "bodyOv": "visible",
+        "bodyHeightCss": "805px"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "hash与标题",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "title": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "toast": []
+      }
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": [
+        "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    }
+  ],
+  "pageErrors": [
+    "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

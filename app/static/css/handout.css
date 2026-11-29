@@ -25,7 +25,7 @@
 .hd-tree .hd-ch {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 10px; border-radius: 8px; cursor: pointer;
-  font-size: 13.5px; font-weight: 600; color: var(--n-900);
+  font-size: var(--hd-fs-meta); font-weight: 600; color: var(--n-900);
 }
 .hd-tree .hd-ch:hover { background: var(--n-200); }
 .hd-tree .hd-ch .no { color: var(--n-700); font-variant-numeric: tabular-nums; }
@@ -33,7 +33,7 @@
 .hd-tree .hd-ch.open + .hd-secs { display: block; }
 .hd-tree .hd-sec {
   display: block; padding: 5px 10px 5px 26px; border-radius: 6px;
-  font-size: 12.5px; color: var(--n-800); cursor: pointer; line-height: 1.45;
+  font-size: var(--hd-fs-meta); color: var(--n-800); cursor: pointer; line-height: 1.45;
   border-left: 2px solid transparent;
 }
 .hd-tree .hd-sec:hover { background: var(--n-200); color: var(--n-900); }
@@ -41,13 +41,13 @@
 
 /* ---------------- 正文排版（作用域限定 .hd-body） ---------------- */
 .hd-main { min-width: 0; }
-.hd-body { font-size: 15px; line-height: 1.85; color: var(--n-900); }
+.hd-body { font-size: var(--hd-fs-body); line-height: 1.85; color: var(--n-900); }
 .hd-body h2 {
-  font-size: 18px; margin: 26px 0 12px; padding-bottom: 8px;
+  font-size: var(--hd-fs-h2); margin: 26px 0 12px; padding-bottom: 8px;
   border-bottom: 1px solid var(--n-400);
 }
 .hd-body h2:first-child { margin-top: 0; }
-.hd-body h3 { font-size: 15.5px; margin: 20px 0 10px; color: var(--info); }
+.hd-body h3 { font-size: var(--hd-fs-h3); margin: 20px 0 10px; color: var(--info); }
 .hd-body p { margin: 10px 0; }
 .hd-body ul, .hd-body ol { margin: 10px 0 10px 22px; }
 .hd-body li { margin: 4px 0; }
@@ -67,24 +67,24 @@
 /* 术语 / 提示块（讲义原文的 .term .why .note） */
 .hd-body .term {
   background: var(--n-200); border: 1px solid var(--n-400); border-left: 4px solid var(--info);
-  border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 14.5px;
+  border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: var(--hd-fs-body);
 }
 .hd-body .term .tag {
   display: inline-block; background: var(--info); color: var(--n-000);
-  border-radius: 4px; padding: 1px 8px; font-size: 12px; margin-right: 8px;
+  border-radius: 4px; padding: 1px 8px; font-size: var(--hd-fs-meta); margin-right: 8px;
 }
 .hd-body .term .name { font-weight: 700; }
 .hd-body .term dl { margin: 8px 0 0; display: grid; grid-template-columns: 82px 1fr; gap: 4px 8px; }
-.hd-body .term dt { font-weight: 700; font-size: 13px; color: var(--n-700); }
+.hd-body .term dt { font-weight: 700; font-size: var(--hd-fs-meta); color: var(--n-700); }
 .hd-body .term dd { margin: 0; }
 .hd-body .why {
   background: var(--n-200); border-left: 4px solid var(--ok);
-  border-radius: 0 6px 6px 0; padding: 9px 14px; margin: 8px 0 16px; font-size: 14.5px;
+  border-radius: 0 6px 6px 0; padding: 9px 14px; margin: 8px 0 16px; font-size: var(--hd-fs-body);
 }
 .hd-body .why b { color: var(--ok); }
 .hd-body .note {
   background: var(--n-200); border: 1px solid var(--n-400); border-left: 4px solid var(--warn);
-  border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 14px 0; font-size: 14.5px;
+  border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 14px 0; font-size: var(--hd-fs-body);
 }
 .hd-body .note b { color: var(--warn); }
 
@@ -92,7 +92,7 @@
 .hd-body .math {
   background: var(--n-000); border: 1px solid var(--n-400); border-radius: 6px;
   padding: 10px 14px; margin: 10px 0; overflow-x: auto;
-  font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.7;
+  font-family: Consolas, "Courier New", monospace; font-size: var(--hd-fs-body); line-height: 1.7;
   white-space: pre-wrap; color: var(--n-900);
 }
 .hd-body .math-rich { white-space: normal; }
@@ -118,13 +118,13 @@
 .hd-body .mx-c4 { grid-template-columns: repeat(4, auto); }
 
 /* 表格 / 代码 */
-.hd-body table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13.5px; display: block; overflow-x: auto; }
+.hd-body table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: var(--hd-fs-meta); display: block; overflow-x: auto; }
 .hd-body th, .hd-body td { border: 1px solid var(--n-400); padding: 7px 10px; text-align: left; vertical-align: top; }
 .hd-body th { background: var(--n-200); font-weight: 700; white-space: nowrap; }
 .hd-body tr:nth-child(even) td { background: var(--n-150); }
 .hd-body pre {
   background: var(--n-000); color: var(--n-900); border: 1px solid var(--n-400); border-radius: 8px;
-  padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.6;
+  padding: 12px 14px; overflow-x: auto; font-size: var(--hd-fs-meta); line-height: 1.6;
 }
 .hd-body code { background: var(--n-200); padding: 1px 5px; border-radius: 3px; font-size: .92em; }
 .hd-body pre code { background: none; padding: 0; }
@@ -132,35 +132,35 @@
 /* 图：缺图时渲染占位（32 张图的实体文件不在本机，见 docs/讲义缺图清单.md） */
 .hd-body figure { margin: 18px 0; text-align: center; }
 .hd-body figure img { max-width: 100%; height: auto; border: 1px solid var(--n-400); border-radius: 6px; }
-.hd-body figcaption { font-size: 12.5px; color: var(--n-700); margin-top: 8px; }
+.hd-body figcaption { font-size: var(--hd-fs-meta); color: var(--n-700); margin-top: 8px; }
 .hd-body .fig-missing {
   border: 1px dashed var(--warn); border-radius: 8px; padding: 22px 16px;
-  color: var(--n-700); font-size: 13px; background: var(--n-150);
+  color: var(--n-700); font-size: var(--hd-fs-meta); background: var(--n-150);
 }
 .hd-body .fig-missing b { color: var(--warn); }
 
 /* 节内的子节目录 + 名词卡 */
 .hd-subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .hd-subnav a {
-  font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  font-size: var(--hd-fs-meta); padding: 3px 9px; border-radius: 999px; cursor: pointer;
   border: 1px solid var(--n-400); color: var(--n-800); text-decoration: none;
 }
 .hd-subnav a:hover { border-color: var(--accent); color: var(--n-900); }
 .hd-terms { margin: 18px 0 0; border-top: 1px dashed var(--n-400); padding-top: 12px; }
-.hd-terms .t { font-size: 12.5px; color: var(--n-700); margin-bottom: 8px; letter-spacing: .04em; }
+.hd-terms .t { font-size: var(--hd-fs-meta); color: var(--n-700); margin-bottom: 8px; letter-spacing: .04em; }
 .hd-terms .card-term {
   border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px; margin: 8px 0;
   background: var(--n-150);
 }
-.hd-terms .card-term .h { font-weight: 700; font-size: 14px; }
-.hd-terms .card-term .h .en { color: var(--n-700); font-weight: 400; font-size: 12px; margin-left: 6px; }
-.hd-terms .card-term .f { font-size: 13.5px; color: var(--n-800); margin-top: 6px; line-height: 1.75; }
+.hd-terms .card-term .h { font-weight: 700; font-size: var(--hd-fs-body); }
+.hd-terms .card-term .h .en { color: var(--n-700); font-weight: 400; font-size: var(--hd-fs-meta); margin-left: 6px; }
+.hd-terms .card-term .f { font-size: var(--hd-fs-meta); color: var(--n-800); margin-top: 6px; line-height: 1.75; }
 .hd-terms .card-term .f i { color: var(--n-700); font-style: normal; margin-right: 6px; }
 
 /* 返回条：跨册跳转（讲义 ⇄ 线代）之后给一条明确的路回去，不靠浏览器后退 */
 .hd-back {
   display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: 999px;
-  font-size: 12.5px; cursor: pointer; color: var(--n-800);
+  font-size: var(--hd-fs-meta); cursor: pointer; color: var(--n-800);
   border: 1px solid var(--n-400); background: var(--n-150);
 }
 .hd-back:hover { border-color: var(--accent); color: var(--n-900); }
@@ -168,39 +168,101 @@
 /* 节末尾的提示：告诉人「继续往下滚会翻页」，自动跳转才不显得突然 */
 .hd-end {
   margin: 26px 0 8px; padding-top: 12px; border-top: 1px dashed var(--n-400);
-  font-size: 12.5px; color: var(--n-700); text-align: center;
+  font-size: var(--hd-fs-meta); color: var(--n-700); text-align: center;
 }
 
-.hd-crumb { font-size: 12.5px; color: var(--n-700); margin-bottom: 10px; }
+.hd-crumb { font-size: var(--hd-fs-meta); color: var(--n-700); margin-bottom: 10px; }
 .hd-crumb b { color: var(--n-900); font-weight: 600; }
 
 /* ---------------- 实验页 ---------------- */
 .lab-wrap { display: grid; gap: 18px; }
 .lab-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.lab-head h2 { font-size: 20px; margin: 0; }
-.lab-rec { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 14px; }
-.lab-rec .k { color: var(--n-700); font-size: 13px; }
+.lab-head h2 { font-size: var(--hd-fs-h2); margin: 0; }
+.lab-rec { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: var(--hd-fs-body); }
+.lab-rec .k { color: var(--n-700); font-size: var(--hd-fs-meta); }
 .lab-rec .v { color: var(--n-900); line-height: 1.7; }
 
 .cap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.cap-grid label { display: block; font-size: 12px; color: var(--n-700); margin-bottom: 4px; }
+.cap-grid label { display: block; font-size: var(--hd-fs-meta); color: var(--n-700); margin-bottom: 4px; }
 .cap-grid input {
-  width: 100%; padding: 7px 9px; border-radius: 6px; font-size: 13.5px;
+  width: 100%; padding: 7px 9px; border-radius: 6px; font-size: var(--hd-fs-meta);
   border: 1px solid var(--n-500); background: var(--n-200); color: var(--n-900);
 }
 .cap-log {
   margin-top: 12px; max-height: 260px; overflow: auto; background: var(--n-000);
   border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px;
-  font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.6;
+  font-family: Consolas, "Courier New", monospace; font-size: var(--hd-fs-meta); line-height: 1.6;
   color: var(--n-800); white-space: pre-wrap;
 }
 .cap-log .warn { color: var(--warn); }
 .cap-log .err { color: var(--danger); }
-.cap-stat { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--n-800); }
+.cap-stat { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: var(--hd-fs-meta); color: var(--n-800); }
 .cap-sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .cap-sess {
   border: 1px solid var(--n-400); border-radius: 8px; padding: 10px 12px; background: var(--n-150);
-  font-size: 12.5px; color: var(--n-800);
+  font-size: var(--hd-fs-meta); color: var(--n-800);
 }
-.cap-sess .id { font-weight: 700; color: var(--n-900); font-size: 12.5px; word-break: break-all; }
+.cap-sess .id { font-weight: 700; color: var(--n-900); font-size: var(--hd-fs-meta); word-break: break-all; }
 .cap-sess .n { color: var(--accent); font-weight: 700; }
+
+/* ==========================================================================
+   2026-11-28 排版收敛（参考 GitHub 上三个公开案例的共通做法）
+     · LuckyKuang/orca-guide 的 DESIGN.md：字号阶梯 ~1.25 模数、正文行宽 --measure: 68ch、
+       对比度 AA、层级靠字重/颜色/间距；
+     · hiQianFan/helloahao096.github.io 的 DESIGN.md：正文 16px / 1.7 行高、
+       长文行宽 65–75 字符、说明文字不低于 13px、标题不用装饰性眉题；
+     · github/docs 的 content-style-guide.md：表格前不写复述性的「下表展示了…」、
+       链接文字要能独立表意、每步写动作。
+   只做减法：把原先 10 种字号收成 4 级；不加渐变、不加图标、不加装饰。
+   ========================================================================== */
+:root {
+  /* 4 级字号：讲义与实验页共用，放在 :root 才不会被 .lab-wrap 漏掉 */
+  --hd-fs-h2: 19px;
+  --hd-fs-h3: 16px;
+  --hd-fs-body: 15px;
+  --hd-fs-meta: 13px;
+  --hd-measure: 72ch;
+}
+
+/* 长行可读性：只约束文字块，表格 / 公式 / 代码仍可横向滚动，不被挤窄 */
+.hd-body > p, .hd-body > ul, .hd-body > ol,
+.hd-body > .why, .hd-body > .note, .hd-body > .term { max-width: var(--hd-measure); }
+.hd-body h2 { font-weight: 700; letter-spacing: .01em; }
+.hd-body h3 { font-weight: 600; }
+.hd-crumb { font-size: var(--hd-fs-meta); }
+
+/* 章末「下一节」：写动作、可键盘聚焦；按钮不再只是灰色说明小字 */
+.hd-end { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.hd-next {
+  font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
+  color: var(--n-900); background: var(--n-000);
+  border: 1px solid var(--n-400); border-radius: var(--r-pill, 999px);
+  padding: 6px 14px; cursor: pointer; transition: border-color var(--dur-1, 150ms);
+}
+.hd-next:hover:not(:disabled) { border-color: var(--accent); }
+.hd-next:disabled { opacity: .55; cursor: default; }
+.hd-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 独立成章的跳转入口：一句话说清去哪，不用「点此」这类无信息量链接文字 */
+.hd-jump {
+  display: block; margin: 14px 0; padding: 12px 16px;
+  border: 1px solid var(--n-400); border-radius: 8px; background: var(--n-150);
+  color: var(--n-900); font-size: var(--hd-fs-body); text-decoration: none;
+}
+.hd-jump:hover { border-color: var(--accent); }
+.hd-jump b { font-weight: 700; }
+.hd-jump .go { color: var(--accent); font-weight: 600; }
+
+/* archify 交互图（懒加载 iframe）*/
+.archify-embed { position: relative; width: 100%; min-height: 90px; margin: 6px 0; }
+.archify-embed iframe { display: block; width: 100%; height: 480px; border: 1px solid var(--n-400); border-radius: 8px; background: var(--n-000); }
+.archify-fallback {
+  border: 1px dashed var(--n-400); border-radius: 8px; padding: 18px 16px;
+  font-size: var(--hd-fs-meta); color: var(--n-700); background: var(--n-150); text-align: center;
+}
+.archify-fallback a { color: var(--accent); }
+.archify-embed.failed .archify-fallback { border-color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-next { transition: none; }
+}

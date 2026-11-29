@@ -1,0 +1,48 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8788/#handout!sec-3.1"
+    },
+    {
+      "op": "eval",
+      "label": "页面刚渲染就快速滚到底（模拟读得快）",
+      "ok": true,
+      "value": {
+        "immediate": {
+          "y": 8432,
+          "hash": "#handout!sec-3.1",
+          "title": "3.1 标定原理：DLT 求解投影矩阵 P"
+        },
+        "after": {
+          "y": 600,
+          "hash": "#handout!sec-3.2",
+          "title": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+        }
+      }
+    },
+    {
+      "op": "eval",
+      "label": "等 2.5s 后",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "y": 600,
+        "title": "3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "再往上滚一点再回到底（用户自救）",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.3",
+        "title": "3.3 张正友标定法"
+      }
+    }
+  ],
+  "pageErrors": [
+    "[network] Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

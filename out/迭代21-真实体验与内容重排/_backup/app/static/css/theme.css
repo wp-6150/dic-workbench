@@ -1,0 +1,244 @@
+/* ==========================================================================
+   DIC 课设工作台 · theme.css
+   重置 + 排版 + 骨架（**不含任何数值定义**）
+
+   数值只有一处来源：tokens.css（升级描述 §3.3，验收 14）。
+   本文件里出现的每一个颜色 / 字号 / 间距 / 圆角 / 时长都必须是 var(--x)。
+   换主题 = 只改 tokens.css，本文件一行都不用动。
+
+   纪律（与英语工作台同源）：
+   1) 颜色一律走令牌，组件里不许写字面色。
+   2) 全局只有一个亮色 --accent（青柠 #C6FF3D，浅色主题 #5B8C00），且只允许出现在 5 个地方：
+      侧栏当前项 / 进度条 / 关键数字 / 「已通过」徽章 / 主按钮。
+   3) 数字与公式一律等宽字体 —— 这是工程感的关键。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   重置
+   -------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--fs-15)/var(--lh-body) var(--ff-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: var(--fw-semi);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tr-tight);
+}
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabular-nums; }
+
+/* 焦点可见性：键盘可达性不许靠浏览器默认蓝，统一走强调色描边 */
+:focus-visible { outline: var(--bw-2) solid var(--accent); outline-offset: var(--bw-2); border-radius: var(--r-1); }
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+::-webkit-scrollbar { width: var(--w-scrollbar); height: var(--w-scrollbar); }
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: var(--r-pill);
+  border: var(--bw-3) solid var(--bg);
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+/* --------------------------------------------------------------------------
+   骨架：左侧固定导航 + 右侧内容
+   -------------------------------------------------------------------------- */
+.shell { display: flex; min-height: 100vh; }
+
+.nav {
+  position: fixed; inset: 0 auto 0 0; width: var(--nav-w);
+  background: var(--bg-soft);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; z-index: var(--z-nav);
+  /* 侧栏内容比窗口高时必须能滚（迭代14 修）。
+     原来只在 ≤700px 的抽屉形态写了 overflow-y，宽屏形态漏了 ——
+     窗口一矮（比如笔记本 1366×768 或把窗口拉小），最下面的
+     「工具 · 协同同步」和「老师 · 讲课台」会被直接截掉，用户根本点不到，
+     表现就像"这两个功能不存在"。 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nav::-webkit-scrollbar { width: var(--sp-1); }   /* 208px 宽的侧栏上别用 10px 滚动条 */
+.nav-brand {
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.nav-brand .mark {
+  display: flex; align-items: center; gap: var(--sp-2);
+  font-size: var(--fs-15); font-weight: var(--fw-bold); letter-spacing: var(--tr-tightest);
+}
+.nav-brand .mark i {
+  width: var(--sp-2); height: var(--sp-2); border-radius: var(--r-xs);
+  background: var(--accent); display: inline-block;
+}
+.nav-brand .sub {
+  margin-top: var(--sp-1); font-size: var(--fs-11); color: var(--muted); letter-spacing: var(--tr-wider);
+}
+.nav-brand .sub b { color: var(--ink-2); font-weight: var(--fw-med); }
+
+.nav-group { padding: var(--sp-4) var(--sp-2) 0; }
+.nav-group-t {
+  padding: 0 var(--sp-3) var(--sp-2);
+  font-size: var(--fs-11); color: var(--muted);
+  letter-spacing: var(--tr-widest); text-transform: uppercase;
+}
+.nav-i {
+  display: flex; align-items: center; gap: var(--sp-25);
+  padding: var(--nav-i-pad-y) var(--sp-3);
+  border-radius: var(--r-2);
+  color: var(--ink-2); font-size: var(--fs-13);
+  cursor: pointer; user-select: none;
+  border-left: var(--bw-2) solid transparent;
+  transition: background var(--dur-1), color var(--dur-1);
+}
+.nav-i:hover { background: var(--panel-2); color: var(--ink); }
+/* 亮色出现处 ①：侧栏当前项 */
+.nav-i.on {
+  background: var(--panel-2); color: var(--ink);
+  border-left-color: var(--accent); font-weight: var(--fw-med);
+}
+.nav-i.on .idx { color: var(--accent); }
+.nav-i .idx {
+  width: var(--sz-idx); text-align: center;
+  font: var(--fw-med) var(--fs-11)/1 var(--ff-mono); color: var(--muted);
+}
+.nav-i .dot {
+  margin-left: auto; width: var(--sz-dot); height: var(--sz-dot); border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+.nav-i .dot.ok { background: var(--ok); }
+.nav-i .dot.warn { background: var(--warn); }
+
+.nav-foot {
+  margin-top: auto; padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-11); color: var(--muted);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+}
+
+.main { flex: 1; margin-left: var(--nav-w); min-width: 0; display: flex; flex-direction: column; }
+
+/* --------------------------------------------------------------------------
+   内容列原语（P2-4）
+   顶栏与正文共用它算左右边线 —— 两边各自按不同口径算宽度就会差 42/202/522px。
+   注意 box-sizing 是 border-box（见文件头），--w-body 是**含内边距**的盒子宽，
+   所以文字区比它窄两个 --col-pad。横条本身保持通栏，只有内容收进这一列。
+   -------------------------------------------------------------------------- */
+.col {
+  width: 100%; max-width: var(--w-body);
+  margin-inline: auto; padding-inline: var(--col-pad);
+}
+
+.top {
+  position: sticky; top: 0; z-index: var(--z-top); height: var(--top-h);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(var(--sp-25));
+  border-bottom: 1px solid var(--line);
+}
+.top > .col { height: 100%; display: flex; align-items: center; gap: var(--sp-4); }
+/* 窄视口下标题不再折行 —— 折行会顶出 --top-h，所以单行截断（沿用侧栏 .nav-i .lbl 的做法） */
+.top h1 { font-size: var(--fs-17); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .crumb { font-size: var(--fs-13); color: var(--muted); }
+.top .spacer { flex: 1; }
+
+/* 纵向内边距留在正文自己身上，横向交给 .col —— 这样两处的左右边线由同一个来源决定 */
+.body { padding-top: var(--sp-6); padding-bottom: var(--sp-6); }
+.view { display: none; }
+.view.on { display: block; animation: fade var(--dur-2) ease-out; }
+@keyframes fade { from { opacity: 0; transform: translateY(var(--sp-1)); } to { opacity: 1; transform: none; } }
+
+/* 侧栏项内部：图标条折起时要能只留图标，所以图标与文字分开成两个 span（§3.4） */
+.nav-i { display: flex; align-items: center; gap: var(--gap-icon); }
+.nav-i .lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-i .idx { flex: 0 0 var(--w-num); text-align: center; }
+
+/* --------------------------------------------------------------------------
+   响应式：窄屏侧栏收到顶部横排
+   断点取值见 tokens.css ⑥（4 个既有断点：1080 / 880 / 760 / 700）
+   -------------------------------------------------------------------------- */
+
+/* 侧栏开合（升级描述 §3.4）。两个状态都用 class 表达，JS 只负责切 class：
+     .shell.nav-fold  —— 宽屏（>880px）把侧栏折成窄条，给分栏对照腾宽度
+     .shell.nav-open  —— ≤700px 把侧栏作为抽屉打开（配 .nav-scrim 遮罩）   */
+.nav-scrim { display: none; }
+#nav-btn { flex: 0 0 auto; }
+
+@media (min-width: 881px) {
+  .shell.nav-fold .nav { width: var(--nav-w-fold); }
+  .shell.nav-fold .main { margin-left: var(--nav-w-fold); }
+  .shell.nav-fold .nav-i { justify-content: center; padding-left: 0; padding-right: 0; }
+  .shell.nav-fold .nav-i .lbl,
+  .shell.nav-fold .nav-group-t,
+  .shell.nav-fold .nav-brand .sub,
+  .shell.nav-fold .nav-foot { display: none; }
+  .nav-brand .mark { justify-content: center; font-size: var(--fs-11); }
+  .shell.nav-fold .nav-brand .mark i { margin: 0; }
+}
+
+@media (max-width: 880px) {
+  .nav {
+    position: static; width: 100%; flex-direction: row; flex-wrap: wrap;
+    border-right: none; border-bottom: 1px solid var(--line);
+  }
+  .nav-brand { border-bottom: none; padding: var(--sp-3) var(--sp-4); flex: 1 1 100%; }
+  .nav-group { display: flex; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); flex-wrap: wrap; }
+  /* 组名不能整条藏掉：A/B/C 三组各有「总览流程 / 名词解释 / 实验」三个同名项，
+     藏掉组名后 880 档上就是三串一模一样的标签，分不清属于哪一部分。
+     收成小标签并截断（A · 标定与三维…），只为把 A/B/C 分开。 */
+  .nav-group-t {
+    display: inline-block; align-self: center; max-width: var(--w-group-t);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--fs-11); letter-spacing: 0; opacity: .65;
+    padding: 0 var(--sp-1);
+  }
+  .nav-i { padding: var(--nav-i-pad-y-narrow) var(--sp-25); border-left: none; border-bottom: var(--bw-2) solid transparent; }
+  .nav-i.on { border-left: none; border-bottom-color: var(--accent); }
+  .nav-i .dot { display: none; }
+  .nav-i .lbl { display: inline-block; }
+  .nav-foot { display: none; }
+  .shell { flex-direction: column; }
+  .main { margin-left: 0; }
+  .top { position: static; }
+  /* 顶栏与正文一起换内边距。只换正文会让顶栏内容比正文右边多出 8px（反向错位）。 */
+  :root { --col-pad: var(--col-pad-narrow); }
+}
+
+/* ≤700px：侧栏改成抽屉。收起来时完全不占高度，页面直接从内容开始 —— 手机上原来
+   侧栏 6 组导航把首屏挤没了（升级描述 §1.5 记的那条）。 */
+@media (max-width: 700px) {
+  .shell { position: relative; }
+  .nav {
+    position: fixed; inset: 0 auto 0 0; z-index: var(--z-nav);
+    width: min(var(--nav-w), 78vw); flex-direction: column; flex-wrap: nowrap;
+    overflow-y: auto; border-right: 1px solid var(--line); border-bottom: none;
+    background: var(--paper); box-shadow: var(--shadow-lg);
+    transform: translateX(-100%); transition: transform var(--dur-2) var(--ease);
+  }
+  .shell.nav-open .nav { transform: none; }
+  .shell.nav-open .nav-scrim {
+    display: block; position: fixed; inset: 0; z-index: var(--z-top);
+    background: var(--scrim);
+  }
+  .nav-group { display: block; padding: 0; }
+  /* 抽屉里放得下全名（208px 宽），按宽屏侧栏那样当小标题用，不截断 */
+  .nav-group-t {
+    display: block; max-width: none; padding: var(--sp-3) var(--sp-3) 0;
+    align-self: auto; margin-bottom: var(--sp-1);
+  }
+  .nav-brand { flex: 0 0 auto; border-bottom: 1px solid var(--line); }
+  .nav-i { border-left: var(--bw-2) solid transparent; border-bottom: none; }
+  .nav-i.on { border-left-color: var(--accent); }
+  .nav-i .dot { display: inline-block; }
+  .nav-i .lbl { display: inline-block; }
+  .nav-foot { display: flex; }
+}

@@ -1,0 +1,104 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#algebra!L01-check"
+    },
+    {
+      "op": "eval",
+      "label": "1 线代自测节跳转入口",
+      "ok": true,
+      "value": {
+        "crumb": "齐次坐标与投影矩阵的尺度不变性 / 自测",
+        "links": [
+          {
+            "t": "去做 F1 组自测题 →",
+            "h": "#sec-F1"
+          }
+        ],
+        "body": "本组三道自测题已移到独立章节，正文不再夹题目。去做 F1 组自测题 →　题目按本篇的四个分步说明组织，做完可回到这里核对定义。"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "2 点跳转入口",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-F1",
+        "view": "handout",
+        "crumb": "附录 F 线代自测题 / F1 齐次坐标与投影矩阵的尺度不变性（对应 L01）",
+        "back": "← 返回 线代 · 自测"
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-07-线代跳附录F并返回条.png",
+      "kb": 97
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-0.2"
+    },
+    {
+      "op": "eval",
+      "label": "3 archify 交互图 iframe",
+      "ok": true,
+      "value": {
+        "found": true,
+        "src": "/handouts/%E5%9B%BE%E7%A4%BA/全书知识链-交互版.html",
+        "mounted": "1",
+        "iframe": true,
+        "frameSrc": "/handouts/%E5%9B%BE%E7%A4%BA/全书知识链-交互版.html",
+        "frameH": "716px",
+        "links": [
+          "/handouts/%E5%9B%BE%E7%A4%BA/全书知识链-交互版.html"
+        ]
+      }
+    },
+    {
+      "op": "shot",
+      "ok": true,
+      "path": "out/迭代21-真实体验与内容重排/evidence/after-08-交互图加载.png",
+      "kb": 153
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-3.2"
+    },
+    {
+      "op": "eval",
+      "label": "4 正文中手算算例跳转入口",
+      "ok": true,
+      "value": {
+        "links": [
+          {
+            "t": "附录 E · E3 求 t 的九步手算算例 →",
+            "h": "#sec-E3"
+          }
+        ],
+        "hasTable": false
+      }
+    },
+    {
+      "op": "eval",
+      "label": "5 sub 锚点不再改写 hash",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "view": "handout",
+        "viewOn": "v-handout"
+      }
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": []
+    }
+  ],
+  "pageErrors": []
+}

@@ -1,0 +1,151 @@
+{
+  "time": "2026-11-28T21:35:14.995002",
+  "purpose": "迭代21 真实用户视角体验后的修复留痕",
+  "items": [
+    {
+      "file": "app/static/js/handout.js",
+      "size": 28154,
+      "md5": "d593051f9ce180d0fe06747eddcd6f8e"
+    },
+    {
+      "file": "app/static/index.html",
+      "size": 19283,
+      "md5": "41820398bb873cddcff0a1ecbbbae5e3"
+    },
+    {
+      "file": "app/static/css/handout.css",
+      "size": 10398,
+      "md5": "1e23946a96c7a1ef0cea1dad25b40bb8"
+    },
+    {
+      "file": "app/static/css/theme.css",
+      "size": 11498,
+      "md5": "22c1e8b3df0a850b0063525cd419ca2e"
+    },
+    {
+      "file": "scripts/check_ui.py",
+      "size": 2640,
+      "md5": "8f4cafa5aa78b77d98c98a5e893b336a"
+    },
+    {
+      "file": "AGENTS.md",
+      "size": 5897,
+      "md5": "549b3d43cb85a3129336b41f4c08f9f8"
+    },
+    {
+      "file": "content/讲义/_index.json",
+      "size": 1800,
+      "md5": "60a2005b3782371cf39523491648d427"
+    },
+    {
+      "file": "content/讲义/00-使用说明与阅读准备.html",
+      "size": 4371,
+      "md5": "07a272c203f7a432fad46fac70406fba"
+    },
+    {
+      "file": "content/讲义/02-单目相机成像模型.html",
+      "size": 61322,
+      "md5": "667e7c73a18ff41e81093f35978815d1"
+    },
+    {
+      "file": "content/讲义/03-单目标定方法.html",
+      "size": 102787,
+      "md5": "c02b37e5c59ccc9d2989d4a53ee643e1"
+    },
+    {
+      "file": "content/讲义/04-双目立体视觉.html",
+      "size": 60893,
+      "md5": "7e152c1bec388a480ac934ad900609f7"
+    },
+    {
+      "file": "content/讲义/93-附录D-参考资料.html",
+      "size": 4994,
+      "md5": "4975d5815196a86d316f9ba498cebf76"
+    },
+    {
+      "file": "content/线性代数/_index.json",
+      "size": 943,
+      "md5": "3910fd1231ef2b6d458c1713fe7d6d1d"
+    },
+    {
+      "file": "docs/讲义缺图清单.md",
+      "size": 4951,
+      "md5": "ed493360db81c190b7eedec8555914d6"
+    },
+    {
+      "file": "README.md",
+      "size": 7895,
+      "md5": "fccc7aff92f897c90719a302e3aeeb95"
+    },
+    {
+      "file": "使用说明.md",
+      "size": 34065,
+      "md5": "d03eb718a7bc8d4de8ed327d5252e35f"
+    },
+    {
+      "file": "content/线性代数/L01-齐次坐标.html",
+      "size": 7123,
+      "md5": "86b283c7c0f8a1543f614915cb700148"
+    },
+    {
+      "file": "content/线性代数/L02-奇异值分解.html",
+      "size": 7325,
+      "md5": "651c46f41379a32ebac06ec575d07279"
+    },
+    {
+      "file": "content/线性代数/L03-最小二乘.html",
+      "size": 7756,
+      "md5": "3e948dec98b17c1aca05626e97379fee"
+    },
+    {
+      "file": "content/线性代数/L04-RQ分解.html",
+      "size": 7419,
+      "md5": "81ae7cd773d419c351650795ca4e919e"
+    },
+    {
+      "file": "content/线性代数/L05-特征值.html",
+      "size": 7136,
+      "md5": "48f2bf6df2d3ac85ae2399ce471edb89"
+    },
+    {
+      "file": "content/线性代数/L06-本质矩阵.html",
+      "size": 8771,
+      "md5": "f6f1e9b0fca39f15479d09ed1a108494"
+    },
+    {
+      "file": "content/线性代数/L07-三角化.html",
+      "size": 8081,
+      "md5": "703316e642b7469d6f531bbd972bc717"
+    },
+    {
+      "file": "content/线性代数/L08-矩阵分解.html",
+      "size": 7836,
+      "md5": "5c19ac52c276364a7201e9ebaba08130"
+    },
+    {
+      "file": "data/handout.json",
+      "size": 851227,
+      "md5": "a75e384da9d24934a576feb8077f22a0"
+    },
+    {
+      "file": "data/guide.json",
+      "size": 232223,
+      "md5": "d02eedd61ee99e367001d3c13692c183"
+    },
+    {
+      "file": "data/algebra.json",
+      "size": 109850,
+      "md5": "bd2b5980df58eae9ab4917ffbcfd5021"
+    },
+    {
+      "file": "data/figures.json",
+      "size": 19213,
+      "md5": "b70350082b0de666bd80f522fc077cf6"
+    },
+    {
+      "file": "data/terms.json",
+      "size": 77392,
+      "md5": "3beb59f5a5f7c079e3ba5803fcbdd6b5"
+    }
+  ]
+}

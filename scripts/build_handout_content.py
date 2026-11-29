@@ -83,7 +83,7 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
             missing_imgs.extend(intro_miss)
             sec_out.append({
                 "id": "intro-" + (it.get("id") or "ch"),
-                "num": "", "title": "本章导语",
+                "num": "", "title": (it.get("title", "") + " · 本章导语"),
                 "html": intro_html,
                 "text": intro_text, "figures": figures_in(intro), "subs": [],
             })
@@ -135,7 +135,7 @@ def main() -> int:
     fig_dir = os.path.join(ROOT, "app", "static", "figures")
     static_figs = set(os.listdir(fig_dir)) if os.path.isdir(fig_dir) else set()
 
-    # 线代篇 id（L01…L10）—— 讲义正文里的 L07 这类要被链到线代模块
+    # 线代篇 id（L01…L08）—— 讲义正文里的 L07 这类要被链到线代模块
     alg_dir = os.path.join(CONTENT, "线性代数")
     alg_ids = set()
     if os.path.isfile(os.path.join(alg_dir, "_index.json")):

@@ -1,0 +1,100 @@
+{
+  "results": [
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/"
+    },
+    {
+      "op": "eval",
+      "label": "1 短节静止2.5s（不应自动翻）",
+      "ok": true,
+      "value": {
+        "hash": "",
+        "crumb": "第0章 使用说明与阅读准备 / 第0章 使用说明与阅读准备 · 本章导语",
+        "toasts": []
+      }
+    },
+    {
+      "op": "eval",
+      "label": "2 滚轮一次 → 应只翻一节",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.1",
+        "crumb": "第0章 使用说明与阅读准备 / 0.1 正文里的五种辅助块",
+        "toasts": [
+          "已翻到下一节：0.1 正文里的五种辅助块"
+        ]
+      }
+    },
+    {
+      "op": "eval",
+      "label": "3 停住再等2s（不应连翻）",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.1",
+        "crumb": "第0章 使用说明与阅读准备 / 0.1 正文里的五种辅助块"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "4 再滚一次 → 再翻一节",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-0.2",
+        "crumb": "第0章 使用说明与阅读准备 / 0.2 全书导图"
+      }
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#handout!sec-3.1"
+    },
+    {
+      "op": "eval",
+      "label": "5 长节滚到底",
+      "ok": true,
+      "value": {
+        "hash": "#handout!sec-3.2",
+        "crumb": "第3章 单目标定方法 / 3.2 由投影矩阵 P 分解内参 K 与外参 R、t",
+        "toasts": [
+          "已翻到下一节：3.2 由投影矩阵 P 分解内参 K 与外参 R、t"
+        ]
+      }
+    },
+    {
+      "op": "goto",
+      "ok": true,
+      "url": "http://127.0.0.1:8770/#algebra!L01"
+    },
+    {
+      "op": "eval",
+      "label": "6 线代页（正确选择器）",
+      "ok": true,
+      "value": {
+        "hash": "#algebra!L01",
+        "view": "algebra",
+        "viewOn": "v-algebra",
+        "crumb": "齐次坐标与投影矩阵的尺度不变性 / 它解决什么问题",
+        "jumps": [],
+        "btn": "下一节：定义（讲义原话） →"
+      }
+    },
+    {
+      "op": "eval",
+      "label": "7 线代滚到底",
+      "ok": true,
+      "value": {
+        "hash": "#algebra!L01-def",
+        "crumb": "齐次坐标与投影矩阵的尺度不变性 / 定义（讲义原话）"
+      }
+    },
+    {
+      "op": "console",
+      "ok": true,
+      "messages": [],
+      "errors": []
+    }
+  ],
+  "pageErrors": []
+}

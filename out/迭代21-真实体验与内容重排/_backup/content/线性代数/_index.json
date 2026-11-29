@@ -1,0 +1,13 @@
+{
+  "book": "线性代数工具箱",
+  "items": [
+    {"id": "L01", "order": 1, "title": "齐次坐标与投影矩阵的尺度不变性", "file": "L01-齐次坐标.html"},
+    {"id": "L02", "order": 2, "title": "奇异值分解 SVD", "file": "L02-奇异值分解.html"},
+    {"id": "L03", "order": 3, "title": "最小二乘与超定方程组", "file": "L03-最小二乘.html"},
+    {"id": "L04", "order": 4, "title": "RQ 分解与 QR 分解", "file": "L04-RQ分解.html"},
+    {"id": "L05", "order": 5, "title": "特征值与特征向量", "file": "L05-特征值.html"},
+    {"id": "L06", "order": 6, "title": "本质矩阵与基础矩阵的线代结构", "file": "L06-本质矩阵.html"},
+    {"id": "L07", "order": 7, "title": "三角化：从两视图解三维点", "file": "L07-三角化.html"},
+    {"id": "L08", "order": 8, "title": "矩阵分解总览：SVD / QR / RQ / Cholesky 各在哪一步", "file": "L08-矩阵分解.html"}
+  ]
+}

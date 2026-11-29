@@ -32,15 +32,15 @@
          迭代10 前它只活在「讲课台 → 已有讲义」那层表单里，学生侧没有任何入口。 -->
     <div class="nav-group">
       <div class="nav-group-t">讲义</div>
-      <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–D，按章节读，支持章节跳转与交叉引用">
+      <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–F，按章节读，支持章节跳转与交叉引用">
         <span class="idx">▤</span><span class="lbl">讲义正文</span><span class="dot" id="d-handout"></span></div>
     </div>
 
     <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
-         正文是 content/线性代数/ 的十篇，讲义正文里的 L07 这类锚点直接跳到这里。 -->
+         正文是 content/线性代数/ 的八篇（L01–L08），讲义正文里的 L07 这类锚点直接跳到这里。 -->
     <div class="nav-group">
       <div class="nav-group-t">线性代数</div>
-      <div class="nav-i" data-v="algebra" title="线代工具箱 10 篇：矩阵乘法 … 矩阵分解">
+      <div class="nav-i" data-v="algebra" title="线代工具箱 8 篇：齐次坐标 … 矩阵分解总览">
         <span class="idx">∑</span><span class="lbl">线代工具箱</span><span class="dot" id="d-algebra"></span></div>
     </div>
 
@@ -50,11 +50,6 @@
       <div class="nav-group-t">实验</div>
       <div class="nav-i" data-v="lab1" title="实验一 · 单目标定：拍照 → 角点 → 内参与畸变"><span class="idx">一</span><span class="lbl">单目标定</span><span class="dot" id="d-lab1"></span></div>
       <div class="nav-i" data-v="lab2" title="实验二 · 双目标定：双机同步采集 → 立体标定"><span class="idx">二</span><span class="lbl">双目标定</span><span class="dot" id="d-lab2"></span></div>
-    </div>
-
-    <div class="nav-group">
-      <div class="nav-group-t">工具</div>
-      <div class="nav-i" data-v="tools" title="交付包导出 + 自检清单"><span class="idx">✦</span><span class="lbl">交付与自检</span><span class="dot" id="d-tools"></span></div>
     </div>
 
     <div class="nav-foot">
@@ -74,9 +69,6 @@
         <h1 id="vtitle">总览</h1>
         <span class="crumb" id="vsub"></span>
         <span class="spacer"></span>
-        <button class="btn sm" id="export-btn" title="导出实验为 labs.json">导出实验</button>
-        <button class="btn sm" id="import-btn" title="从 labs.json 导入">导入</button>
-        <input type="file" id="import-file" accept="application/json" class="hide">
       </div>
     </header>
 
@@ -101,9 +93,6 @@
           <button class="btn primary" id="dossier-btn">⬇ 导出交付包（zip）</button>
           <span class="tiny muted">实验记录 + 上传台账 + 已归档文件 + 自动生成的交付说明 —— 中期/答辩前点一下，拿到能直接交的文件</span>
         </div>
-
-        <div class="sec-t"><h2>现在什么状态</h2><span class="hint">实时读自已有的进度 / 实验表 + 拍图程序的会话目录 —— 没有新增任何接口或数据表</span></div>
-        <div class="grid g4" id="ov-status"><div class="empty sm">读取中…</div></div>
 
         <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
         <div class="grid g3" id="ov-parts"></div>
@@ -131,23 +120,6 @@
 
       <section class="view" id="v-lab2">
         <div class="lab-wrap" data-lab="lab2"></div>
-      </section>
-
-      <!-- ------------------------ 工具：交付与自检 ------------------------ -->
-      <section class="view" id="v-tools">
-        <div class="sec-t mt2"><h2>交付包</h2>
-          <span class="hint">实验记录 + 采集会话台账 + 自动生成的交付说明 —— 中期 / 答辩前点一下</span></div>
-        <div class="card"><div class="card-b">
-          <div class="row">
-            <button class="btn primary" id="tools-dossier">⬇ 导出交付包（zip）</button>
-            <span class="tiny muted" id="tools-dossier-hint">导出到 交付/ 目录，不联网</span>
-          </div>
-          <div class="tiny muted mt3">原来这里还有「结果上传」和「协同同步」—— 单人使用已删除（决策 D10）。局域网分享仍在：启动后顶栏会打印地址。</div>
-        </div></div>
-
-        <div class="sec-t"><h2>自检清单</h2>
-          <span class="hint">改完 content/ 或 data/ 之后跑这几条，红一条就说明有东西坏了</span></div>
-        <div class="card"><div class="card-b flush" id="tools-checks"><div class="empty sm">读取中…</div></div></div>
       </section>
 
     </main>
@@ -332,5 +304,7 @@
 <script src="/static/js/anim.js?v=20261128n"></script>
 <script src="/static/js/app.js?v=20261128n"></script>
   <script src="/static/js/handout.js?v=20261128n"></script>
+  <script src="/static/js/archify.js?v=20261128n"></script>
+  <script src="/static/js/chapter-nav.js?v=20261128n"></script>
 </body>
 </html>

@@ -259,7 +259,8 @@
       /* 同一章里换小节：只滚动，不重画（整章已经在页面上） */
       if (HD.curCh === hit.ch.id && main.querySelector('.hd-part')) {
         host.innerHTML = treeHTML(doc, HD.cur.hand);
-        scrollToSec(hit.sec.id, true);
+        if (Date.now() < (HD.endUntil || 0)) window.scrollTo(0, document.documentElement.scrollHeight);
+        else scrollToSec(hit.sec.id, true);
         return;
       }
       HD.curCh = hit.ch.id;
@@ -268,7 +269,7 @@
       wireImages(main);
       main.scrollTop = 0;
       requestAnimationFrame(function () {
-        if (HD.pendingEnd) { HD.pendingEnd = false; window.scrollTo(0, document.documentElement.scrollHeight); return; }
+        if (Date.now() < (HD.endUntil || 0)) { window.scrollTo(0, document.documentElement.scrollHeight); return; }
         var parts = main.querySelectorAll('.hd-part');
         if (parts.length && parts[0].id === hit.sec.id) window.scrollTo(0, 0);
         else scrollToSec(hit.sec.id, false);
@@ -363,7 +364,8 @@
       HD.cur.alg = hit.sec.id;
       if (HD.curChAlg === hit.ch.id && main.querySelector('.hd-part')) {
         host.innerHTML = treeHTML(doc, HD.cur.alg);
-        scrollToSec(hit.sec.id, true);
+        if (Date.now() < (HD.endUntil || 0)) window.scrollTo(0, document.documentElement.scrollHeight);
+        else scrollToSec(hit.sec.id, true);
         return;
       }
       HD.curChAlg = hit.ch.id;
@@ -371,7 +373,7 @@
       main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
       wireImages(main);
       requestAnimationFrame(function () {
-        if (HD.pendingEnd) { HD.pendingEnd = false; window.scrollTo(0, document.documentElement.scrollHeight); return; }
+        if (Date.now() < (HD.endUntil || 0)) { window.scrollTo(0, document.documentElement.scrollHeight); return; }
         var parts = main.querySelectorAll('.hd-part');
         if (parts.length && parts[0].id === hit.sec.id) window.scrollTo(0, 0);
         else scrollToSec(hit.sec.id, false);
@@ -746,7 +748,7 @@
       },
       go: function (v, id, opts) {
         /* 往上翻时应该落在上一章的「末尾」，不是它的最后一节开头（整章连续读的直觉）。 */
-        HD.pendingEnd = !!(opts && opts.end);
+        HD.endUntil = (opts && opts.end) ? Date.now() + 600 : 0;
         location.hash = '#' + v + '!' + id;
         if (v === 'algebra') renderAlgebra(id); else renderHandout(id);
       },

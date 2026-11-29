@@ -1020,6 +1020,10 @@ async function saveLab() {
     else { await API.labs.create(p); toast('已新建实验'); }
     closeLab();
     await refreshLabs();
+    /* 实验一/二 是独立视图（由 handout.js 渲染），保存后要主动重画一次，
+       否则页面还停在旧内容上（用户看不到刚改的东西）。 */
+    const v = window.currentView ? window.currentView() : '';
+    if ((v === 'lab1' || v === 'lab2') && window.HDVIEW && window.HDVIEW.show) window.HDVIEW.show(v);
   } catch (e) { toast('保存失败：' + e.message, 'err'); }
 }
 

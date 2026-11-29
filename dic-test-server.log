@@ -1,0 +1,13 @@
+INFO:     Started server process [41992]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+ERROR:    [Errno 10048] error while attempting to bind on address ('0.0.0.0', 8000): 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+==============================================================
+  DIC 课设工作台
+  本机使用      http://127.0.0.1:8000
+  分享给同学    http://10.161.62.45:8000   WLAN · ★ 推荐
+  首次被访问时 Windows 弹防火墙询问，请点「允许访问」
+  数据库 D:\daxue\毕设\DIC课设工作台\dic.db
+==============================================================

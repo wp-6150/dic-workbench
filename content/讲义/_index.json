@@ -88,6 +88,14 @@
       "kind": "appendix",
       "title": "附录 F 线代自测题",
       "file": "95-附录F-线代自测题.html"
+    },
+    {
+      "id": "apG",
+      "order": 96,
+      "no": null,
+      "kind": "appendix",
+      "title": "附录 G 代码对照",
+      "file": "96-附录G-代码对照.html"
     }
   ]
 }

@@ -7,6 +7,70 @@
 <p>三条式子读下来就是一句话：<i>v</i><sub>i</sub> 是 <i>A</i><sup>ᵀ</sup><i>A</i> 的特征向量，对应特征值 λ<sub>i</sub> = σ<sub>i</sub><sup>2</sup>。为什么最小奇异值对应的右奇异向量就是解？把任意单位向量按特征基展开 <i>x</i> = ∑<sub>i</sub> <i>c</i><sub>i</sub><i>v</i><sub>i</sub>，则 ∑<sub>i</sub> <i>c</i><sub>i</sub><sup>2</sup> = 1；代入目标函数得 ∑<sub>i</sub> <i>c</i><sub>i</sub><sup>2</sup>λ<sub>i</sub>，交叉项因特征向量两两正交而全部为零。这是以 λ<sub>i</sub> 为权、权重和为 1 的加权和，其最小值在全部权重集中于最小 λ 时取得，故 <i>x</i> = <i>v</i><sub>12</sub>，即 <i>V</i> 的最后一列。因为奇异值按从大到小排，最后一列就是最小那个。</p>
 <p>顺带得到一个非常有用的中间结论：‖<i>A</i><i>p</i>‖<sup>2</sup> = <i>p</i><sup>ᵀ</sup>(<i>A</i><sup>ᵀ</sup><i>A</i>)<i>p</i> = <i>p</i><sup>ᵀ</sup>(λ<i>p</i>) = λ（用到了 <i>p</i><sup>ᵀ</sup><i>p</i> = 1）。也就是说，<b>待最小化的误差值恰等于 λ</b>，所以「使 ‖<i>A</i><i>p</i>‖ 最小」等价于「取最小的特征值」，而不是最大的。</p>
 
+<h2 id="L02-demo" data-num="L02">手算演示：从 <i>A</i> 一路算到 <i>U</i> <i>Σ</i> <i>V</i><sup>ᵀ</sup></h2>
+<p>下面这套动作只用整数和根号，纸笔算得完；每一步结尾都给一句「拿什么核对」。它和 DLT 求 <i>p</i> 是同一套流程的缩小版：<i>A</i> 只有 2×2，未知数只有 2 个。尺寸换回 2<i>n</i>×12 之后，公式一个都不用改。</p>
+<div class="note"><b>算例的边界 · </b>2×2 只为能手算，不是 DLT 的真实尺寸。<i>A</i> 换成 2<i>n</i>×12 后，<i>A</i><sup>ᵀ</sup><i>A</i> 从 2×2 变成 12×12，<i>V</i> 有 12 列、σ 有 12 个，其余动作逐字照抄。</div>
+<h3 id="L02-demo-0" data-num="L02">第 0 步：定下 <i>A</i>，认准三个记号</h3>
+<p>取</p>
+<div class="math"><i>A</i> = <span class="mx"><span class="mx-m mx-c2"><span>3</span><span>0</span><span>4</span><span>5</span></span></span></div>
+<p>目标把它写成 <i>A</i> = <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup>。三个因子各管一件事：<i>V</i> 的列是「输入方向」（右奇异向量），<i>Σ</i> 是排好序的伸缩倍数 σ<sub>i</sub>，<i>U</i> 的列是这些方向被送到哪里（左奇异向量）。手算顺序固定为三步：先算 <i>A</i><sup>ᵀ</sup><i>A</i>，再求它的特征对，最后用 <i>A</i><i>v</i><sub>i</sub>/σ<sub>i</sub> 反推 <i>U</i>。</p>
+<h3 id="L02-demo-1" data-num="L02">第 1 步：算 <i>A</i><sup>ᵀ</sup><i>A</i></h3>
+<div class="math"><i>A</i><sup>ᵀ</sup> = <span class="mx"><span class="mx-m mx-c2"><span>3</span><span>4</span><span>0</span><span>5</span></span></span>，　<i>A</i> = <span class="mx"><span class="mx-m mx-c2"><span>3</span><span>0</span><span>4</span><span>5</span></span></span></div>
+<div class="math"><i>A</i><sup>ᵀ</sup><i>A</i> = <span class="mx"><span class="mx-m mx-c2"><span>3</span><span>4</span><span>0</span><span>5</span></span></span> · <span class="mx"><span class="mx-m mx-c2"><span>3</span><span>0</span><span>4</span><span>5</span></span></span> = <span class="mx"><span class="mx-m mx-c2"><span>3·3+4·4</span><span>3·0+4·5</span><span>0·3+5·4</span><span>0·0+5·5</span></span></span> = <span class="mx"><span class="mx-m mx-c2"><span>25</span><span>20</span><span>20</span><span>25</span></span></span></div>
+<p>四格逐个乘出来，左上 3·3+4·4 = 25，右上 3·0+4·5 = 20，左下 0·3+5·4 = 20，右下 0·0+5·5 = 25。</p>
+<div class="why"><b>说明 · </b>为什么先凑 <i>A</i><sup>ᵀ</sup><i>A</i> 而不是直接用 <i>A</i>：特征方程 <i>A</i><i>v</i> = λ<i>v</i> 要求等号两边形状相同，只对方阵讲得通，而真实的 <i>A</i> 是 2<i>n</i>×12 的长方阵，写不出 λ。换成 <i>A</i><sup>ᵀ</sup><i>A</i> 则一定是方阵（12×12）、对称、半正定，由谱定理保证有 12 个两两正交的特征方向，且 λ<sub>i</sub> = σ<sub>i</sub><sup>2</sup> ≥ 0 可以直接开根号——σ 就是从这儿来的。</div>
+<p>核对一句：<i>A</i><sup>ᵀ</sup><i>A</i> 的第 (1,2) 格与第 (2,1) 格都是 20，对称成立。手算时这一条几乎能抓住所有乘法错位。</p>
+<h3 id="L02-demo-2" data-num="L02">第 2 步：求特征值与单位特征向量，得 σ 与 <i>V</i></h3>
+<p>解 det(<i>A</i><sup>ᵀ</sup><i>A</i> − λ<i>I</i>) = 0，<i>I</i> 是 2×2 单位阵：</p>
+<div class="math">(25 − λ)(25 − λ) − 20·20 = 0　⟹　(25 − λ)<sup>2</sup> = 400　⟹　25 − λ = ±20　⟹　λ<sub>1</sub> = 45，λ<sub>2</sub> = 5</div>
+<p>两个解立刻用两条恒等式复核：特征值之和等于主对角线之和（45 + 5 = 50 = 25 + 25），之积等于行列式（45 · 5 = 225 = 25·25 − 20·20）。任一条不对就说明上一步乘法出错。</p>
+<p>把 λ 回代 (<i>A</i><sup>ᵀ</sup><i>A</i> − λ<i>I</i>)<i>v</i> = 0 求方向：</p>
+<div class="math">λ<sub>1</sub> = 45：(25 − 45)<i>x</i> + 20<i>y</i> = 0　⟹　<i>x</i> = <i>y</i>　⟹　方向 (1, 1)</div>
+<div class="math">λ<sub>2</sub> = 5：　(25 − 5)<i>x</i> + 20<i>y</i> = 0　⟹　<i>x</i> = −<i>y</i>　⟹　方向 (1, −1)</div>
+<p>方程只定方向、不定长度：把 <i>v</i> 乘任意倍数仍满足同一个方程。单位化就是除以自身长度，‖(1, 1)‖ = √(1<sup>2</sup> + 1<sup>2</sup>) = √2：</p>
+<div class="math"><i>v</i><sub>1</sub> = (1, 1)/√2 ≈ (0.7071, 0.7071)，　<i>v</i><sub>2</sub> = (1, −1)/√2 ≈ (0.7071, −0.7071)</div>
+<p>σ 是 λ 的平方根（λ = σ<sup>2</sup>），按从大到小排：</p>
+<div class="math">σ<sub>1</sub> = √45 = 3√5 ≈ 6.7082，　σ<sub>2</sub> = √5 ≈ 2.2361</div>
+<div class="math"><i>V</i> = [<i>v</i><sub>1</sub>　<i>v</i><sub>2</sub>] = (1/√2)·<span class="mx"><span class="mx-m mx-c2"><span>1</span><span>1</span><span>1</span><span>−1</span></span></span>，　<i>Σ</i> = diag(σ<sub>1</sub>, σ<sub>2</sub>) = <span class="mx"><span class="mx-m mx-c2"><span>3√5</span><span>0</span><span>0</span><span>√5</span></span></span></div>
+<div class="why"><b>说明 · </b>为什么特征向量必须单位化：解 <i>p</i> 的约束是 ‖<i>p</i>‖ = 1。没有这条约束，「使 ‖<i>A</i><i>p</i>‖ 最小」就没有意义——把 <i>p</i> 缩到零向量，<i>A</i><i>p</i> 自然也是零。约束靠单位化落地；同时也只有 ‖<i>v</i><sub>i</sub>‖ = 1 时，σ 才真的等于 ‖<i>A</i><i>v</i><sub>i</sub>‖，下一步除出来的 <i>u</i><sub>i</sub> 才恰好是单位向量。</div>
+<div class="why"><b>说明 · </b>为什么 σ 要按从大到小排：一是让「<i>V</i> 的最后一列 = 最小奇异值方向」这句话成立，否则「取最后一列」就得改成「去 12 个数里挑最小那个」；二是让分解唯一，不然对角元可以随便换顺序、同一个 <i>A</i> 会得到无穷多套 <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup>。</div>
+<p>核对：<i>v</i><sub>1</sub>·<i>v</i><sub>1</sub> = (1·1 + 1·1)/2 = 1，<i>v</i><sub>2</sub>·<i>v</i><sub>2</sub> = (1 + 1)/2 = 1，<i>v</i><sub>1</sub>·<i>v</i><sub>2</sub> = (1·1 + 1·(−1))/2 = 0。三条都过，<i>V</i> 才是正交阵（列两两正交且长度为 1）。</p>
+<h3 id="L02-demo-3" data-num="L02">第 3 步：反推 <i>U</i>（<i>u</i> = <i>A</i><i>v</i>/σ）</h3>
+<p>这一步不用解方程，只是一次乘法加一次除法。依据是：把 <i>A</i> = <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup> 两边右乘 <i>v</i><sub>i</sub>，因为 <i>V</i> 的列两两正交，<i>V</i><sup>ᵀ</sup><i>v</i><sub>i</sub> 只剩第 i 个分量为 1，于是 <i>A</i><i>v</i><sub>i</sub> = σ<sub>i</sub><i>u</i><sub>i</sub>，除以 σ<sub>i</sub> 即得 <i>u</i><sub>i</sub>。</p>
+<div class="math"><i>A</i><i>v</i><sub>1</sub> = (1/√2)(3·1 + 0·1, 4·1 + 5·1) = (1/√2)(3, 9)</div>
+<div class="math"><i>u</i><sub>1</sub> = <i>A</i><i>v</i><sub>1</sub>/σ<sub>1</sub> = (3, 9)/(√2·3√5) = (3, 9)/(3√10) = (1, 3)/√10 ≈ (0.3162, 0.9487)</div>
+<div class="math"><i>A</i><i>v</i><sub>2</sub> = (1/√2)(3·1 + 0·(−1), 4·1 + 5·(−1)) = (1/√2)(3, −1)</div>
+<div class="math"><i>u</i><sub>2</sub> = <i>A</i><i>v</i><sub>2</sub>/σ<sub>2</sub> = (3, −1)/(√2·√5) = (3, −1)/√10 ≈ (0.9487, −0.3162)</div>
+<div class="math"><i>U</i> = [<i>u</i><sub>1</sub>　<i>u</i><sub>2</sub>] = (1/√10)·<span class="mx"><span class="mx-m mx-c2"><span>1</span><span>3</span><span>3</span><span>−1</span></span></span></div>
+<div class="why"><b>说明 · </b>为什么这个除法不是凑数：<i>A</i><i>v</i><sub>i</sub> 的长度本来就等于 σ<sub>i</sub>（因为 <i>A</i><i>v</i><sub>i</sub> = σ<sub>i</sub><i>u</i><sub>i</sub> 且 <i>u</i><sub>i</sub> 长度为 1），所以除以 σ<sub>i</sub> 恰好把长度归一到 1。反过来看：若 <i>v</i><sub>i</sub> 忘了单位化，分子就多出一个倍数，<i>u</i><sub>i</sub> 的长度不再是 1，<i>U</i> 不再正交，最后一步就乘不回原矩阵。</div>
+<p>核对三条：‖<i>u</i><sub>1</sub>‖<sup>2</sup> = (1 + 9)/10 = 1；‖<i>u</i><sub>2</sub>‖<sup>2</sup> = (9 + 1)/10 = 1；<i>u</i><sub>1</sub>·<i>u</i><sub>2</sub> = (1·3 + 3·(−1))/10 = 0。<i>U</i> 也是正交阵。</p>
+<div class="note"><b>高矩阵怎么补齐 · </b><i>A</i> 是 m×n（如 2<i>n</i>×12）时 <i>U</i> 要 m×m，而 <i>A</i><i>v</i><sub>i</sub>/σ<sub>i</sub> 只给出前 n 列。剩下 m−n 列只要满足「与前 n 列两两正交、自身长度为 1」，取哪一组都行：它们在 <i>Σ</i> 里对应的那一列全是 0，乘完对 <i>A</i> 毫无贡献。补法是 Gram–Schmidt（正交化）：任取一个与已有列线性无关的方向，减掉它在已有各列上的投影，再单位化。</div>
+<div class="term" id="term-N44"><span class="tag">N44</span><span class="name">薄 SVD（thin SVD，精简形式）</span><dl><dt>定义</dt><dd>m×n 的高矩阵只保留 <i>U</i> 的前 n 列、<i>Σ</i> 取 n×n 的那种写法，<i>A</i> = <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup> 照样精确成立</dd><dt>作用</dt><dd>省掉 m−n 列对 <i>A</i> 没有任何贡献的方向；软件两种形式都提供，靠参数切换（numpy 的 full_matrices，MATLAB 的 econ 选项）</dd><dt>关联</dt><dd>完整形式只是多补了一节正交补；「取 <i>V</i> 最后一列」这个用法与形式无关</dd></dl></div>
+<h3 id="L02-demo-4" data-num="L02">第 4 步：拼出 <i>Σ</i>，写出 <i>A</i> = <i>U</i> <i>Σ</i> <i>V</i><sup>ᵀ</sup></h3>
+<div class="math"><i>A</i> = <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup> = (1/√10)·<span class="mx"><span class="mx-m mx-c2"><span>1</span><span>3</span><span>3</span><span>−1</span></span></span> · <span class="mx"><span class="mx-m mx-c2"><span>3√5</span><span>0</span><span>0</span><span>√5</span></span></span> · (1/√2)·<span class="mx"><span class="mx-m mx-c2"><span>1</span><span>1</span><span>1</span><span>−1</span></span></span></div>
+<p>读法一句话：<i>V</i><sup>ᵀ</sup> 先把输入转到两个特征方向，<i>Σ</i> 沿这两个方向分别乘 3√5 与 √5，<i>U</i> 再转到输出空间。<i>U</i> 与 <i>V</i> 都是正交阵，只转方向、不改长度，所以「<i>A</i> 对向量做的事」全部落在 <i>Σ</i> 的两个数上——这两个数被单独拎出来叫奇异值，原因就在这里。两个常数 (1/√10)(1/√2) 可以留到最后一起乘。</p>
+<h3 id="L02-demo-5" data-num="L02">第 5 步：验算，把 <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup> 逐格乘回去</h3>
+<p>先算 <i>U</i><i>Σ</i>：对角阵在右边，等于给 <i>U</i> 的第 1 列乘 σ<sub>1</sub>、第 2 列乘 σ<sub>2</sub>。</p>
+<div class="math"><i>U</i><i>Σ</i> = (1/√10)·<span class="mx"><span class="mx-m mx-c2"><span>3√5</span><span>3√5</span><span>9√5</span><span>−√5</span></span></span></div>
+<p>再乘 <i>V</i><sup>ᵀ</sup> = (1/√2)·<span class="mx"><span class="mx-m mx-c2"><span>1</span><span>1</span><span>1</span><span>−1</span></span></span>，每个格子由 <i>U</i><i>Σ</i> 的第 i 行点乘 <i>V</i><sup>ᵀ</sup> 的第 j 列得到：</p>
+<div class="math"><i>a</i><sub>11</sub> = (3√5·1 + 3√5·1)/√20 = 6√5/(2√5) = 3　✓</div>
+<div class="math"><i>a</i><sub>12</sub> = (3√5·1 + 3√5·(−1))/√20 = 0　✓</div>
+<div class="math"><i>a</i><sub>21</sub> = (9√5·1 + (−√5)·1)/√20 = 8√5/(2√5) = 4　✓</div>
+<div class="math"><i>a</i><sub>22</sub> = (9√5·1 + (−√5)·(−1))/√20 = 10√5/(2√5) = 5　✓</div>
+<p>四格对上原矩阵的 3、0、4、5，<i>A</i> = <i>U</i><i>Σ</i><i>V</i><sup>ᵀ</sup> 验完。约简只用到一条：√20 = 2√5，两个根号一约就只剩整数，算错一位会立刻露出来。</p>
+<h3 id="L02-demo-6" data-num="L02">回到本课题：最小奇异值方向就是 <i>p</i></h3>
+<p>把上面这个 <i>A</i> 当作 DLT 的方程组矩阵来读，要回答的问题是同一个：<i>A</i><i>p</i> ≈ 0 且 ‖<i>p</i>‖ = 1 的 <i>p</i> 在哪里。答案已经算出来了，就是 <i>V</i> 的最后一列。</p>
+<div class="math"><i>p</i> = <i>v</i><sub>2</sub> = (1, −1)/√2 ≈ (0.7071, −0.7071)，　即 <i>p</i><sub>1</sub> = 0.7071，<i>p</i><sub>2</sub> = −0.7071</div>
+<p>读法只有一条：<i>V</i> 最后一列从上往下第 k 个数，就是第 k 个未知数。这个算例里未知数只有两个；换回 DLT，<i>V</i> 是 12×12，最后一列是 12 个数，依次编号 <i>p</i><sub>1</sub> … <i>p</i><sub>12</sub>——<i>p</i> 就是这 12 个元素排成的列向量，再每 4 个一行装回 3×4 的投影矩阵 <i>P</i>。‖<i>p</i>‖ = 1 由单位化自动满足，不必另加约束。</p>
+<p>为什么取最后一列而不是第一列，把两边的残差算出来对比最直接：</p>
+<div class="math">取 <i>v</i><sub>2</sub>：<i>A</i><i>p</i> = (1/√2)(3·1 + 0·(−1), 4·1 + 5·(−1)) = (1/√2)(3, −1)，　‖<i>A</i><i>p</i>‖ = √10/√2 = √5 ≈ 2.236</div>
+<div class="math">取 <i>v</i><sub>1</sub>：<i>A</i><i>v</i><sub>1</sub> = (1/√2)(3, 9)，　‖<i>A</i><i>v</i><sub>1</sub>‖ = √90/√2 = √45 ≈ 6.708</div>
+<p>两边都满足 ‖<i>p</i>‖ = 1，而 ‖<i>A</i><i>v</i><sub>1</sub>‖ 是 ‖<i>A</i><i>p</i>‖ 的三倍（√45/√5 = 3）。目标是把 <i>A</i><i>p</i> 压到接近零，只能选最短的那一列；σ 排完序之后，最短的那列就在最后。</p>
+<div class="why"><b>说明 · </b>为什么不是最大奇异值方向：‖<i>A</i><i>v</i><sub>i</sub>‖ 的长度就等于 σ<sub>i</sub>，<i>v</i><sub>1</sub> 对应 σ<sub>1</sub> = 6.708，是 <i>A</i> 能做出的最大拉伸，选它等于把 <i>A</i><i>p</i> 推到最远，正好是目标的反面。最小奇异值方向才是 <i>A</i> 几乎压扁成零的方向，<i>A</i><i>p</i> ≈ 0 说的就是它，也就是 DLT 要的那个零空间方向。</div>
+<div class="note"><b>为什么写「最小」而不写「等于零」 · </b>本算例 <i>A</i> 满秩，没有真正的零空间，σ<sub>2</sub> = 2.236 不是 0，所以 <i>A</i><i>p</i> 只能做到最短，做不到为零。实际的 2<i>n</i>×12 也一样：无噪数据下 <i>A</i> 的秩是 11（<i>p</i> 确实存在），σ<sub>12</sub> = 0；一有噪声秩就回到 12，σ<sub>12</sub> 变成很小的正数。所以问题只能写成「使 ‖<i>A</i><i>p</i>‖ 最小」，而解就是那一列。</div>
+<div class="term" id="term-N45"><span class="tag">N45</span><span class="name">零空间（null space，也叫核）</span><dl><dt>定义</dt><dd>所有满足 <i>A</i><i>x</i> = 0 的 <i>x</i> 组成的集合；维数等于列数减秩</dd><dt>作用</dt><dd>DLT 要找的 <i>p</i> 就住在这里：<i>A</i> 是 2<i>n</i>×12 的长方阵，理想情况下列数比秩多 1，零空间正好一条线</dd><dt>关联</dt><dd>零空间方向 = 奇异值 0 对应的右奇异向量；数据带噪时最小奇异值不是 0，零空间退化成「最接近零的方向」，仍取最后一列</dd></dl></div>
+<div class="note"><b>两条工程提醒 · </b>一是符号：<i>v</i> 与 −<i>v</i> 都是解，整体乘 −1 不改变 ‖<i>A</i><i>p</i>‖，而 <i>P</i> 本身就是齐次量（整体乘常数，像素坐标不变），所以符号按需取定即可。二是精度：这一节的数字是刻意凑干净的，条件数 κ = σ<sub>1</sub>/σ<sub>2</sub> = 3，显式算 <i>A</i><sup>ᵀ</sup><i>A</i> 也只把 κ 平方成 9，看不出损失；真实标定里 κ 可能上万，平方之后最小的 σ<sub>12</sub> 会被舍入误差淹没，所以工程实现直接对 <i>A</i> 做 SVD。这里的 <i>A</i><sup>ᵀ</sup><i>A</i> 只为把每一步摊成能核对的算式。</div>
+
 <h2 id="L02-use" data-num="L02">在机器视觉里怎么用</h2>
 <p><b>用法一：解 <i>A</i>·<i>p</i> = 0。</b>四步落地：① 把 <i>n</i> 个点按 DLT 的结构拼成 2<i>n</i>×12 的 <i>A</i>；② 对 <i>A</i> 做 SVD，取 12×12 的 <i>V</i>；③ 取 <i>V</i> 的最后一列作 <i>p</i>；④ 每 4 个数一行装回 3×4 得 <i>P</i>。第三步得到的 <i>p</i> 长度天然为 1，‖<i>p</i>‖ = 1 这条约束自动满足，不用再额外施加。八点法求基础矩阵 <i>F</i> 是同一套动作，只是未知数从 12 个变成 9 个。</p>
 <p><b>用法二：改对角阵，强制秩 2。</b>八点法解出的 <i>F̃</i> 因噪声一般是满秩 3，而基础矩阵理论上必须秩 2。做法是：对 <i>F̃</i> 做 SVD，把最小的 σ<sub>3</sub> 置零，再乘回去 <i>F</i> = <i>U</i>·diag(σ<sub>1</sub>, σ<sub>2</sub>, 0)·<i>V</i><sup>ᵀ</sup>。这是「在秩 2 矩阵集合里找离 <i>F̃</i> 最近的那个」，而最近解恰好就是把最小奇异值置零。注意这次用的不是最后一列，而是改写对角阵——同一个工具，两种用法。</p>

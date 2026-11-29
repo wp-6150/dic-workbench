@@ -231,17 +231,23 @@
 .hd-body h3 { font-weight: 600; }
 .hd-crumb { font-size: var(--hd-fs-meta); }
 
-/* 章末「下一节」：写动作、可键盘聚焦；按钮不再只是灰色说明小字 */
+/* 节首 / 节尾的翻节按钮：写动作、可键盘聚焦；按钮不再只是灰色说明小字 */
 .hd-end { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
-.hd-next {
+/* 节首那条只放「上一节」，右对齐会与正文首行抢视线，所以靠左、贴得紧一些 */
+.hd-start {
+  display: flex; gap: 10px; align-items: center;
+  margin: 0 0 14px;
+}
+.hd-start-hint { font-size: var(--hd-fs-meta); color: var(--n-600); }
+.hd-next, .hd-prev {
   font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
   color: var(--n-900); background: var(--n-000);
   border: 1px solid var(--n-400); border-radius: var(--r-pill, 999px);
   padding: 6px 14px; cursor: pointer; transition: border-color var(--dur-1, 150ms);
 }
-.hd-next:hover:not(:disabled) { border-color: var(--accent); }
-.hd-next:disabled { opacity: .55; cursor: default; }
-.hd-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hd-next:hover:not(:disabled), .hd-prev:hover:not(:disabled) { border-color: var(--accent); }
+.hd-next:disabled, .hd-prev:disabled { opacity: .55; cursor: default; }
+.hd-next:focus-visible, .hd-prev:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* 独立成章的跳转入口：一句话说清去哪，不用「点此」这类无信息量链接文字 */
 .hd-jump {
@@ -251,7 +257,8 @@
 }
 .hd-jump:hover { border-color: var(--accent); }
 .hd-jump b { font-weight: 700; }
-.hd-jump .go { color: var(--accent); font-weight: 600; }
+/* 2026-11-29：入口文字与去向原来会黏成一行再折行，加间距并禁止「附录 G · G3.1 →」被拆开 */
+.hd-jump .go { color: var(--accent); font-weight: 600; margin-left: 10px; white-space: nowrap; }
 
 /* archify 交互图（懒加载 iframe）*/
 .archify-embed { position: relative; width: 100%; min-height: 90px; margin: 6px 0; }
@@ -264,5 +271,5 @@
 .archify-embed.failed .archify-fallback { border-color: var(--warn); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-next { transition: none; }
+  .hd-next, .hd-prev { transition: none; }
 }

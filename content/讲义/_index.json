@@ -108,6 +108,33 @@
       "title": "附录 G 代码对照",
       "file": "96-附录G-代码对照.html",
       "volume": "code"
+    },
+    {
+      "id": "apH",
+      "order": 97,
+      "no": null,
+      "kind": "appendix",
+      "title": "算例：三角化与重投影误差",
+      "file": "97-算例-三角化与重投影.html",
+      "volume": "case"
+    },
+    {
+      "id": "apJ",
+      "order": 98,
+      "no": null,
+      "kind": "appendix",
+      "title": "第 1 点手算：手算过程与 MATLAB 代码",
+      "file": "98-代码-第1点手算MATLAB.html",
+      "volume": "code"
+    },
+    {
+      "id": "apI",
+      "order": 99,
+      "no": null,
+      "kind": "appendix",
+      "title": "附录 I 双目相机标定实验方案 v10",
+      "file": "99-附录I-标定实验方案v10.html",
+      "volume": "appendix"
     }
   ]
 }

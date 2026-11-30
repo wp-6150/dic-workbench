@@ -143,6 +143,19 @@ def main():
                 const m=document.querySelector('#hd-main .hd-body .math');
                 if(!m) return JSON.stringify({err:'no-math'});
                 return JSON.stringify({align:getComputedStyle(m).textAlign});})()"""},
+            # ②d 宽屏不许把正文挤在左边留一大片白（2026-11-30 用户截图指出）
+            {"op": "viewport", "width": 2559, "height": 1388},
+            {"op": "reload", "settle": 2500},
+            {"op": "eval", "label": "wide", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                location.hash='#handout!sec-1.1'; await w(1600);
+                const main=document.getElementById('hd-main');
+                const body=main.querySelector('.hd-body');
+                if(!body) return JSON.stringify({err:'no-body'});
+                const m=main.getBoundingClientRect(), b=body.getBoundingClientRect();
+                return JSON.stringify({bw:Math.round(b.width),
+                  left:Math.round(b.left-m.left), right:Math.round(m.right-b.right)});})()"""},
+            {"op": "viewport", "width": 1764, "height": 922},
+            {"op": "reload", "settle": 2500},
             {"op": "eval", "label": "spy", "await": True, "js": JS_SPY},
             {"op": "shot", "path": os.path.join(SHOTS, "03-滚动联动.png")},
             {"op": "eval", "label": "down", "await": True, "js": JS_DOWN},
@@ -185,6 +198,11 @@ def main():
 
         mth = json.loads(ev(res, "math") or "{}")
         c.add("公式块统一居中", mth.get("align") == "center", "text-align=%s" % mth.get("align"))
+
+        wd = json.loads(ev(res, "wide") or "{}")
+        c.add("2559 宽屏下正文栏不再挤在左边（≥1000px 且左右留白接近）",
+              (wd.get("bw") or 0) >= 1000 and abs((wd.get("left") or 0) - (wd.get("right") or 9999)) <= 60,
+              "宽 %s；左 %s / 右 %s" % (wd.get("bw"), wd.get("left"), wd.get("right")))
 
         sp = json.loads(ev(res, "spy") or "{}")
         c.add("滚动到第 7 段后左侧高亮跟着换", sp.get("on") == sp.get("target"),

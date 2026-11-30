@@ -139,6 +139,8 @@
 /* 图：缺图时渲染占位（32 张图的实体文件不在本机，见 docs/讲义缺图清单.md） */
 .hd-body figure { margin: 18px 0; text-align: center; }
 .hd-body figure img { max-width: 100%; height: auto; border: 1px solid var(--n-400); border-radius: 6px; }
+/* 2026-11-30：表格跟公式一样居中（原来靠左，宽屏下看着像掉在正文外面） */
+.hd-body table { margin-inline: auto; }
 .hd-body figcaption { font-size: var(--hd-fs-meta); color: var(--n-700); margin-top: 8px; }
 .hd-body .fig-missing {
   border: 1px dashed var(--warn); border-radius: 8px; padding: 22px 16px;

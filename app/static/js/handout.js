@@ -479,38 +479,6 @@
     }
   }
 
-  /* ---------------- 实验页 ----------------
-     两件事：① 记录（走已有的 /api/labs，实验一/二用 tags 区分）；
-             ② 启动采集（起 pair_capture_v8.py 子进程，日志与会话目录回流）。 */
-  function labRecordHTML(lab) {
-    if (!lab) {
-      return '<div class="card"><div class="card-b"><div class="empty sm">'
-        + '这条实验记录还没建 —— 跑一次 <span class="mono">scripts/seed_labs.py</span>' 
-        + '或重启服务，会按 decisions 里的口径种下实验一/实验二</div></div></div>';
-    }
-    var steps = (lab.steps || []).map(function (s, i) {
-      var t = typeof s === 'string' ? s : (s['做什么'] || s.what || '');
-      var how = typeof s === 'string' ? '' : (s['怎么做'] || s.how || '');
-      return '<div class="v">' + (i + 1) + '. ' + esc(t)
-        + (how ? '<br><span class="tiny muted">' + esc(how) + '</span>' : '') + '</div>';
-    }).join('');
-    var data = (lab.data || []).map(function (d) {
-      return '<div class="v">' + esc(d['量名'] || d.name || '') + ' = ' + esc(d['值'] || d.value || '')
-        + ' ' + esc(d['单位'] || d.unit || '') + '</div>';
-    }).join('');
-    var res = (lab.results || []).map(function (r) {
-      return '<div class="v">' + esc(r['指标'] || r.name || '') + ' = ' + esc(r['值'] || r.value || '')
-        + ' <span class="badge ' + (r['判定'] === '通过' ? 'ok' : 'muted') + '">'
-        + esc(r['判定'] || r.verdict || '') + '</span></div>';
-    }).join('');
-    return '<div class="card"><div class="card-b"><div class="lab-rec">'
-      + '<div class="k">实验名称</div><div class="v">' + esc(lab.name) + '</div>'
-      + '<div class="k">目标</div><div class="v">' + esc(lab.goal || '—') + '</div>'
-      + '<div class="k">流程</div><div class="v">' + (steps || '<span class="muted">待填</span>') + '</div>'
-      + '<div class="k">实验数据</div><div class="v">' + (data || '<span class="muted">待填</span>') + '</div>'
-      + '<div class="k">结果与判定</div><div class="v">' + (res || '<span class="muted">待填</span>') + '</div>'
-      + '</div></div></div>';
-  }
 
   /* ---------------- 实验页（2026-11-29 重做：手动拍照 + 方案上传 + 归档删除） ----------------
      规则见 docs/decisions-ux-editing.md 第 10–15 条：手动单张拍、张数不固定、
@@ -542,8 +510,8 @@
       + '<div class="k">目标</div><div class="v">' + esc(lab.goal || '—') + '</div>'
       + '<div class="k">方法</div><div class="v">' + esc(lab.method || '—') + '</div>'
       + '<div class="k">流程</div><div class="v">' + (steps || '<span class="muted">待填</span>') + '</div>'
-      + '<div class="k">实验数据</div><div class="v">' + (data || '<span class="muted">待填</span>') + '</div>'
-      + '<div class="k">结果与判定</div><div class="v">' + (res || '<span class="muted">待填</span>') + '</div>'
+      + '<div class="k">实验数据</div><div class="v">' + (data || '<span class="muted">还没有数据：点右上角「编辑」，用「＋ 加一条」填量名 / 数值 / 单位</span>') + '</div>'
+      + '<div class="k">结果与判定</div><div class="v">' + (res || '<span class="muted">还没有结果：点右上角「编辑」，用「＋ 加一条」填指标与判定</span>') + '</div>'
       + '</div></div></div>';
   }
 
@@ -581,6 +549,36 @@
       + '<button class="btn sm primary" id="c3-save">记录</button></div>'
       + '<p class="tiny muted" id="c3-msg"></p></div>'
       + '</div>';
+  }
+
+  function wireLabTabs() {
+    var bar = document.querySelector('.lab-tabs');
+    if (!bar || bar.dataset.wired) return;
+    bar.dataset.wired = '1';
+    var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-tab]'));
+    function show(key) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-tab') === key;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.setAttribute('tabindex', on ? '0' : '-1');
+      });
+      ['rec', 'shots', 'files'].forEach(function (k) {
+        var p = document.getElementById('lab-pane-' + k);
+        if (p) p.classList.toggle('hide', k !== key);
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t.getAttribute('data-tab')); });
+      t.addEventListener('keydown', function (ev) {
+        var d = ev.key === 'ArrowRight' ? 1 : (ev.key === 'ArrowLeft' ? -1 : 0);
+        if (!d) return;
+        ev.preventDefault();
+        var n = tabs[(i + d + tabs.length) % tabs.length];
+        show(n.getAttribute('data-tab'));
+        n.focus();
+      });
+    });
   }
 
   function loadCalib(labId, lab) {
@@ -642,7 +640,7 @@
 
   function capturesHTML(items) {
     if (!items || !items.length) {
-      return '<div class="empty sm">还没有照片文件夹 —— 上面点「＋ 新建一组照片文件夹」</div>';
+      return '<div class="empty sm">还没有照片文件夹：点上面的「＋ 新建一组照片文件夹」，程序会建好 L / R 两个空目录</div>';
     }
     return '<div class="lab-caps">' + items.map(function (c) {
       return '<div class="lab-cap"><div class="hd mono">' + esc(c.session) + '</div>'
@@ -654,7 +652,9 @@
   }
 
   function filesHTML(items) {
-    if (!items || !items.length) return '<div class="empty sm">还没有上传过方案</div>';
+    if (!items || !items.length) {
+      return '<div class="empty sm">还没有上传过方案：点上面的「选择文件」就能传（PDF / Word / Excel / 图片 / Markdown，单个 ≤ 50 MB）</div>';
+    }
     return '<div class="lab-files">' + items.map(function (f) {
       var kb = Math.max(1, Math.round((f.bytes || 0) / 1024));
       return '<div class="lab-file"><a class="nm" href="/api/lab-files/' + esc(f.id) + '/download">'
@@ -692,21 +692,35 @@
       if (window.STATE) window.STATE.labs = labs;
       var lab = pickLab(labId, labs);
       var arch = lab ? null : pickArchived(labId, res[1] || []);
+      /* 2026-11-30（评审 P1-6）：原来「记录 + 照片 + 方案」只是个徽标，三块内容同屏堆着，
+         看着能点其实不能。改成真 Tab：role=tab / tabpanel，左右方向键可切换。 */
       host.innerHTML = adminHTML(labId, lab, arch)
+        + '<div class="lab-tabs" role="tablist" aria-label="实验的三块内容">'
+        + '<button type="button" role="tab" class="lab-tab on" data-tab="rec" aria-selected="true" tabindex="0">记录</button>'
+        + '<button type="button" role="tab" class="lab-tab" data-tab="shots" aria-selected="false" tabindex="-1">照片</button>'
+        + '<button type="button" role="tab" class="lab-tab" data-tab="files" aria-selected="false" tabindex="-1">方案</button>'
+        + '</div>'
+        + '<div class="lab-pane" id="lab-pane-rec" role="tabpanel" aria-labelledby="lab-tab-rec">'
         + '<div id="lab-rec">' + labRecordHTML(lab) + '</div>'
         + '<div id="calib-box"><div class="empty sm">读取中…</div></div>'
+        + '</div>'
+        + '<div class="lab-pane hide" id="lab-pane-shots" role="tabpanel">'
         + capturePanelHTML(lab)
         + '<div class="sec-t"><h2>照片分组</h2><span class="hint">每组一对空文件夹，张数按目录实时数</span></div>'
         + '<div class="card"><div class="card-b" id="cap-list"><div class="empty sm">读取中…</div></div></div>'
+        + '</div>'
+        + '<div class="lab-pane hide" id="lab-pane-files" role="tabpanel">'
         + '<div class="sec-t"><h2>实验方案</h2><span class="hint">PDF / Word / Excel / PPT / 图片 / Markdown，单个 ≤ 50 MB</span></div>'
         + '<div class="card"><div class="card-b">'
         + '<div class="row"><input type="file" id="lab-file-in" multiple'
         + ' accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.md,.txt"'
         + (lab ? '' : ' disabled') + '><span class="tiny muted" id="lab-file-msg"></span></div>'
         + '<div id="lab-file-list" class="mt3"><div class="empty sm">读取中…</div></div>'
-        + '</div></div>';
+        + '</div></div>'
+        + '</div>';
       loadCalib(labId, lab);
       wireLabAdmin(labId, lab, arch);
+      wireLabTabs();
       wireCaptures(labId, lab);
       wireFiles(labId, lab);
     }).catch(function (e) {

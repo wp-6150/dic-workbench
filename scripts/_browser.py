@@ -74,7 +74,9 @@ def ensure_server():
     py = os.path.join(ROOT, ".venv", "Scripts", "python.exe")
     if not os.path.isfile(py):
         py = sys.executable
-    log = open(os.path.join(tempfile.gettempdir(), "dic-test-server.log"), "w", encoding="utf-8")
+    tmpdir = os.path.join(ROOT, "out", "_test_tmp")
+    os.makedirs(tmpdir, exist_ok=True)
+    log = open(os.path.join(tmpdir, "dic-test-server.log"), "w", encoding="utf-8")
     proc = subprocess.Popen([py, "app/server.py", "--port", str(PORT_WEB)], cwd=ROOT,
                             stdout=log, stderr=subprocess.STDOUT)
     if not wait_http("http://127.0.0.1:%d/" % PORT_WEB):
@@ -114,7 +116,11 @@ def ensure_browser():
 
 def run_ops(ops):
     cfg = {"port": PORT_CDP, "ops": ops}
-    path = os.path.join(tempfile.gettempdir(), "dic-browser-ops.json")
+    # 这台机器没有 /tmp，tempfile.gettempdir() 会退回当前目录，把临时文件丢进仓库 ——
+    # 实测在仓库根留下 dic-browser-ops.json / dic-test-server.log。统一放到 out/_test_tmp。
+    tmpdir = os.path.join(ROOT, "out", "_test_tmp")
+    os.makedirs(tmpdir, exist_ok=True)
+    path = os.path.join(tmpdir, "dic-browser-ops.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False)
     r = subprocess.run(["node", os.path.join(ROOT, "scripts", "cdp.js"), path],

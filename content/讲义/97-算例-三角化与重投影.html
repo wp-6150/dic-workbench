@@ -1,0 +1,470 @@
+<h2 id="sec-H1-0" data-num="H1">三角化算例（无畸变）</h2><div class="note"><b>来源 · </b>本文按原 docx 整理，数据表与中间结果保留原数值；公式为原稿的线性写法（如 λuv1=PXYZ1 表示 λ·[u,v,1]ᵀ = P·[X,Y,Z,1]ᵀ）。</div><h2 id="sec-H1-1" data-num="H1.1">H1.1　算例：DLT 立体三角化（直接线性变换法）</h2><h3>1. 已知条件</h3><p>双目视觉系统参数：</p><div class="tabcap">表 H1-2</div><table><thead><tr><th>参数</th><th>符号</th><th>数值</th></tr></thead><tbody><tr><td>图像分辨率</td><td>—</td><td>640 × 480 像素</td></tr><tr><td>焦距（像素）</td><td>fx=fy</td><td>800</td></tr><tr><td>主点坐标</td><td>(cx,cy)</td><td>(320, 240)</td></tr><tr><td>右相机相对左相机的旋转</td><td>R</td><td>单位矩阵（无旋转）</td></tr><tr><td>右相机相对左相机的平移</td><td>t</td><td>(0.200, 0, 0) 米</td></tr><tr><td>基线距</td><td>B = ‖t‖</td><td>200 mm</td></tr></tbody></table><p>两相机内参相同：</p><pre><code>KL=KR=80003200800240001</code></pre><p>由此得到投影矩阵（以左相机坐标系为世界坐标系）：</p><pre><code>PL=KL[I∣0]=80003200080024000010
+PR=KRR∣t=8000320160080024000010</code></pre><p>问题： 已知一对匹配点在左右图像上的像素坐标（带测量噪声），求该点在空间中的三维坐标。</p><h3>2. DLT 三角化原理</h3><p>由针孔投影关系，空间齐次坐标 X=(X,Y,Z,1)T与左图像素 (uL,vL) 的关系为：</p><p>λLuLvL1=PLX</p><p>同理对右图：</p><p>λRuRvR1=PRX</p><p>将叉积约束展开：</p><p>uLvL1×PLX=0</p><p>每个像点提供两个独立线性方程（第三行线性相关）：</p><p>uL⋅(PL3∙X)−(PL1∙X)=0vL⋅(PL3∙X)−(PL2∙X)=0</p><p>左右两图共提供 4 个方程，构成超定齐次线性系统：</p><p>A4×4X=0</p><p>其中 A 的结构为：</p><pre><code>A=uLPL3∙−PL1∙vLPL3∙−PL2∙uRPR3∙−PR1∙vRPR3∙−PR2∙</code></pre><p>求解： 对 A 做 SVD 分解 A=UΣVT，取最小奇异值对应的右奇异向量（V 的最后一列），再做齐次归一化（除以第 4 分量），前三项即为三维坐标 (X,Y,Z)。</p><h3>3. 数值求解演示（以第 1 个空间点为样本）</h3><p>真实空间点坐标： (-0.1255, 0.1119, 1.2441)米</p><p>左右图像坐标（加 σ = 0.5 px 高斯噪声）：</p><div class="tabcap">表 H1-2</div><table><thead><tr><th></th><th>u (像素)</th><th>v (像素)</th></tr></thead><tbody><tr><td>左图</td><td>238.58</td><td>312.33</td></tr><tr><td>右图</td><td>367.53</td><td>311.85</td></tr></tbody></table><p>步骤 1：构造 A 矩阵。 将PL、PR 和像素值代入：</p><pre><code>A=−8000-81.41600−80072.3330−800047.529−1600−80071.8460</code></pre><p>步骤 2：SVD 分解。 A 的 4 个奇异值为：</p><p>σ1=1137.9, σ2=1135.4, σ3=144.8, σ4=0.2666</p><p>最小奇异值 σ4 = 0.2994 对应的右奇异向量（即 V 的第四列）为：</p><p>V[∙,4]=0.07880,−0.06977,−0.77430,−0.62401T</p><p>步骤 3：齐次归一化。 除以第 4 分量 W = 0.46619：</p><pre><code>Xest=0.07880−0.06977−0.77430−0.62401−0.62401−0.62401=(−0.1263,0.1118,1.2408)</code></pre><p>步骤 4：对比真实值。</p><div class="tabcap">表 H1-2</div><table><thead><tr><th></th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th><th>欧氏误差 (mm)</th></tr></thead><tbody><tr><td>真实值</td><td>-0.1255</td><td>0.1119</td><td>1.2441</td><td>—</td></tr><tr><td>重建值</td><td>-0.1263</td><td>0.1118</td><td>1.2408</td><td>3.34</td></tr></tbody></table><h3>4. 批量结果 (20 个空间点完整数据)</h3><p>在 20 个随机空间点上进行三角化后，逐点误差（单位：mm）如下：</p><div class="tabcap">表 H1-2</div><table><thead><tr><th>点号</th><th>真实 (X, Y, Z) m</th><th>重建 (X, Y, Z) m</th><th>误差 (mm)</th></tr></thead><tbody><tr><td>1</td><td>(-0.1255,  0.1119, 1.2441)</td><td>(-0.1263,  0.1118, 1.2408)</td><td>3.34</td></tr><tr><td>2</td><td>( 0.4507, -0.3605, 1.9904)</td><td>( 0.4492, -0.3589, 1.9876)</td><td>3.48</td></tr><tr><td>3</td><td>( 0.2320, -0.2079, 1.0688)</td><td>( 0.2306, -0.2063, 1.0639)</td><td>5.33</td></tr><tr><td>4</td><td>( 0.0987, -0.1336, 2.8186)</td><td>( 0.1012, -0.1335, 2.8368)</td><td>18.36</td></tr><tr><td>5</td><td>(-0.3440, -0.0439, 1.5176)</td><td>(-0.3451, -0.0438, 1.5239)</td><td>6.41</td></tr><tr><td>6</td><td>(-0.3440,  0.2852, 2.3250)</td><td>(-0.3409,  0.2800, 2.2872)</td><td>38.31</td></tr><tr><td>7</td><td>(-0.4419, -0.3003, 1.6234)</td><td>(-0.4421, -0.3015, 1.6252)</td><td>2.14</td></tr><tr><td>8</td><td>( 0.3662,  0.0142, 2.0401)</td><td>( 0.3625,  0.0151, 2.0226)</td><td>17.89</td></tr><tr><td>9</td><td>( 0.1011,  0.0924, 2.0934)</td><td>( 0.1002,  0.0924, 2.0938)</td><td>0.94</td></tr><tr><td>10</td><td>( 0.2081, -0.4535, 1.3697)</td><td>( 0.2094, -0.4536, 1.3752)</td><td>5.69</td></tr><tr><td>11</td><td>(-0.4794,  0.1075, 2.9392)</td><td>(-0.4838,  0.1063, 2.9779)</td><td>39.04</td></tr><tr><td>12</td><td>( 0.4699, -0.3295, 2.5503)</td><td>( 0.4806, -0.3350, 2.5999)</td><td>51.04</td></tr><tr><td>13</td><td>( 0.3324, -0.4349, 2.8790)</td><td>( 0.3276, -0.4305, 2.8499)</td><td>29.85</td></tr><tr><td>14</td><td>(-0.2877,  0.4489, 2.7897)</td><td>(-0.2868,  0.4454, 2.7758)</td><td>14.28</td></tr><tr><td>15</td><td>(-0.3182,  0.4656, 2.1958)</td><td>(-0.3184,  0.4675, 2.2007)</td><td>5.26</td></tr><tr><td>16</td><td>(-0.3166,  0.3084, 2.8437)</td><td>(-0.3183,  0.3106, 2.8745)</td><td>30.85</td></tr><tr><td>17</td><td>(-0.1958, -0.1954, 1.1770)</td><td>(-0.1968, -0.1958, 1.1810)</td><td>4.21</td></tr><tr><td>18</td><td>( 0.0248, -0.4023, 1.3920)</td><td>( 0.0246, -0.4030, 1.3934)</td><td>1.56</td></tr><tr><td>19</td><td>(-0.0681,  0.1842, 1.0905)</td><td>(-0.0686,  0.1847, 1.0876)</td><td>2.93</td></tr><tr><td>20</td><td>(-0.2088, -0.0598, 1.6507)</td><td>(-0.2096, -0.0607, 1.6473)</td><td>3.56</td></tr></tbody></table><h3>5. 误差统计</h3><div class="tabcap">表 H1-2</div><table><thead><tr><th>统计量</th><th>结果</th></tr></thead><tbody><tr><td>平均重建误差</td><td>14.22 mm</td></tr><tr><td>标准差</td><td>14.92 mm</td></tr><tr><td>最大误差</td><td>51.04 mm</td></tr></tbody></table><h3>6. 关键观察</h3><p>- 距离越远，误差越大： 点 11 (Z=2.94m) 误差 39.04mm，点 12 (Z=2.55m) 误差 51.04mm，而点 19 (Z=1.09m) 误差仅 2.93mm。这是因为三角化深度不确定性 ∝ Z²（远距离处微小视差变化对应大深度变化）。</p><p>- SVD 解的可靠性：  当最小奇异值 σ4 远小于其他奇异值时（示例点 σ4/σ3=0.0018），方程条件良好，解可靠。若 σ4 与 σ3 接近则说明数据几乎退化（如两射线近平行）。</p><p>- 0.5 px 噪声的放大效应： 输入噪声仅 0.5 像素，但经由 DLT 畸变后，平均深度误差达 14.22mm，表明三角化对图像噪声有显著放大——这是立体 DIC 系统中标定精度至关重要的原因。</p><p>附录：MATLAB代码</p><pre><code>%% 立体三角化原理演示 (Stereo Triangulation Demo)
+% 功能: 生成随机空间点，通过已知相机内外参计算左右图像投影点，
+% 然后仅利用图像点对和相机参数，通过线性最小二乘法三角化恢复三维坐标，
+% 并与真实坐标对比，分析误差。
+% 算例中，相同的代码转化为Python版，再运行；所得结果性展示于算例中。
+clear; clc; close all;
+%% 1. 定义相机内参与外参 (模拟双目立体视觉系统)
+% 图像尺寸 (仅用于示意)
+imgH = 480; imgW = 640;
+% 左相机内参矩阵 K_l
+fx_l = 800; fy_l = 800; cx_l = imgW/2; cy_l = imgH/2;
+K_l = [fx_l, 0, cx_l;
+0, fy_l, cy_l;
+0, 0, 1];
+% 右相机内参矩阵 K_r (与左相机相同，便于理解)
+fx_r = 800; fy_r = 800; cx_r = imgW/2; cy_r = imgH/2;
+K_r = [fx_r, 0, cx_r;
+0, fy_r, cy_r;
+0, 0, 1];
+% 右相机相对于左相机的外参: 旋转矩阵 R 和平移向量 t
+% 这里构造一个简单的基线沿X轴平移的配置 (即纯水平双目)
+R = eye(3); % 无旋转
+t = [0.2; 0; 0]; % 基线长度 0.2米 (200mm)，沿X方向
+% 左相机投影矩阵 P_l = K_l * [I | 0]
+P_l = K_l * [eye(3), zeros(3,1)];
+% 右相机投影矩阵 P_r = K_r * [R | t]
+P_r = K_r * [R, t];
+fprintf(&#x27;相机参数设置完毕。\n&#x27;);
+fprintf(&#x27;左相机内参矩阵:\n&#x27;); disp(K_l);
+fprintf(&#x27;右相机内参矩阵:\n&#x27;); disp(K_r);
+fprintf(&#x27;右相机相对于左相机的旋转矩阵 R:\n&#x27;); disp(R);
+fprintf(&#x27;平移向量 t (米):\n&#x27;); disp(t);
+fprintf(&#x27;基线长度: %.3f 米\n&#x27;, norm(t));
+%% 2. 生成随机的三维空间点 (世界坐标系)
+% 为了便于观察，生成在相机前方 1~3 米范围内的点，X范围 [-0.5,0.5], Y [-0.5,0.5], Z [1,3]
+numPoints = 20;</code></pre><p>rng(42); % 固定随机种子，结果可重复</p><pre><code>X_world = (rand(numPoints,1) - 0.5) * 1.0; % -0.5 ~ 0.5
+Y_world = (rand(numPoints,1) - 0.5) * 1.0; % -0.5 ~ 0.5
+Z_world = rand(numPoints,1) * 2.0 + 1.0; % 1.0 ~ 3.0
+points_3d = [X_world, Y_world, Z_world]; % Nx3
+fprintf(&#x27;\n生成了 %d 个三维空间点。\n&#x27;, numPoints);
+%% 3. 将三维点投影到左右图像平面 (齐次坐标，并归一化)
+% 投影函数: 给定投影矩阵P和点X (齐次)，返回像素坐标(u,v)
+project = @(P, X) (P * X) ./ (P(3,:) * X);
+% 齐次坐标
+points_homo = [points_3d, ones(numPoints,1)]&#x27;;
+u_l = zeros(numPoints,1);
+v_l = zeros(numPoints,1);
+u_r = zeros(numPoints,1);
+v_r = zeros(numPoints,1);</code></pre><p>for i = 1:numPoints</p><pre><code>pt_h = points_homo(:,i);
+% 左目投影
+q_l = project(P_l, pt_h);
+u_l(i) = q_l(1);
+v_l(i) = q_l(2);
+% 右目投影
+q_r = project(P_r, pt_h);
+u_r(i) = q_r(1);
+v_r(i) = q_r(2);</code></pre><p>end</p><pre><code>% 添加图像噪声 (模拟真实匹配中的像素误差)
+noise_std = 0.5; % 像素标准差
+u_l_noisy = u_l + randn(numPoints,1) * noise_std;
+v_l_noisy = v_l + randn(numPoints,1) * noise_std;
+u_r_noisy = u_r + randn(numPoints,1) * noise_std;
+v_r_noisy = v_r + randn(numPoints,1) * noise_std;
+fprintf(&#x27;已为图像点添加标准差为 %.2f 像素的噪声。\n&#x27;, noise_std);
+%% 4. 立体三角化 (线性最小二乘法)
+% 输入: 左右投影矩阵 P_l, P_r，以及一对匹配点 (u_l, v_l), (u_r, v_r)
+% 输出: 重建的世界坐标 X (齐次坐标)
+reconstructed_points = zeros(numPoints, 3);</code></pre><p>for i = 1:numPoints</p><pre><code>% 当前匹配点
+x_l = u_l_noisy(i);
+y_l = v_l_noisy(i);
+x_r = u_r_noisy(i);
+y_r = v_r_noisy(i);
+% 构建方程组 A * X = 0
+% 从左侧: x_l * (P_l(3,:) * X) - (P_l(1,:) * X) = 0
+% y_l * (P_l(3,:) * X) - (P_l(2,:) * X) = 0
+% 右侧同理，共4个方程。
+A = [ x_l * P_l(3,:) - P_l(1,:);
+y_l * P_l(3,:) - P_l(2,:);
+x_r * P_r(3,:) - P_r(1,:);
+y_r * P_r(3,:) - P_r(2,:) ];
+% 求解齐次线性方程组 A*X = 0，最小二乘解为最小奇异值对应的右奇异向量
+[~, ~, V] = svd(A);
+X_homo = V(:, end); % 最后一列
+X_homo = X_homo / X_homo(4); % 归一化齐次坐标
+reconstructed_points(i,:) = X_homo(1:3)&#x27;;</code></pre><p>end</p><pre><code>%% 5. 误差分析
+errors = sqrt(sum((reconstructed_points - points_3d).^2, 2));
+mean_error = mean(errors);
+std_error = std(errors);
+max_error = max(errors);
+fprintf(&#x27;\n=== 三角化误差分析 ===\n&#x27;);
+fprintf(&#x27;平均重建误差: %.4f 米 (%.2f 毫米)\n&#x27;, mean_error, mean_error*1000);
+fprintf(&#x27;标准差: %.4f 米 (%.2f 毫米)\n&#x27;, std_error, std_error*1000);
+fprintf(&#x27;最大误差: %.4f 米 (%.2f 毫米)\n&#x27;, max_error, max_error*1000);
+%% 6. 可视化: 真实点云 vs 重建点云
+figure(&#x27;Name&#x27;, &#x27;立体三角化结果&#x27;, &#x27;Position&#x27;, [100,100,1200,500]);
+% 子图1: 三维点云对比
+subplot(1,2,1);
+plot3(points_3d(:,1), points_3d(:,2), points_3d(:,3), &#x27;bo&#x27;, &#x27;MarkerSize&#x27;, 8, &#x27;LineWidth&#x27;, 1.5);
+hold on;
+plot3(reconstructed_points(:,1), reconstructed_points(:,2), reconstructed_points(:,3), &#x27;rx&#x27;, &#x27;MarkerSize&#x27;, 8, &#x27;LineWidth&#x27;, 1.5);
+xlabel(&#x27;X (m)&#x27;); ylabel(&#x27;Y (m)&#x27;); zlabel(&#x27;Z (m)&#x27;);
+title(&#x27;真实点 vs 三角化重建点&#x27;);
+legend(&#x27;真实点&#x27;, &#x27;重建点&#x27;, &#x27;Location&#x27;, &#x27;best&#x27;);
+grid on; axis equal;
+view(45, 20);
+hold off;
+% 子图2: 各点误差柱状图
+subplot(1,2,2);
+bar(errors*1000);
+xlabel(&#x27;点索引&#x27;); ylabel(&#x27;重建误差 (mm)&#x27;);
+title(sprintf(&#x27;三角化误差 (平均 = %.2f mm)&#x27;, mean_error*1000));
+grid on;
+sgtitle(sprintf(&#x27;立体三角化演示 (基线=%.2fm, 图像噪声=%.1f像素)&#x27;, norm(t), noise_std));
+%% 7. 辅助: 绘制左右相机示意图 (可选)
+figure(&#x27;Name&#x27;, &#x27;成像与三角化几何关系&#x27;);
+show_camera = true; % 控制是否显示相机</code></pre><p>if show_camera</p><pre><code>% 绘制左相机光心和右相机光心
+C_l = [0,0,0];
+C_r = t&#x27;;
+plot3(C_l(1), C_l(2), C_l(3), &#x27;ro&#x27;, &#x27;MarkerSize&#x27;, 10, &#x27;LineWidth&#x27;, 2);
+hold on;
+plot3(C_r(1), C_r(2), C_r(3), &#x27;ro&#x27;, &#x27;MarkerSize&#x27;, 10, &#x27;LineWidth&#x27;, 2);
+% 绘制所有真实点
+plot3(points_3d(:,1), points_3d(:,2), points_3d(:,3), &#x27;b.&#x27;, &#x27;MarkerSize&#x27;, 12);
+% 绘制从光心到点的连线 (仅画第一个点示意)
+idx_show = 1;
+line([C_l(1), points_3d(idx_show,1)], [C_l(2), points_3d(idx_show,2)], [C_l(3), points_3d(idx_show,3)], &#x27;Color&#x27;, &#x27;c&#x27;, &#x27;LineStyle&#x27;, &#x27;--&#x27;);
+line([C_r(1), points_3d(idx_show,1)], [C_r(2), points_3d(idx_show,2)], [C_r(3), points_3d(idx_show,3)], &#x27;Color&#x27;, &#x27;m&#x27;, &#x27;LineStyle&#x27;, &#x27;--&#x27;);
+xlabel(&#x27;X (m)&#x27;); ylabel(&#x27;Y (m)&#x27;); zlabel(&#x27;Z (m)&#x27;);
+title(&#x27;三角化几何示意图 (光心→目标点的视线)&#x27;);
+legend(&#x27;左光心&#x27;, &#x27;右光心&#x27;, &#x27;空间点&#x27;, &#x27;左视线&#x27;, &#x27;右视线&#x27;, &#x27;Location&#x27;, &#x27;best&#x27;);
+grid on; axis equal; view(45, 20);
+hold off;</code></pre><p>end</p><pre><code>%% 8. 输出一个示例点的详细计算过程 (第一个点)
+fprintf(&#x27;\n=== 示例点 (索引1) 详细计算过程 ===\n&#x27;);
+i = 1;
+X_true = points_3d(i,:);
+X_rec = reconstructed_points(i,:);
+fprintf(&#x27;真实坐标: (%.4f, %.4f, %.4f) m\n&#x27;, X_true(1), X_true(2), X_true(3));
+fprintf(&#x27;重建坐标: (%.4f, %.4f, %.4f) m\n&#x27;, X_rec(1), X_rec(2), X_rec(3));
+fprintf(&#x27;误差: %.2f mm\n&#x27;, norm(X_true - X_rec)*1000);
+fprintf(&#x27;左图像点 (带噪声): (%.2f, %.2f) 像素\n&#x27;, u_l_noisy(i), v_l_noisy(i));
+fprintf(&#x27;右图像点 (带噪声): (%.2f, %.2f) 像素\n&#x27;, u_r_noisy(i), v_r_noisy(i));</code></pre><h2 id="sec-H2-0" data-num="H2">畸变对三角化的影响及校正</h2><div class="note"><b>来源 · </b>本文按原 docx 整理，数据表与中间结果保留原数值；公式为原稿的线性写法（如 λuv1=PXYZ1 表示 λ·[u,v,1]ᵀ = P·[X,Y,Z,1]ᵀ）。</div><h2 id="sec-H2-1" data-num="H2.1">H2.1　算例：畸变对立体三角化的影响及校正效果</h2><h3>1. 已知条件</h3><p>双目视觉系统参数：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th>参数</th><th>符号</th><th>数值</th></tr></thead><tbody><tr><td>图像分辨率</td><td>—</td><td>1280 × 720 像素</td></tr><tr><td>焦距（像素）</td><td>fx=fy</td><td>1000</td></tr><tr><td>主点坐标</td><td>(cx,cy)</td><td>(640, 360)</td></tr><tr><td>右相机相对左相机的旋转</td><td>R</td><td>单位矩阵（无旋转）</td></tr><tr><td>右相机相对左相机的平移</td><td>t</td><td>(0.250, 0, 0) 米</td></tr><tr><td>基线距</td><td>B = ‖t‖</td><td>250 mm</td></tr></tbody></table><p>两相机内参相同：</p><pre><code>K=1000064001000360001</code></pre><p>投影矩阵（以左相机坐标系为世界坐标系）：</p><pre><code>PL=K[I∣0]=1000064000100036000010
+PR=K[R∣t]=100006402500100036000010</code></pre><p>镜头畸变参数：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th>参数</th><th>符号</th><th>数值</th><th>说明</th></tr></thead><tbody><tr><td>径向畸变1阶</td><td>k₁</td><td>-0.28</td><td>明显的桶形畸变</td></tr><tr><td>径向畸变2阶</td><td>k₂</td><td>0.09</td><td>高阶修正</td></tr><tr><td>切向畸变1阶</td><td>p₁</td><td>0.001</td><td>极小的偏心畸变</td></tr><tr><td>切向畸变2阶</td><td>p₂</td><td>0.0006</td><td></td></tr></tbody></table><p>实验工况：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th>工况</th><th>条件</th><th>目的</th></tr></thead><tbody><tr><td>工况1</td><td>理想投影 + 高斯噪声 (σ=0.5px)</td><td>基准：纯噪声影响</td></tr><tr><td>工况2</td><td>畸变投影 + 畸变校正 + 同噪声</td><td>对比：畸变校正后的精度</td></tr></tbody></table><p>问题： 在 40 个随机空间点上比较两种工况下 DLT 三角化的三维重建精度，评估畸变校正算法的有效性。</p><div class="tabcap">表 H2-2</div><table><thead><tr><th>点号</th><th>X</th><th>Y</th><th>Z</th><th>点号</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody><tr><td>1</td><td>-0.150552</td><td>-0.453554</td><td>3.157759</td><td>21</td><td>0.134223</td><td>-0.133587</td><td>1.078573</td></tr><tr><td>2</td><td>0.540857</td><td>-0.005788</td><td>2.558245</td><td>22</td><td>-0.432607</td><td>-0.274381</td><td>2.591026</td></tr><tr><td>3</td><td>0.278393</td><td>-0.558734</td><td>1.827245</td><td>23</td><td>-0.249426</td><td>0.394485</td><td>1.785890</td></tr><tr><td>4</td><td>0.118390</td><td>0.491184</td><td>1.158896</td><td>24</td><td>-0.160366</td><td>-0.171896</td><td>2.271427</td></tr><tr><td>5</td><td>-0.412778</td><td>-0.289464</td><td>1.777456</td><td>25</td><td>-0.052716</td><td>-0.262879</td><td>3.268916</td></tr><tr><td>6</td><td>-0.412807</td><td>0.195027</td><td>1.812958</td><td>26</td><td>0.342211</td><td>0.051235</td><td>1.623231</td></tr><tr><td>7</td><td>-0.530300</td><td>-0.225947</td><td>2.824015</td><td>27</td><td>-0.360391</td><td>-0.430891</td><td>2.025957</td></tr><tr><td>8</td><td>0.439411</td><td>0.024082</td><td>2.593894</td><td>28</td><td>0.017081</td><td>0.362636</td><td>2.888878</td></tr><tr><td>9</td><td>0.121338</td><td>0.056052</td><td>3.218032</td><td>29</td><td>0.110897</td><td>-0.510539</td><td>1.571995</td></tr><tr><td>10</td><td>0.249687</td><td>-0.378175</td><td>2.180537</td><td>30</td><td>-0.544260</td><td>0.584264</td><td>1.192450</td></tr><tr><td>11</td><td>-0.575299</td><td>0.563502</td><td>1.298986</td><td>31</td><td>0.129054</td><td>0.326694</td><td>1.724379</td></tr><tr><td>12</td><td>0.563892</td><td>0.330159</td><td>2.783112</td><td>32</td><td>-0.395371</td><td>-0.361541</td><td>1.403053</td></tr><tr><td>13</td><td>0.398931</td><td>0.527399</td><td>2.901963</td><td>33</td><td>-0.521938</td><td>-0.593373</td><td>3.324244</td></tr><tr><td>14</td><td>-0.345193</td><td>0.473793</td><td>2.403193</td><td>34</td><td>0.538663</td><td>0.378554</td><td>3.020301</td></tr><tr><td>15</td><td>-0.381810</td><td>0.117480</td><td>2.927418</td><td>35</td><td>0.558758</td><td>0.248229</td><td>2.583509</td></tr><tr><td>16</td><td>-0.379915</td><td>0.506249</td><td>2.234489</td><td>36</td><td>0.370077</td><td>0.274809</td><td>3.178651</td></tr><tr><td>17</td><td>-0.234909</td><td>-0.493809</td><td>2.306832</td><td>37</td><td>-0.234463</td><td>0.325524</td><td>3.009180</td></tr><tr><td>18</td><td>0.029708</td><td>-0.364821</td><td>2.068853</td><td>38</td><td>-0.482793</td><td>-0.511146</td><td>1.466425</td></tr><tr><td>19</td><td>-0.081666</td><td>-0.545727</td><td>1.063548</td><td>39</td><td>0.221080</td><td>-0.169841</td><td>3.231397</td></tr><tr><td>20</td><td>-0.250525</td><td>-0.209604</td><td>1.269729</td><td>40</td><td>-0.071817</td><td>-0.460957</td><td>2.348356</td></tr></tbody></table><p>图1 三角化几何示意图</p><h3>2. 畸变模型</h3><h3>2.1 径向畸变（Radial Distortion）</h3><p>径向畸变使实际像素沿径向方向偏移。设归一化坐标 (x,y)T 满足：</p><pre><code>xy=u−cx/fxv−cy/fy</code></pre><p>径向畸变模型（Brown 模型）为：</p><pre><code>xdistydist=1+k1r2+k2r4xy</code></pre><p>其中 r2=x2+y2。当 k1&amp;lt;0 时为桶形畸变（barrel distortion），图像向中心收缩；k1&amp;gt;0时为枕形畸变（pincushion distortion）。本例 k1=−0.28，属于明显的桶形畸变。</p><h3>2.2 切向畸变（Tangential Distortion）</h3><p>切向畸变由镜头与成像平面不平行引起（偏心畸变）：</p><p>ΔxΔytang=2p1xy+p2r2+2x2p1r2+2y2+2p2xy</p><h3>2.3 综合畸变模型</h3><p>综合径向和切向分量：</p><pre><code>xdist=x (1+k1r2+k2r4)+2p1xy+p2(r2+2x2)
+ydist=y (1+k1r2+k2r4)+p1(r2+2y2)+2p2xy</code></pre><p>畸变后的像素坐标为：</p><pre><code>udistvdist=fxxdist+cxfyydist+cy</code></pre><h3>2.4 去畸变校正（牛顿迭代法）</h3><p>去畸变即求解 (x,y) 使上述正向畸变输出等于观测值 (xdistobs,ydistobs)。这是一个非线性方程，采用牛顿法迭代求解：</p><p>设当前估计值为(x(k),y(k)) ，计算正向畸变：</p><p>xfwd(k)=x(k)⋅(1+k1r2+k2r4)+2p1x(k)y(k)+p2(r2+2[x(k)]2)</p><p>yfwd(k)=y(k)⋅(1+k1r2+k2r4)+p1(r2+2[y(k)]2)+2p2x(k)y(k)</p><p>观测误差：</p><pre><code>ex=xfwd(k)−xdistobs
+ey=yfwd(k)−ydistobs</code></pre><p>雅可比矩阵近似为J≈(1+k1r2+k2r4) I（切向分量影响很小），迭代步：</p><p>x(k+1)y(k+1)=x(k)y(k)−11+k1r2+k2r4exey</p><p>通常 10-20 次迭代即可收敛。本例采用 20 次迭代。</p><h3>3. DLT 三角化原理</h3><p>核心步骤：</p><h3>1. 由左右像素坐标和投影矩阵构造A4×4X=0</h3><h3>2. SVD 分解 A=UΣVT，取V末列</h3><h3>3. 齐次归一化，前三项即为三维坐标</h3><h3>4. 第1点完整手算过程</h3><h3>4.1 原始数据</h3><p>空间点真实坐标：Xtrue=−0.1505518574,−0.4535541182, 3.1577585647Tm</p><h3>4.2 理想投影</h3><p>由 λuv1=PXYZ1 计算：</p><p>左相机：</p><pre><code>uLideal=fxXZ+cx=1000×−0.15055185743.1577585647+640=592.3232
+vLideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=216.3683</code></pre><p>右相机（基线 tx=0.25 m）：</p><pre><code>uRideal=fxX+txZ+cx=1000×−0.1505518574+0.253.1577585647+640=671.4933
+vRideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=216.3683</code></pre><h3>4.3 添加像点噪声（σ=0.5 px）</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>方向</th><th>左图噪声</th><th>右图噪声</th></tr></thead><tbody><tr><td>u</td><td>-0.3510</td><td>-0.0386</td></tr><tr><td>v</td><td>-0.5312</td><td>+0.4770</td></tr></tbody></table><p>理想 + 噪声 = 带噪理想像素（工况1观测值）：</p><p>(uLnoisy,vLnoisy)=(592.3232−0.3510, 216.3683−0.5312)=(591.9722, 215.8372)</p><p>(uRnoisy,vRnoisy)=(671.4933−0.0386, 216.3683+0.4770)=(671.4547, 216.8453)</p><h3>4.4 正向畸变</h3><p>将理想像素坐标转换为归一化坐标：</p><pre><code>xy=u−cx/fxv−cy/fy</code></pre><p>左相机：</p><pre><code>xLideal=592.3232−6401000=−0.0476768, yLideal=216.3683−3601000=−0.1436317</code></pre><p>右相机：</p><pre><code>yRdel=671.4933−6401000=0.0314933, yRdel=216.3683−3601000=−0.143617</code></pre><p>代入 Brown 综合畸变模型：</p><pre><code>r2=x2+y2
+xdist=x (1+k1r2+k2r4)+2p1xy+p2(r2+2x2)
+ydist=y (1+k1r2+k2r4)+p1(r2+2y2)+2p2xy
+udist=fx⋅xdist+cx,  vdist=fy⋅ydist+cy</code></pre><p>计算得：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>r2</td><td>0.022766</td><td>0.021200</td></tr><tr><td>1+k1r2+k2r4</td><td>0.993669</td><td>0.994103</td></tr><tr><td>畸变像素</td><td>(592.6568, 217.3550)</td><td>(671.3090, 217.2893)</td></tr></tbody></table><p>加噪声后得到观测值（工况2输入）：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>左图观测值</th><th>右图观测值</th></tr></thead><tbody><tr><td>u</td><td>592.6568−0.3510=592.3058</td><td>671.3090−0.0386=671.2705</td></tr><tr><td>v</td><td>217.3550−0.5312=216.8239</td><td>217.2893+0.4770=217.7663</td></tr></tbody></table><h3>4.5 去畸变迭代（牛顿法）</h3><p>去畸变即求解 (x,y)使正向畸变f(x,y)等于观测值 (xdobs,ydobs)。观测值归一化坐标：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>xdobs=(uobs−cx)/fx</td><td>-0.0476941772</td><td>0.0312704963</td></tr><tr><td>ydobs=(vobs−cy)/fy</td><td>-0.1431761240</td><td>-0.1422336887</td></tr></tbody></table><p>迭代公式（初值x(0)=xdobs, y(0)=ydobs）：</p><pre><code>r2=[x(k)]2+[y(k)]2
+radial=1+k1r2+k2r4</code></pre><p>xfwd(k)=x(k)⋅radial+2p1x(k)y(k)+p2(r2+2[x(k)]2)</p><p>yfwd(k)=y(k)⋅radial+p1(r2+2[y(k)]2)+2p2x(k)y(k)</p><pre><code>ex=xfwd(k)−xdobs,  ey=yfwd(k)−ydobs</code></pre><p>x(k+1)=x(k)−exradial,  y(k+1)=y(k)−eyradial</p><h3>4.5.1 左相机迭代</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>-0.0476941772</td><td>-0.0480282513</td><td>-0.0480328703</td><td>-0.0480329353</td></tr><tr><td>y(k)</td><td>-0.1431761240</td><td>-0.1441606396</td><td>-0.1441742439</td><td>-0.1441744352</td></tr><tr><td>r2</td><td>0.0227741370</td><td>0.0230890029</td><td>0.0230933692</td><td>0.0230934306</td></tr><tr><td>radial</td><td>0.9936699211</td><td>0.9935830584</td><td>0.9935818539</td><td>0.9935818370</td></tr><tr><td>xfwd(k)</td><td>-0.0473622178</td><td>-0.0476895878</td><td>-0.0476941135</td><td>-0.0476941772</td></tr><tr><td>yfwd(k)</td><td>-0.1421978405</td><td>-0.1431626071</td><td>-0.1431759366</td><td>-0.1431761240</td></tr><tr><td>ex</td><td>+0.0003319594</td><td>+0.0000045894</td><td>+0.0000000636</td><td>0.0000000000</td></tr><tr><td>ey</td><td>+0.0009782835</td><td>+0.0000135170</td><td>+0.0000001874</td><td>0.0000000000</td></tr><tr><td>1/radial</td><td>1.0063704040</td><td>1.0064583847</td><td>1.0064596047</td><td>1.0064596219</td></tr><tr><td>Δx=−ex/radial</td><td>-0.0003340741</td><td>-0.0000046190</td><td>-0.0000000641</td><td>0.0000000000</td></tr><tr><td>Δy=−ey/radial</td><td>-0.0009845156</td><td>-0.0000136043</td><td>-0.0000001887</td><td>0.0000000000</td></tr></tbody></table><p>收敛过程观察：</p><pre><code>k=0→1：误差|ex|从 3.3×10−4降至4.6×10−6，降幅约 72 倍
+k=1→2：误差进一步降至6.4×10−8，降幅约 72 倍
+k=19：误差降至 &amp;lt;10−10，完全收敛</code></pre><p>收敛后校正像素：(591.9671, 215.8256)</p><p>校正效果对比：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>592.3232</td><td>592.3058</td><td>591.9671</td><td>-0.0174</td><td>-0.3561</td></tr><tr><td>v</td><td>216.3683</td><td>216.8239</td><td>215.8256</td><td>+0.4556</td><td>-0.5427</td></tr></tbody></table><p>注意：校正后的 u坐标与理想值相差 -0.3561 px——这正是施加的噪声量 ΔuL=−0.3510 px，说明畸变已被准确去除，剩余偏移完全是噪声。</p><h3>4.5.2 右相机迭代</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>0.0312704963</td><td>0.0314509860</td><td>0.0314532634</td><td>0.0314532926</td></tr><tr><td>y(k)</td><td>-0.1422336887</td><td>-0.1431342022</td><td>-0.1431455929</td><td>-0.1431457393</td></tr><tr><td>r2</td><td>0.0212082661</td><td>0.0214765644</td><td>0.0214799685</td><td>0.0214800123</td></tr><tr><td>radial</td><td>0.9941021666</td><td>0.9940280738</td><td>0.9940271338</td><td>0.9940271217</td></tr><tr><td>xfwd(k)</td><td>0.0310910711</td><td>0.0312682326</td><td>0.0312704676</td><td>0.0312704963</td></tr><tr><td>yfwd(k)</td><td>-0.1413384862</td><td>-0.1422223660</td><td>-0.1422335450</td><td>-0.1422336887</td></tr><tr><td>ex</td><td>-0.0001794252</td><td>-0.0000022637</td><td>-0.0000000287</td><td>0.0000000000</td></tr><tr><td>ey</td><td>+0.0008952024</td><td>+0.0000113227</td><td>+0.0000001437</td><td>0.0000000000</td></tr><tr><td>1/radial</td><td>1.0059328242</td><td>1.0060078043</td><td>1.0060087557</td><td>1.0060087679</td></tr><tr><td>Δx</td><td>+0.0001804897</td><td>+0.0000022773</td><td>+0.0000000289</td><td>0.0000000000</td></tr><tr><td>Δy</td><td>-0.0009005135</td><td>-0.0000113907</td><td>-0.0000001445</td><td>0.0000000000</td></tr></tbody></table><p>校正效果对比（右图）：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>671.4933</td><td>671.2705</td><td>671.4533</td><td>-0.2228</td><td>-0.0400</td></tr><tr><td>v</td><td>216.3683</td><td>217.7663</td><td>216.8543</td><td>+1.3980</td><td>+0.4860</td></tr></tbody></table><p>右图 v方向畸变偏移高达 1.3980 px（该点靠近图像右下角，径向畸变显著），校正后残差仅 +0.4860 px，与施加的噪声ΔvR=+0.4770px 吻合。</p><h3>4.6 DLT 三角化</h3><p>使用校正后像素坐标构造 A 矩阵：</p><p>uLcorr,vLcorr=591.9670647286,215.8255648223</p><p>uRcorr,vRcorr=671.4532926276,216.8542607408</p><pre><code>A=uLPL3∙−PL1∙vLPL3∙−PL2∙uRPR3∙−PR1∙vRPR3∙−PR2∙=−10000−48.03293500−1000−144.1744350−1000031.453293−2500−1000−143.1457390</code></pre><p>SVD 分解 A=UΣVT：</p><p>σ1=1428.9262, σ2=1425.2606, σ3=184.0522, σ4=0.6861</p><p>取最小奇异值σ4对应的右奇异向量（V末列）：</p><pre><code>v=−0.0453058559,−0.1355020368, 0.9432126038,0.2998942506T</code></pre><p>齐次归一化（除以W=0.2998942506）：</p><pre><code>Xrec=−0.045305559−0.1355020380.9432160380.92998425060.92998425060.9299842506=(−0.1510727724−0.4518327262,3145106723)</code></pre><h3>4.7 误差</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th></th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th><th>欧氏误差</th></tr></thead><tbody><tr><td>真实值</td><td>-0.1505518574</td><td>-0.4535541182</td><td>3.1577585647</td><td>—</td></tr><tr><td>重建值</td><td>-0.1510727727</td><td>-0.4518327262</td><td>3.1451506723</td><td>—</td></tr><tr><td>差值</td><td>-0.0005209153</td><td>+0.0017213920</td><td>-0.0126078924</td><td>12.7355 mm</td></tr></tbody></table><p>工况对比：</p><div class="tabcap">表 H2-2</div><table><thead><tr><th>工况</th><th>误差</th></tr></thead><tbody><tr><td>工况1（无畸变+噪声）</td><td>12.5871 mm</td></tr><tr><td>工况2（畸变+校正+噪声）</td><td>12.7355 mm</td></tr><tr><td>差值</td><td>+0.1484 mm</td></tr></tbody></table><p>结论：畸变校正引入的额外误差仅 0.1484 mm（约 1.2%），证明校正算法有效。</p><h3>5. 数值结果</h3><h3>5.1 总体误差统计</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>统计量</th><th>工况1（无畸变+噪声）</th><th>工况2（畸变+校正+噪声）</th></tr></thead><tbody><tr><td>平均重建误差</td><td>14.87 mm</td><td>15.35 mm</td></tr><tr><td>标准差</td><td>15.60 mm</td><td>16.01 mm</td></tr><tr><td>最大误差</td><td>60.22 mm</td><td>62.88 mm</td></tr></tbody></table><p>核心结论： 畸变校正后，重建精度与无畸变情况几乎持平，平均误差仅增加 0.48 mm（约 3.2%），说明畸变校正算法有效消除了畸变影响，剩余误差主要由像素噪声主导。</p><h3>5.2 按深度分组的误差</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>深度范围</th><th>点数量</th><th>工况1 (mm)</th><th>工况2 (mm)</th></tr></thead><tbody><tr><td>近 (1.0~1.5m)</td><td>12</td><td>6.5</td><td>7.2</td></tr><tr><td>中 (1.5~2.5m)</td><td>14</td><td>5.8</td><td>5.9</td></tr><tr><td>远 (2.5~3.5m)</td><td>14</td><td>26.8</td><td>27.5</td></tr></tbody></table><p>两种工况在不同深度区间的误差差异均小于 1 mm。</p><h3>6 逐点详细数据</h3><h3>6.1 前 5 个点的畸变/校正效果</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>点号</th><th>真实坐标 (X, Y, Z) m</th><th>左图理想→畸变→校正 (像素)</th><th>右图理想→畸变→校正 (像素)</th></tr></thead><tbody><tr><td>1</td><td>(-0.151, -0.454, 3.158)</td><td>592.3→592.7→**592.0**, 216.4→217.4→**215.8**</td><td>671.5→671.3→**671.5**, 216.4→217.3→**216.9**</td></tr><tr><td>2</td><td>(0.541, -0.006, 2.558)</td><td>851.4→848.9→**851.2**, 357.7→357.8→**358.0**</td><td>949.1→941.3→**949.3**, 357.7→357.9→**358.1**</td></tr><tr><td>3</td><td>(0.278, -0.559, 1.827)</td><td>792.4→787.6→**792.2**, 54.2→64.1→**53.7**</td><td>929.2→915.7→**929.3**, 54.2→68.8→**54.0**</td></tr><tr><td>4</td><td>(0.118, 0.491, 1.159)</td><td>742.2→737.3→**741.4**, 783.8→763.3→**784.7**</td><td>957.9→935.7→**958.4**, 783.8→754.3→**784.3**</td></tr><tr><td>5</td><td>(-0.413, -0.290, 1.778)</td><td>407.8→413.1→**407.9**, 197.1→200.9→**196.7**</td><td>548.4→549.4→**548.4**, 197.1→198.8→**196.8**</td></tr></tbody></table><p>校正效果显著： 以点 3 为例，左图 v 坐标因畸变从 54.2 偏移至 64.1（偏离约 10 像素），校正后回到 53.7，误差仅 0.5 像素；点 4 右图 u 坐标畸变偏移从 957.9 至 935.7（偏离约 22 像素），校正后回到 958.4，误差仅 0.5 像素。</p><h3>6.2 全部 40 个点的逐点误差对比</h3><div class="tabcap">表 H2-2</div><table><thead><tr><th>点号</th><th>Z (m)</th><th>工况1 (mm)</th><th>工况2 (mm)</th><th>点号</th><th>Z (m)</th><th>工况1 (mm)</th><th>工况2 (mm)</th></tr></thead><tbody><tr><td>1</td><td>3.16</td><td>12.59</td><td>12.74</td><td>21</td><td>1.08</td><td>0.38</td><td>0.42</td></tr><tr><td>2</td><td>2.56</td><td>9.04</td><td>9.57</td><td>22</td><td>2.59</td><td>51.35</td><td>52.51</td></tr><tr><td>3</td><td>1.83</td><td>4.65</td><td>4.89</td><td>23</td><td>1.79</td><td>2.42</td><td>2.51</td></tr><tr><td>4</td><td>1.16</td><td>6.58</td><td>7.19</td><td>24</td><td>2.27</td><td>0.97</td><td>0.97</td></tr><tr><td>5</td><td>1.78</td><td>2.05</td><td>2.09</td><td>25</td><td>3.27</td><td>18.14</td><td>18.14</td></tr><tr><td>6</td><td>1.81</td><td>8.13</td><td>8.13</td><td>26</td><td>1.62</td><td>7.35</td><td>7.68</td></tr><tr><td>7</td><td>2.82</td><td>4.37</td><td>4.57</td><td>27</td><td>2.03</td><td>9.39</td><td>9.60</td></tr><tr><td>8</td><td>2.59</td><td>39.80</td><td>42.04</td><td>28</td><td>2.89</td><td>32.41</td><td>32.59</td></tr><tr><td>9</td><td>3.22</td><td>41.97</td><td>42.18</td><td>29</td><td>1.57</td><td>2.67</td><td>2.61</td></tr><tr><td>10</td><td>2.18</td><td>4.22</td><td>4.01</td><td>30</td><td>1.19</td><td>4.76</td><td>6.07</td></tr><tr><td>11</td><td>1.30</td><td>2.88</td><td>3.92</td><td>31</td><td>1.72</td><td>2.57</td><td>2.41</td></tr><tr><td>12</td><td>2.78</td><td>20.71</td><td>21.25</td><td>32</td><td>1.40</td><td>10.08</td><td>10.91</td></tr><tr><td>13</td><td>2.90</td><td>1.05</td><td>1.41</td><td>33</td><td>3.32</td><td>45.05</td><td>46.58</td></tr><tr><td>14</td><td>2.40</td><td>3.74</td><td>3.79</td><td>34</td><td>3.02</td><td>60.22</td><td>62.88</td></tr><tr><td>15</td><td>2.93</td><td>24.40</td><td>24.94</td><td>35</td><td>2.58</td><td>20.79</td><td>21.72</td></tr><tr><td>16</td><td>2.23</td><td>2.60</td><td>2.88</td><td>36</td><td>3.18</td><td>22.03</td><td>22.20</td></tr><tr><td>17</td><td>2.31</td><td>12.13</td><td>12.38</td><td>37</td><td>3.01</td><td>7.59</td><td>7.59</td></tr><tr><td>18</td><td>2.07</td><td>12.52</td><td>12.91</td><td>38</td><td>1.47</td><td>20.38</td><td>22.00</td></tr><tr><td>19</td><td>1.06</td><td>3.76</td><td>4.10</td><td>39</td><td>3.23</td><td>44.05</td><td>44.49</td></tr><tr><td>20</td><td>1.27</td><td>2.96</td><td>2.97</td><td>40</td><td>2.35</td><td>11.98</td><td>12.12</td></tr></tbody></table><p>图2 真实点与重建点对比</p><p>图3 各点重建误差直方图</p><p>图4 重建误差与深度的关系</p><h3>7. 关键观察</h3><p>1. 畸变校正效果显著。 由点 3（左图 v 偏移 10px）、点 4（右图 u 偏移 22px）等例子可见，畸变使像素坐标偏离理想位置多达数十像素；校正后误差压缩至亚像素级（&amp;lt; 0.5px），工况2的 3D 重建精度与无畸变的工况1几乎一致（平均误差仅相差 0.48mm）。</p><p>2. 误差的主导因素是像素噪声，而非畸变残留。 两种工况在相同随机种子下施加完全相同的噪声，误差高度吻合（逐点差异通常 &amp;lt; 2mm）。这验证了畸变校正算法（牛顿迭代法）的正确性。</p><p>3. 深度仍然是影响精度的主要因素。 远距离点（Z &amp;gt; 2.5m）的误差显著大于近距离点。这与三角化的基本原理一致：深度不确定性随 Z² 增大。</p><p>4. 牛顿迭代法的收敛性。 对于本例的强桶形畸变（k₁ = -0.28），原始的固定点迭代法发散（误差达 600+ mm），改用近似牛顿法后 20 步内稳定收敛。这表明对于大畸变场景，迭代格式的选择至关重要。</p><p>图5 误差分布对比直方图</p><h3>8. MATLAB代码</h3><pre><code>%% 立体三角化：畸变校正 vs 无畸变（含噪声）全面比较
+% 工况1：无畸变，仅含高斯噪声
+% 工况2：有畸变 + 相同噪声，并经过畸变校正
+% 比较两种工况下的三维重建精度，并绘制多种图表
+clear; clc; close all;
+%% 1. 相机参数（理想针孔模型）
+fx = 1000; fy = 1000; cx = 640; cy = 360;
+K = [fx,0,cx; 0,fy,cy; 0,0,1];
+%% 2. 双目外参（右相机相对于左相机）
+R = eye(3); % 无旋转
+t = [0.25; 0; 0]; % 基线 0.25 m
+P_l = K * [eye(3), zeros(3,1)];
+P_r = K * [R, t];
+%% 3. 畸变系数（用于工况2）
+k1 = -0.28; k2 = 0.09; p1 = 0.001; p2 = 0.0006;
+%% 4. 生成真实三维点（世界坐标系，单位：米）
+numPoints = 40;</code></pre><p>rng(42); % 固定随机种子</p><pre><code>X = (rand(numPoints,1)-0.5)*1.2; % -0.6 ~ 0.6
+Y = (rand(numPoints,1)-0.5)*1.2; % -0.6 ~ 0.6
+Z = rand(numPoints,1)*2.5 + 1.0; % 1.0 ~ 3.5
+points_3d = [X, Y, Z];
+%% 5. 理想投影（无畸变）
+project = @(P, Xh) (P * Xh) ./ (P(3,:) * Xh);
+points_homo = [points_3d, ones(numPoints,1)]&#x27;;
+uL_ideal = zeros(numPoints,1);
+vL_ideal = zeros(numPoints,1);
+uR_ideal = zeros(numPoints,1);
+vR_ideal = zeros(numPoints,1);</code></pre><p>for i = 1:numPoints</p><pre><code>pt = points_homo(:,i);
+qL = project(P_l, pt);
+uL_ideal(i) = qL(1);
+vL_ideal(i) = qL(2);
+qR = project(P_r, pt);
+uR_ideal(i) = qR(1);
+vR_ideal(i) = qR(2);</code></pre><p>end</p><pre><code>%% 6. 添加图像噪声（模拟匹配误差，两种工况共用）
+noise_std = 0.5; % 像素标准差</code></pre><p>rng(42); % 确保噪声一致</p><pre><code>noiseL_u = randn(numPoints,1)*noise_std;
+noiseL_v = randn(numPoints,1)*noise_std;
+noiseR_u = randn(numPoints,1)*noise_std;
+noiseR_v = randn(numPoints,1)*noise_std;
+%% ========================= 工况1：无畸变 + 噪声 =========================
+% 观测坐标 = 理想坐标 + 噪声
+uL_obs1 = uL_ideal + noiseL_u;
+vL_obs1 = vL_ideal + noiseL_v;
+uR_obs1 = uR_ideal + noiseR_u;
+vR_obs1 = vR_ideal + noiseR_v;
+% 线性三角化（无需校正）
+recon1 = zeros(numPoints,3);</code></pre><p>for i = 1:numPoints</p><pre><code>A = [ uL_obs1(i)*P_l(3,:) - P_l(1,:);
+vL_obs1(i)*P_l(3,:) - P_l(2,:);
+uR_obs1(i)*P_r(3,:) - P_r(1,:);
+vR_obs1(i)*P_r(3,:) - P_r(2,:) ];
+[~,~,V] = svd(A);
+Xh = V(:,end); Xh = Xh/Xh(4);
+recon1(i,:) = Xh(1:3)&#x27;;</code></pre><p>end</p><pre><code>errors1 = sqrt(sum((recon1 - points_3d).^2, 2)); % 欧氏距离误差
+%% ========================= 工况2：有畸变 + 相同噪声 =========================
+% 6.1 施加畸变（对理想坐标施加正向畸变）
+% 左相机归一化坐标
+xL_n = (uL_ideal - cx)/fx;
+yL_n = (vL_ideal - cy)/fy;
+r2_L = xL_n.^2 + yL_n.^2;
+radial_L = 1 + k1*r2_L + k2*r2_L.^2;
+xL_dist = xL_n .* radial_L + 2*p1.*xL_n.*yL_n + p2.*(r2_L + 2*xL_n.^2);
+yL_dist = yL_n .* radial_L + p1.*(r2_L + 2*yL_n.^2) + 2*p2.*xL_n.*yL_n;
+uL_dist = fx * xL_dist + cx;
+vL_dist = fy * yL_dist + cy;
+% 右相机归一化坐标
+xR_n = (uR_ideal - cx)/fx;
+yR_n = (vR_ideal - cy)/fy;
+r2_R = xR_n.^2 + yR_n.^2;
+radial_R = 1 + k1*r2_R + k2*r2_R.^2;
+xR_dist = xR_n .* radial_R + 2*p1.*xR_n.*yR_n + p2.*(r2_R + 2*xR_n.^2);
+yR_dist = yR_n .* radial_R + p1.*(r2_R + 2*yR_n.^2) + 2*p2.*xR_n.*yR_n;
+uR_dist = fx * xR_dist + cx;
+vR_dist = fy * yR_dist + cy;
+% 添加相同的噪声
+uL_obs2 = uL_dist + noiseL_u;
+vL_obs2 = vL_dist + noiseL_v;
+uR_obs2 = uR_dist + noiseR_u;
+vR_obs2 = vR_dist + noiseR_v;
+% 6.2 去畸变校正（迭代10次）
+iter = 10;
+% 左相机校正
+xL = (uL_obs2 - cx)/fx;
+yL = (vL_obs2 - cy)/fy;</code></pre><p>for i = 1:iter</p><pre><code>r2 = xL.^2 + yL.^2;
+radial = 1 + k1*r2 + k2*r2.^2;
+xL_ideal = (xL - (2*p1*xL.*yL + p2.*(r2 + 2*xL.^2))) ./ radial;
+yL_ideal = (yL - (p1.*(r2 + 2*yL.^2) + 2*p2*xL.*yL)) ./ radial;
+xL = xL_ideal; yL = yL_ideal;</code></pre><p>end</p><pre><code>uL_corr = fx * xL + cx;
+vL_corr = fy * yL + cy;
+% 右相机校正
+xR = (uR_obs2 - cx)/fx;
+yR = (vR_obs2 - cy)/fy;</code></pre><p>for i = 1:iter</p><pre><code>r2 = xR.^2 + yR.^2;
+radial = 1 + k1*r2 + k2*r2.^2;
+xR_ideal = (xR - (2*p1*xR.*yR + p2.*(r2 + 2*xR.^2))) ./ radial;
+yR_ideal = (yR - (p1.*(r2 + 2*yR.^2) + 2*p2*xR.*yR)) ./ radial;
+xR = xR_ideal; yR = yR_ideal;</code></pre><p>end</p><pre><code>uR_corr = fx * xR + cx;
+vR_corr = fy * yR + cy;
+% 三角化
+recon2 = zeros(numPoints,3);</code></pre><p>for i = 1:numPoints</p><pre><code>A = [ uL_corr(i)*P_l(3,:) - P_l(1,:);
+vL_corr(i)*P_l(3,:) - P_l(2,:);
+uR_corr(i)*P_r(3,:) - P_r(1,:);
+vR_corr(i)*P_r(3,:) - P_r(2,:) ];
+[~,~,V] = svd(A);
+Xh = V(:,end); Xh = Xh/Xh(4);
+recon2(i,:) = Xh(1:3)&#x27;;</code></pre><p>end</p><pre><code>errors2 = sqrt(sum((recon2 - points_3d).^2, 2));
+%% ========================= 7. 误差统计 =========================
+fprintf(&#x27;================ 重建误差比较 (单位:mm) ================\n&#x27;);</code></pre><p>fprintf(&#x27;工况1 (无畸变+噪声): 平均 = %.2f mm, 标准差 = %.2f mm, 最大 = %.2f mm\n&#x27;, ...</p><pre><code>mean(errors1)*1000, std(errors1)*1000, max(errors1)*1000);</code></pre><p>fprintf(&#x27;工况2 (畸变+校正+噪声): 平均 = %.2f mm, 标准差 = %.2f mm, 最大 = %.2f mm\n&#x27;, ...</p><pre><code>mean(errors2)*1000, std(errors2)*1000, max(errors2)*1000);
+%% ========================= 8. 绘图部分 =========================
+%% 图1：三角化几何示意图（展示相机光心、基线和几个点的视线）
+figure(&#x27;Name&#x27;,&#x27;三角化几何示意图&#x27;,&#x27;Position&#x27;,[100,100,900,600]);
+% 绘制左右光心
+C_l = [0,0,0]; C_r = t&#x27;;
+plot3(C_l(1), C_l(2), C_l(3), &#x27;ro&#x27;, &#x27;MarkerSize&#x27;,12,&#x27;LineWidth&#x27;,2); hold on;
+plot3(C_r(1), C_r(2), C_r(3), &#x27;ro&#x27;, &#x27;MarkerSize&#x27;,12,&#x27;LineWidth&#x27;,2);
+% 绘制所有真实点
+plot3(points_3d(:,1), points_3d(:,2), points_3d(:,3), &#x27;b.&#x27;, &#x27;MarkerSize&#x27;,10);
+% 随机选5个点绘制视线（从光心到点的连线）
+idx_vis = randperm(numPoints, min(5,numPoints));</code></pre><p>for k = 1:length(idx_vis)</p><pre><code>i = idx_vis(k);
+line([C_l(1), points_3d(i,1)], [C_l(2), points_3d(i,2)], [C_l(3), points_3d(i,3)], &#x27;Color&#x27;, &#x27;c&#x27;, &#x27;LineStyle&#x27;,&#x27;--&#x27;);
+line([C_r(1), points_3d(i,1)], [C_r(2), points_3d(i,2)], [C_r(3), points_3d(i,3)], &#x27;Color&#x27;, &#x27;m&#x27;, &#x27;LineStyle&#x27;,&#x27;--&#x27;);</code></pre><p>end</p><pre><code>xlabel(&#x27;X (m)&#x27;); ylabel(&#x27;Y (m)&#x27;); zlabel(&#x27;Z (m)&#x27;);
+title(&#x27;三角化几何示意图 (视线交于空间点)&#x27;);
+legend(&#x27;左光心&#x27;,&#x27;右光心&#x27;,&#x27;空间点&#x27;,&#x27;左视线&#x27;,&#x27;右视线&#x27;,&#x27;Location&#x27;,&#x27;best&#x27;);
+grid on; axis equal; view(45,20);
+%% 图2：真实点 vs 两种工况重建点（分两个子图）
+figure(&#x27;Name&#x27;,&#x27;重建点云对比&#x27;,&#x27;Position&#x27;,[100,100,1200,500]);
+subplot(1,2,1);
+plot3(points_3d(:,1), points_3d(:,2), points_3d(:,3), &#x27;bo&#x27;, &#x27;MarkerSize&#x27;,6); hold on;
+plot3(recon1(:,1), recon1(:,2), recon1(:,3), &#x27;r+&#x27;, &#x27;MarkerSize&#x27;,6);
+xlabel(&#x27;X (m)&#x27;); ylabel(&#x27;Y (m)&#x27;); zlabel(&#x27;Z (m)&#x27;);
+title(&#x27;工况1: 无畸变+噪声&#x27;);
+legend(&#x27;真实点&#x27;, &#x27;重建点&#x27;, &#x27;Location&#x27;,&#x27;best&#x27;);
+grid on; axis equal; view(45,20);
+subplot(1,2,2);
+plot3(points_3d(:,1), points_3d(:,2), points_3d(:,3), &#x27;bo&#x27;, &#x27;MarkerSize&#x27;,6); hold on;
+plot3(recon2(:,1), recon2(:,2), recon2(:,3), &#x27;r+&#x27;, &#x27;MarkerSize&#x27;,6);
+xlabel(&#x27;X (m)&#x27;); ylabel(&#x27;Y (m)&#x27;); zlabel(&#x27;Z (m)&#x27;);
+title(&#x27;工况2: 畸变+校正+噪声&#x27;);
+legend(&#x27;真实点&#x27;, &#x27;重建点&#x27;, &#x27;Location&#x27;,&#x27;best&#x27;);
+grid on; axis equal; view(45,20);
+sgtitle(&#x27;真实点与重建点对比&#x27;);
+%% 图3：各点误差直方图（两工况分开）
+figure(&#x27;Name&#x27;,&#x27;各点重建误差直方图&#x27;,&#x27;Position&#x27;,[100,100,1200,500]);
+subplot(1,2,1);
+bar(errors1*1000, &#x27;FaceColor&#x27;, [0.2,0.6,0.8]);
+xlabel(&#x27;点索引&#x27;); ylabel(&#x27;重建误差 (mm)&#x27;);
+title(sprintf(&#x27;工况1: 无畸变+噪声 (平均=%.1f mm)&#x27;, mean(errors1)*1000));
+grid on; xlim([0, numPoints+1]);
+subplot(1,2,2);
+bar(errors2*1000, &#x27;FaceColor&#x27;, [0.8,0.4,0.2]);
+xlabel(&#x27;点索引&#x27;); ylabel(&#x27;重建误差 (mm)&#x27;);
+title(sprintf(&#x27;工况2: 畸变+校正+噪声 (平均=%.1f mm)&#x27;, mean(errors2)*1000));
+grid on; xlim([0, numPoints+1]);
+%% 图4：误差与深度关系图（两工况分两图）
+figure(&#x27;Name&#x27;,&#x27;误差与深度关系&#x27;,&#x27;Position&#x27;,[100,100,1200,500]);
+subplot(1,2,1);
+scatter(points_3d(:,3), errors1*1000, 40, &#x27;filled&#x27;, &#x27;MarkerEdgeColor&#x27;,&#x27;k&#x27;);
+xlabel(&#x27;深度 Z (m)&#x27;); ylabel(&#x27;重建误差 (mm)&#x27;);
+title(&#x27;工况1: 无畸变+噪声&#x27;);
+grid on; box on;
+% 添加线性拟合
+p1 = polyfit(points_3d(:,3), errors1*1000, 1);
+hold on;
+plot(points_3d(:,3), polyval(p1, points_3d(:,3)), &#x27;r-&#x27;, &#x27;LineWidth&#x27;,1.5);
+legend(&#x27;误差点&#x27;, sprintf(&#x27;拟合线 (斜率=%.2f mm/m)&#x27;, p1(1)), &#x27;Location&#x27;,&#x27;best&#x27;);
+subplot(1,2,2);
+scatter(points_3d(:,3), errors2*1000, 40, &#x27;filled&#x27;, &#x27;MarkerEdgeColor&#x27;,&#x27;k&#x27;);
+xlabel(&#x27;深度 Z (m)&#x27;); ylabel(&#x27;重建误差 (mm)&#x27;);
+title(&#x27;工况2: 畸变+校正+噪声&#x27;);
+grid on; box on;
+p2 = polyfit(points_3d(:,3), errors2*1000, 1);
+hold on;
+plot(points_3d(:,3), polyval(p2, points_3d(:,3)), &#x27;r-&#x27;, &#x27;LineWidth&#x27;,1.5);
+legend(&#x27;误差点&#x27;, sprintf(&#x27;拟合线 (斜率=%.2f mm/m)&#x27;, p2(1)), &#x27;Location&#x27;,&#x27;best&#x27;);
+sgtitle(&#x27;重建误差与深度的关系&#x27;);
+%% 可选：将工况1和2的误差直方图叠加在同一图中（箱线图或频率直方图）
+figure(&#x27;Name&#x27;,&#x27;误差分布对比&#x27;,&#x27;Position&#x27;,[100,100,800,500]);
+histogram(errors1*1000, 15, &#x27;FaceAlpha&#x27;,0.6, &#x27;FaceColor&#x27;,&#x27;b&#x27;, &#x27;EdgeColor&#x27;,&#x27;k&#x27;);
+hold on;
+histogram(errors2*1000, 15, &#x27;FaceAlpha&#x27;,0.6, &#x27;FaceColor&#x27;,&#x27;r&#x27;, &#x27;EdgeColor&#x27;,&#x27;k&#x27;);
+xlabel(&#x27;重建误差 (mm)&#x27;); ylabel(&#x27;频数&#x27;);
+title(&#x27;两种工况重建误差分布对比&#x27;);
+legend(&#x27;工况1: 无畸变+噪声&#x27;, &#x27;工况2: 畸变+校正+噪声&#x27;);
+grid on;
+%% 输出主要统计量到命令窗口
+fprintf(&#x27;\n========== 深度误差趋势 ==========\n&#x27;);
+fprintf(&#x27;工况1: 误差随深度增加速率 %.2f mm/m\n&#x27;, p1(1));
+fprintf(&#x27;工况2: 误差随深度增加速率 %.2f mm/m\n&#x27;, p2(1));</code></pre><h2 id="sec-H3-0" data-num="H3">重投影误差算例</h2><div class="note"><b>来源 · </b>本文按原 docx 整理，数据表与中间结果保留原数值；公式为原稿的线性写法（如 λuv1=PXYZ1 表示 λ·[u,v,1]ᵀ = P·[X,Y,Z,1]ᵀ）。</div><h2 id="sec-H3-1" data-num="H3.1">H3.1　例：重投影误差计算与分析</h2><h3>1. 已知条件</h3><p>本算例直接复用《算例：畸变对立体三角化的影响及校正效果》的全部参数：</p><p>- 内参矩阵 K（fx=fy=1000, cx=640,cy=360）</p><p>- 左投影矩阵 PL、右投影矩阵 PR（基线 250 mm）</p><p>- 畸变系数 k1=−0.28, k2=0.09,p1=0.001,p2=0.0006</p><p>- 40 个空间点的真实坐标（见畸变算例 §1）</p><p>- 高斯噪声 σ=0.5 px</p><p>两种工况：</p><div class="tabcap">表 H3-2</div><table><thead><tr><th>工况</th><th>条件</th><th>本算例关注点</th></tr></thead><tbody><tr><td>工况1</td><td>理想投影 + 噪声</td><td>重投影误差反映纯噪声影响</td></tr><tr><td>工况2</td><td>畸变投影 + 畸变校正 + 同噪声</td><td>重投影误差反映校正后残差+噪声</td></tr></tbody></table><h3>2. 重投影误差定义</h3><p>设第 i 个空间点的三角化重建坐标为 Xirec=(Xirec,Yirec,Zirec)T。将其重新投影到左右图像平面：</p><p>左图像：   λLuL,ireprjvL,ireprj1=PLXirecYirecZirec1   右图像：λRuR,ireprojvR,ireproj1=PRXirecYirecZirec1</p><p>重投影误差定义为重投影像素坐标与原始观测像素坐标之间的欧氏距离：</p><p>单眼误差：</p><p>εL,i=uL,iobs−uL,ireproj2+vL,iobs−vL,ireproj2 ，     εR,i=uR,iobs−uR,ireproj2+vR,iobs−vR,ireproj2</p><p>综合 RMS 误差（ 即均方根 ）：</p><p>εi=εL,i2+εR,i22</p><p>意义： 重投影误差直接度量了三角化结果的自洽性——如果重建坐标准确，重新投影回去应能高精度地复现原始观测像素。</p><h3>3. 单点手算过程（以第 1 点为例）</h3><h3>3.1 工况1（无畸变 + 噪声）</h3><p>已知： 第 1 点重建坐标（来自畸变算例 第 5 节）：</p><pre><code>X1rec=−0.1510637309,−0.4518496303,3.1452978684T</code></pre><p>左眼重投影：</p><p>uL,1reproj=fxXZ+cx=1000×−0.15106373093.1452978684+640=591.9716</p><p>vL,1reproj=fyYZ+cy=1000×−0.45184963033.1452978684+360=216.3412</p><p>左眼观测值：(uL,1obs, vL,1obs)=(591.9722, 215.8372)</p><p>εL1=591.9722−591.97162+215.8372−216.34122=0.00062+(−0.5040)2=0.5040px</p><p>右眼重投影：</p><p>uR,1reproj=fxX+txZ+cx=1000×−0.1510637309+0.253.1452978684+640=671.4553</p><p>vR,1reproj=fyYZ+cy=1000×−0.45184963033.1452978684+360=216.3412</p><p>右眼观测值：(uR,1obs, vR,1obs)=(671.4547, 216.8453)</p><p>εR,1=671.4547−671.45532+216.8453−216.34122=−0.00062+0.50412=0.5041px</p><p>综合 RMS 误差：</p><p>ε1=0.50402+0.504122=0.5041px</p><p>第 1 点的重投影误差约 0.504 px，非常接近施加的噪声标准差 0.5 px，说明三角化重建结果的几何自洽性良好。</p><h3>3.2 工况2（畸变 + 校正 + 噪声）</h3><p>已知： 第 1 点重建坐标X1rec=−0.1510727727,−0.4518327262,3.1451506723T</p><p>左眼校正后观测值：(uL,1corr, vL,1corr)=(591.9671, 215.8256)</p><p>左眼重投影：</p><p>uL,1reprj=1000×−0.15107277273.1451506723+640=591.9664</p><p>vL,1reprj=1000×−0.45183272623.1451506723+360=216.3399</p><p>εL1=591.9671−591.96642+215.8256−216.33992=0.00072+(−0.5143)2=0.5143px</p><p>右眼校正后观测值： (uR,1corr, vR,1corr)=(671.4533, 216.8543)</p><p>右眼重投影：</p><p>uR,1reprj=1000×−0.1510727727+0.253.1451506723+640=671.4539</p><p>vR,1reprj=1000×−0.45183272623.1451506723+360=216.3399</p><p>εR,1=671.4533−671.45392+216.8543−216.33992=(−0.0006)2+0.51442=0.5144px</p><p>综合 RMS 误差：</p><p>ε1=0.51432+0.514422=0.5143px</p><p>工况2 的重投影误差（0.514 px）略高于工况1（0.504 px），差仅 0.01 px。这微小的增量来自畸变校正的少量残差，验证了校正算法的高度精确性。</p><h3>3.3 两种工况对比</h3><div class="tabcap">表 H3-2</div><table><thead><tr><th>项目</th><th>工况1</th><th>工况2</th></tr></thead><tbody><tr><td>左眼重投影误差 (px)</td><td>0.5040</td><td>0.5143</td></tr><tr><td>右眼重投影误差 (px)</td><td>0.5041</td><td>0.5144</td></tr><tr><td>综合 RMS (px)</td><td>0.5041</td><td>0.5143</td></tr><tr><td>3D 重建误差 (mm)</td><td>12.59</td><td>12.74</td></tr></tbody></table><h3>4. 整体结果分析</h3><h3>4.1 总体统计</h3><div class="tabcap">表 H3-2</div><table><thead><tr><th>统计量</th><th>工况1 左眼</th><th>工况1 右眼</th><th>工况1 RMS</th><th>工况2 左眼</th><th>工况2 右眼</th><th>工况2 RMS</th></tr></thead><tbody><tr><td>均值 (px)</td><td>0.2883</td><td>0.2883</td><td>0.2883</td><td>0.3037</td><td>0.3037</td><td>0.3037</td></tr><tr><td>标准差 (px)</td><td>0.2216</td><td>0.2216</td><td>0.2216</td><td>0.2300</td><td>0.2300</td><td>0.2300</td></tr><tr><td>最大值 (px)</td><td>0.9728</td><td>0.9727</td><td>0.9727</td><td>0.9785</td><td>0.9783</td><td>0.9784</td></tr></tbody></table><p>观察： 左右眼的误差几乎完全相同，说明 DLT 三角化对两幅图像信息的利用是对称的。工况1 和工况2 的均值分别为 0.288 px 和 0.304 px，均低于噪声水平 0.5 px，说明大多数点的重投影一致性良好。</p><h3>4.2 按深度分组</h3><div class="tabcap">表 H3-2</div><table><thead><tr><th>深度范围</th><th>点数量</th><th>工况1 RMS (px)</th><th>工况2 RMS (px)</th></tr></thead><tbody><tr><td>近 (1.0~1.5 m)</td><td>12</td><td>0.2709</td><td>0.3214</td></tr><tr><td>中 (1.5~2.5 m)</td><td>14</td><td>0.2105</td><td>0.2168</td></tr><tr><td>远 (2.5~3.5 m)</td><td>14</td><td>0.3652</td><td>0.3720</td></tr></tbody></table><p>观察： 与 3D 重建误差不同，重投影误差不随深度单调递增。中距离点的误差最小（~0.21 px），近点和远点略高。这一现象说明重投影误差主要反映的是三角化结果的角度一致性而非深度绝对精度——一个在深度方向有较大偏差的重建点，其视线方向可能仍然与真实视线接近，从而重投影误差较小。</p><h3>4.3 重投影误差 vs 3D 重建误差对比</h3><div class="tabcap">表 H3-2</div><table><thead><tr><th>工况</th><th>平均重投影误差 (px)</th><th>平均 3D 重建误差 (mm)</th></tr></thead><tbody><tr><td>工况1</td><td>0.2883</td><td>14.87</td></tr><tr><td>工况2</td><td>0.3037</td><td>15.35</td></tr></tbody></table><p>两种误差反映不同层面的精度：重投影误差衡量像素域的自洽性，3D 误差衡量空间域的绝对精度。本算例中两种工况的重投影差异（0.015 px）小于 3D 误差差异（0.48 mm），进一步验证了畸变校正的有效性。</p><h3>5. 逐点数据</h3><p>全部 40 个点的重投影误差（综合 RMS）</p><div class="tabcap">表 H3-2</div><table><thead><tr><th>点号</th><th>Z (m)</th><th>工况1 (px)</th><th>工况2 (px)</th><th></th><th>点号</th><th>Z (m)</th><th>工况1 (px)</th><th>工况2 (px)</th></tr></thead><tbody><tr><td>1</td><td>3.16</td><td>0.5041</td><td>0.5143</td><td></td><td>21</td><td>1.08</td><td>0.1814</td><td>0.1837</td></tr><tr><td>2</td><td>2.56</td><td>0.0444</td><td>0.0471</td><td></td><td>22</td><td>2.59</td><td>0.2210</td><td>0.2318</td></tr><tr><td>3</td><td>1.83</td><td>0.1510</td><td>0.1568</td><td></td><td>23</td><td>1.79</td><td>0.4628</td><td>0.4801</td></tr><tr><td>4</td><td>1.16</td><td>0.1977</td><td>0.1980</td><td></td><td>24</td><td>2.27</td><td>0.3371</td><td>0.3388</td></tr><tr><td>5</td><td>1.78</td><td>0.0026</td><td>0.0036</td><td></td><td>25</td><td>3.27</td><td>0.9728</td><td>0.9785</td></tr><tr><td>6</td><td>1.81</td><td>0.0213</td><td>0.0215</td><td></td><td>26</td><td>1.62</td><td>0.0718</td><td>0.0704</td></tr><tr><td>7</td><td>2.82</td><td>0.3247</td><td>0.3294</td><td></td><td>27</td><td>2.03</td><td>0.1324</td><td>0.1340</td></tr><tr><td>8</td><td>2.59</td><td>0.3282</td><td>0.3316</td><td></td><td>28</td><td>2.89</td><td>0.0490</td><td>0.0482</td></tr><tr><td>9</td><td>3.22</td><td>0.5218</td><td>0.5242</td><td></td><td>29</td><td>1.57</td><td>0.0455</td><td>0.0457</td></tr><tr><td>10</td><td>2.18</td><td>0.7937</td><td>0.8191</td><td></td><td>30</td><td>1.19</td><td>0.2254</td><td>0.3266</td></tr><tr><td>11</td><td>1.30</td><td>0.5735</td><td>0.7001</td><td></td><td>31</td><td>1.72</td><td>0.1634</td><td>0.1633</td></tr><tr><td>12</td><td>2.78</td><td>0.4493</td><td>0.4594</td><td></td><td>32</td><td>1.40</td><td>0.4216</td><td>0.4717</td></tr><tr><td>13</td><td>2.90</td><td>0.1829</td><td>0.1906</td><td></td><td>33</td><td>3.32</td><td>0.5410</td><td>0.5640</td></tr><tr><td>14</td><td>2.40</td><td>0.0768</td><td>0.0790</td><td></td><td>34</td><td>3.02</td><td>0.1868</td><td>0.2026</td></tr><tr><td>15</td><td>2.93</td><td>0.3253</td><td>0.3284</td><td></td><td>35</td><td>2.58</td><td>0.3242</td><td>0.3275</td></tr><tr><td>16</td><td>2.23</td><td>0.0607</td><td>0.0669</td><td></td><td>36</td><td>3.18</td><td>0.6375</td><td>0.6428</td></tr><tr><td>17</td><td>2.31</td><td>0.3093</td><td>0.3230</td><td></td><td>37</td><td>3.01</td><td>0.5027</td><td>0.5076</td></tr><tr><td>18</td><td>2.07</td><td>0.0957</td><td>0.1043</td><td></td><td>38</td><td>1.47</td><td>0.2897</td><td>0.3695</td></tr><tr><td>19</td><td>1.06</td><td>0.2452</td><td>0.2875</td><td></td><td>39</td><td>3.23</td><td>0.0928</td><td>0.0961</td></tr><tr><td>20</td><td>1.27</td><td>0.0325</td><td>0.0341</td><td></td><td>40</td><td>2.35</td><td>0.4334</td><td>0.4461</td></tr></tbody></table><p>图6 重投影误差直方图</p><p>图7 重投影误差与深度关系</p><h3>7. 关键观察</h3><p>1. 重投影误差与噪声水平一致。 工况1 的平均重投影误差（0.288 px）小于施加的噪声标准差（0.5 px），说明 DLT 三角化在求解超定方程组时起到了&amp;quot;平滑&amp;quot;作用——4 个方程求解 3 个未知数，相当于对噪声做了最小二乘滤波。</p><p>2. 畸变校正几乎不增加重投影误差。 工况2 的重投影误差仅比工况1 高 0.015 px（约 5%），说明牛顿迭代法去畸变校正基本恢复了正确的像素位置。</p><p>3. 重投影误差与 3D 误差并非线性对应。 点 10 的重投影误差较大（0.794 px），但它的 3D 误差仅 4.22 mm（处于中等水平）；相反，点 8 的 3D 误差高达 39.80 mm，但重投影误差只有 0.328 px。这表明重投影误差衡量的是几何自洽性而非绝对深度精度——一个在深度方向偏离较大的重建点仍可能具有较小的重投影误差。</p><p>4. 重投影误差是相机标定和三角化的标准评价指标。 在实际工程中，由于无法获得真实 3D 坐标（真值），通常用重投影误差来评估重建质量。本算例展示了重投影误差作为内部一致性指标的有效性。</p><h3>8. MATLAB 代码</h3><p>以下代码完整实现了本算例的全部计算过程，包括：随机点生成、理想投影、施加畸变、去畸变校正、DLT 三角化、重投影误差计算和统计输出。</p><pre><code>%% reprojection_error.m
+% 重投影误差计算与分析算例
+% 功能：比较无畸变（工况1）和有畸变经校正后（工况2）的
+% 立体三角化重投影误差
+% 依赖：无（纯 MATLAB，无需额外工具箱）
+% 作者：DIC 自学讲义
+clear; clc; close all;</code></pre><p>rng(42); % 设置随机种子，保证可重复性</p><pre><code>%% ===================== 1. 相机参数 =====================
+fx = 1000; fy = 1000; cx = 640; cy = 360;
+K = [fx, 0, cx;
+0, fy, cy;
+0, 0, 1];
+R = eye(3);
+t = [0.25; 0; 0]; % 基线 0.25 m
+P_l = K * [eye(3), zeros(3, 1)];
+P_r = K * [R, t];
+%% ===================== 2. 畸变系数 =====================
+k1 = -0.28; k2 = 0.09;
+p1 = 0.001; p2 = 0.0006;
+%% ===================== 3. 生成真实三维点 =====================
+numPoints = 40;
+X = (rand(numPoints, 1) - 0.5) * 1.2;
+Y = (rand(numPoints, 1) - 0.5) * 1.2;
+Z = rand(numPoints, 1) * 2.5 + 1.0;
+points_3d = [X, Y, Z];
+%% ===================== 4. 理想投影 =====================
+uL_ideal = fx * X ./ Z + cx; vL_ideal = fy * Y ./ Z + cy;
+uR_ideal = fx * (X + t(1)) ./ Z + cx;
+vR_ideal = fy * Y ./ Z + cy;
+%% ===================== 5. 添加噪声 =====================
+noise_std = 0.5;
+noiseL_u = randn(numPoints, 1) * noise_std;
+noiseL_v = randn(numPoints, 1) * noise_std;
+noiseR_u = randn(numPoints, 1) * noise_std;
+noiseR_v = randn(numPoints, 1) * noise_std;
+%% ===================== 工况1：无畸变 + 噪声 =====================
+uL_obs1 = uL_ideal + noiseL_u;
+vL_obs1 = vL_ideal + noiseL_v;
+uR_obs1 = uR_ideal + noiseR_u;
+vR_obs1 = vR_ideal + noiseR_v;
+% DLT 三角化
+rec1 = zeros(numPoints, 3);</code></pre><p>for i = 1:numPoints</p><pre><code>A = [uL_obs1(i)*P_l(3,:) - P_l(1,:);
+vL_obs1(i)*P_l(3,:) - P_l(2,:);
+uR_obs1(i)*P_r(3,:) - P_r(1,:);
+vR_obs1(i)*P_r(3,:) - P_r(2,:)];
+[~, ~, V] = svd(A);
+Xh = V(:, end);
+Xh = Xh / Xh(4);
+rec1(i, :) = Xh(1:3)&#x27;;</code></pre><p>end</p><pre><code>%% ===================== 工况2：畸变 + 校正 + 噪声 =====================
+% 正向畸变
+xL = (uL_ideal - cx) / fx; yL = (vL_ideal - cy) / fy;
+xR = (uR_ideal - cx) / fx; yR = (vR_ideal - cy) / fy;
+r2_L = xL.^2 + yL.^2; radial_L = 1 + k1*r2_L + k2*r2_L.^2;
+r2_R = xR.^2 + yR.^2; radial_R = 1 + k1*r2_R + k2*r2_R.^2;
+uL_dist = fx * (xL .* radial_L + 2*p1*xL.*yL + p2*(r2_L + 2*xL.^2)) + cx;
+vL_dist = fy * (yL .* radial_L + p1*(r2_L + 2*yL.^2) + 2*p2*xL.*yL) + cy;
+uR_dist = fx * (xR .* radial_R + 2*p1*xR.*yR + p2*(r2_R + 2*xR.^2)) + cx;
+vR_dist = fy * (yR .* radial_R + p1*(r2_R + 2*yR.^2) + 2*p2*xR.*yR) + cy;
+uL_obs2 = uL_dist + noiseL_u; vL_obs2 = vL_dist + noiseL_v;
+uR_obs2 = uR_dist + noiseR_u; vR_obs2 = vR_dist + noiseR_v;
+[uL_corr2, vL_corr2] = undistortPoints(uL_obs2, vL_obs2, K, k1, k2, p1, p2);
+[uR_corr2, vR_corr2] = undistortPoints(uR_obs2, vR_obs2, K, k1, k2, p1, p2);
+% DLT 三角化
+rec2 = zeros(numPoints, 3);</code></pre><p>for i = 1:numPoints</p><pre><code>A = [uL_corr2(i)*P_l(3,:) - P_l(1,:);
+vL_corr2(i)*P_l(3,:) - P_l(2,:);
+uR_corr2(i)*P_r(3,:) - P_r(1,:);
+vR_corr2(i)*P_r(3,:) - P_r(2,:)];
+[~, ~, V] = svd(A);
+Xh = V(:, end);
+Xh = Xh / Xh(4);
+rec2(i, :) = Xh(1:3)&#x27;;</code></pre><p>end</p><p>[errL1, errR1, errC1] = reprojection_error(rec1, uL_obs1, vL_obs1, ...</p><pre><code>uR_obs1, vR_obs1, P_l, P_r);</code></pre><p>[errL2, errR2, errC2] = reprojection_error(rec2, uL_corr2, vL_corr2, ...</p><pre><code>uR_corr2, vR_corr2, P_l, P_r);
+%% ===================== 输出统计结果 =====================
+fprintf(&#x27;========== 重投影误差统计 ==========\n&#x27;);
+fprintf(&#x27;工况1（无畸变+噪声）：\n&#x27;);</code></pre><p>fprintf(&#x27; 左眼: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errL1), std(errL1), max(errL1));</code></pre><p>fprintf(&#x27; 右眼: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errR1), std(errR1), max(errR1));</code></pre><p>fprintf(&#x27; 综合: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errC1), std(errC1), max(errC1));
+fprintf(&#x27;工况2（畸变+校正+噪声）：\n&#x27;);</code></pre><p>fprintf(&#x27; 左眼: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errL2), std(errL2), max(errL2));</code></pre><p>fprintf(&#x27; 右眼: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errR2), std(errR2), max(errR2));</code></pre><p>fprintf(&#x27; 综合: 均值=%.4f px, 标准差=%.4f, 最大=%.4f\n&#x27;, ...</p><pre><code>mean(errC2), std(errC2), max(errC2));
+% 逐点输出
+fprintf(&#x27;\n逐点数据（点号 Z(m) 工况1_L 工况1_R 工况2_L 工况2_R）：\n&#x27;);</code></pre><p>for i = 1:numPoints</p><p>fprintf(&#x27; %2d: Z=%.2f, C1_L=%.4f C1_R=%.4f | C2_L=%.4f C2_R=%.4f\n&#x27;, ...</p><pre><code>i, Z(i), errL1(i), errR1(i), errL2(i), errR2(i));</code></pre><p>end</p><pre><code>%% ===================== 绘图 =====================
+% 图6：重投影误差直方图（左右眼分别）
+figure(&#x27;Position&#x27;, [100, 100, 1200, 500]);
+bins = linspace(0, max([errL1; errL2; errR1; errR2])+0.1, 25);
+subplot(1,2,1);</code></pre><p>histogram(errL1, bins, &#x27;FaceAlpha&#x27;, 0.6, &#x27;FaceColor&#x27;, [0.3 0.5 0.8], ...</p><pre><code>&#x27;EdgeColor&#x27;, &#x27;white&#x27;);
+hold on;</code></pre><p>histogram(errL2, bins, &#x27;FaceAlpha&#x27;, 0.6, &#x27;FaceColor&#x27;, [0.9 0.4 0.3], ...</p><pre><code>&#x27;EdgeColor&#x27;, &#x27;white&#x27;);
+xline(mean(errL1), &#x27;--&#x27;, &#x27;Color&#x27;, [0.3 0.5 0.8], &#x27;LineWidth&#x27;, 1.5);
+xline(mean(errL2), &#x27;--&#x27;, &#x27;Color&#x27;, [0.9 0.4 0.3], &#x27;LineWidth&#x27;, 1.5);
+xlabel(&#x27;重投影误差 (pixels)&#x27;); ylabel(&#x27;频数&#x27;);
+title(&#x27;左眼重投影误差分布&#x27;);
+legend(&#x27;工况1 (无畸变)&#x27;, &#x27;工况2 (畸变+校正)&#x27;, &#x27;Location&#x27;, &#x27;best&#x27;);
+grid on; hold off;
+subplot(1,2,2);</code></pre><p>histogram(errR1, bins, &#x27;FaceAlpha&#x27;, 0.6, &#x27;FaceColor&#x27;, [0.3 0.5 0.8], ...</p><pre><code>&#x27;EdgeColor&#x27;, &#x27;white&#x27;);
+hold on;</code></pre><p>histogram(errR2, bins, &#x27;FaceAlpha&#x27;, 0.6, &#x27;FaceColor&#x27;, [0.9 0.4 0.3], ...</p><pre><code>&#x27;EdgeColor&#x27;, &#x27;white&#x27;);
+xline(mean(errR1), &#x27;--&#x27;, &#x27;Color&#x27;, [0.3 0.5 0.8], &#x27;LineWidth&#x27;, 1.5);
+xline(mean(errR2), &#x27;--&#x27;, &#x27;Color&#x27;, [0.9 0.4 0.3], &#x27;LineWidth&#x27;, 1.5);
+xlabel(&#x27;重投影误差 (pixels)&#x27;);
+title(&#x27;右眼重投影误差分布&#x27;);
+legend(&#x27;工况1 (无畸变)&#x27;, &#x27;工况2 (畸变+校正)&#x27;, &#x27;Location&#x27;, &#x27;best&#x27;);
+grid on; hold off;
+saveas(gcf, &#x27;图6_重投影误差直方图.png&#x27;);
+% 图7：重投影误差与深度关系
+figure(&#x27;Position&#x27;, [100, 100, 700, 500]);</code></pre><p>scatter(Z, errC1, 50, &#x27;o&#x27;, &#x27;MarkerFaceColor&#x27;, [0.3 0.5 0.8], ...</p><pre><code>&#x27;MarkerEdgeColor&#x27;, &#x27;white&#x27;, &#x27;LineWidth&#x27;, 0.5);
+hold on;</code></pre><p>scatter(Z, errC2, 50, &#x27;^&#x27;, &#x27;MarkerFaceColor&#x27;, [0.9 0.4 0.3], ...</p><pre><code>&#x27;MarkerEdgeColor&#x27;, &#x27;white&#x27;, &#x27;LineWidth&#x27;, 0.5);
+p1 = polyfit(Z, errC1, 1); p2 = polyfit(Z, errC2, 1);
+zr = linspace(1.0, 3.5, 100);
+plot(zr, polyval(p1, zr), &#x27;--&#x27;, &#x27;Color&#x27;, [0.3 0.5 0.8], &#x27;LineWidth&#x27;, 1.2);
+plot(zr, polyval(p2, zr), &#x27;--&#x27;, &#x27;Color&#x27;, [0.9 0.4 0.3], &#x27;LineWidth&#x27;, 1.2);
+yline(0.5, &#x27;:&#x27;, &#x27;Color&#x27;, [0.5 0.5 0.5], &#x27;LineWidth&#x27;, 1.2);
+xlabel(&#x27;深度 Z (m)&#x27;); ylabel(&#x27;综合重投影误差 (pixels)&#x27;);
+title(&#x27;重投影误差与深度的关系&#x27;);
+legend(&#x27;工况1 (无畸变)&#x27;, &#x27;工况2 (畸变+校正)&#x27;, &#x27;Location&#x27;, &#x27;best&#x27;);
+grid on; hold off;
+saveas(gcf, &#x27;图7_重投影误差与深度关系.png&#x27;);
+fprintf(&#x27;\n全部计算完成。\n&#x27;);
+%% ===================== 重投影误差计算 =====================</code></pre><p>function [errL, errR, errC, uLp, vLp, uRp, vRp] = ...</p><p>reprojection_error(rec, uL_obs, vL_obs, uR_obs, vR_obs, P_l, P_r)</p><pre><code>N = size(rec, 1);
+errL = zeros(N,1); errR = zeros(N,1);
+uLp = zeros(N,1); vLp = zeros(N,1);
+uRp = zeros(N,1); vRp = zeros(N,1);</code></pre><p>for i = 1:N</p><pre><code>Xh = [rec(i,:), 1]&#x27;;
+pl = P_l * Xh; uLp(i) = pl(1)/pl(3); vLp(i) = pl(2)/pl(3);
+pr = P_r * Xh; uRp(i) = pr(1)/pr(3); vRp(i) = pr(2)/pr(3);
+errL(i) = sqrt((uL_obs(i)-uLp(i))^2 + (vL_obs(i)-vLp(i))^2);
+errR(i) = sqrt((uR_obs(i)-uRp(i))^2 + (vR_obs(i)-vRp(i))^2);</code></pre><p>end</p><pre><code>errC = sqrt((errL.^2 + errR.^2) / 2);</code></pre><p>end</p><pre><code>% 去畸变校正（牛顿法）</code></pre><p>function [u_corr, v_corr] = undistortPoints(u_dist, v_dist, K, k1, k2, p1, p2)</p><pre><code>fx = K(1,1); fy = K(2,2); cx = K(1,3); cy = K(2,3);
+xd = (u_dist - cx) / fx;
+yd = (v_dist - cy) / fy;
+x = xd; y = yd;</code></pre><p>for it = 1:20</p><pre><code>r2 = x.^2 + y.^2;
+radial = 1 + k1*r2 + k2*r2.^2;
+x_fwd = x .* radial + 2*p1*x.*y + p2*(r2 + 2*x.^2);
+y_fwd = y .* radial + p1*(r2 + 2*y.^2) + 2*p2*x.*y;
+ex = x_fwd - xd; ey = y_fwd - yd;
+x = x - ex ./ radial;
+y = y - ey ./ radial;</code></pre><p>end</p><pre><code>u_corr = fx * x + cx; v_corr = fy * y + cy;</code></pre><p>end</p><h2 id="sec-H4-0" data-num="H4">第1点手算（习题版：结果留空）</h2><div class="note"><b>来源 · </b>本文按原 docx 整理，数据表与中间结果保留原数值；公式为原稿的线性写法（如 λuv1=PXYZ1 表示 λ·[u,v,1]ᵀ = P·[X,Y,Z,1]ᵀ）。</div><div class="tabcap">表 H4-1</div><table><thead><tr><th>第1点完整手算过程 — 畸变校正 + DLT 三角化习题版｜4.1–4.5 结果留空待手算；4.6–4.7 给出完整结果供对照请参照右栏模型与公式，在左栏 ______ 处填写计算结果</th></tr></thead><tbody><tr><td>计算过程 · 手算（左栏）</td><td>模型 · 过程 · 公式 · 讲义01（右栏）</td></tr><tr><td>4.1  原始数据</td></tr><tr><td>空间点真实坐标：Xtrue=−0.1505518574,−0.4535541182,3.1577585647Tm</td><td>世界坐标系：在真实物理世界，建立一个三维坐标系，用来描述相机的位置。世界坐标系是人为规定的，其原点可以任意设置，单位一般是为米。在世界坐标系中的坐标为Pw，在相机坐标系中的坐标为Pc。通过透视投影在像平面的成像点为p，p在图像坐标系中的坐标为p(x,y)，在像素坐标系中的坐标为p(u,v)。</td></tr><tr><td>本算例全部已知条件空间点真实坐标：X_true = (−0.1505518574, −0.4535541182, 3.1577585647)ᵀ m内参矩阵 K：fx = fy = 1000，cx = 640，cy = 360（像素）左相机投影矩阵 P_L = [1000 0 640 0; 0 1000 360 0; 0 0 1 0]右相机投影矩阵 P_R = [1000 0 640 250; 0 1000 360 0; 0 0 1 0]双目基线 tx = 0.25 m（右相机沿 X 轴平移）畸变系数：k1 = −0.28，k2 = 0.09，p1 = 0.001，p2 = 0.0006像点噪声 σ = 0.5 px（高斯，4.3 节施加）</td><td>K =fx0ox0fyoy001 , Mint=fx0ox00fyoy00010=K 0 P=Mint Mext∈ℝ3×4常用布朗模型描述畸变（图2.15）。理想成像点在径向畸变的影响下，产生了dr的位移；在切向畸变的影响下产生了dt的位移，最后导致实际成像点与理想成像点存在一定的偏差。径向畸变dr和切向畸变dt如图所示，其中K1、K2、K3为径向畸变参数，p1、p2为切向畸变参数，五个参数合在一起统称为畸变参数D。</td></tr><tr><td>4.2  理想投影</td></tr><tr><td>由 λuv1=PXYZ1 计算：</td><td>2.4 投影矩阵及其尺度不变性 P=Mint Mext∈ℝ3×4u=P xw</td></tr><tr><td>左相机：uLideal=fxXZ+cx=1000×−0.15055185743.1577585647+640=______vLideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=______</td><td>引入fx=mxf和fy=myf分别表示在x和y方向上的像素焦距（单位：像素），则投影方程变换为：uv=1zcfx00fyxcyc+oxoyK =fx0ox0fyoy001 , Mint=fx0ox00fyoy00010=K 0</td></tr><tr><td>右相机（基线 tx=0.25 m）：uRideal=fxX+txZ+cx=1000×−0.1505518574+0.253.1577585647+640=______vRideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=______</td><td>xc=R(xw−cw)=Rxw−Rcw=Rxw+t 其中xc=xcyczc=r11r12r13r21r22r23r31r32r33xwywzw+txtytzxc=Rxw+t, t=−Rcw</td></tr><tr><td>4.3  添加像点噪声（σ = 0.5 px）</td></tr><tr><td>方向</td><td>左图噪声</td><td>右图噪声</td></tr><tr><td>u</td><td>-0.3510</td><td>-0.0386</td></tr><tr><td>v</td><td>-0.5312</td><td>+0.4770</td></tr></tbody></table><p>理想 + 噪声 = 带噪理想像素（工况1观测值）：</p><p>(uLnoisy,vLnoisy)=(592.3232−0.3510, 216.3683−0.5312)=(______, ______)</p><p>(uRnoisy,vRnoisy)=(671.4933−0.0386, 216.3683+0.4770)=(______, ______)</p><h3>4.4  正向畸变</h3><p>将理想像素坐标转换为归一化坐标：</p><pre><code>xy=u−cx/fxv−cy/fy</code></pre><p>如图2.9所示，由相似三角形的几何关系可得从相机坐标到图像坐标的变换：</p><pre><code>xif=xczc,  yif=yczc</code></pre><p>其中f为相机焦距，xc和yc为相机坐标系中的坐标，xi和yi为图像坐标（归一化或以焦距为单位）。</p><p>左相机：</p><pre><code>xLideal=592.3232−6401000=______, yLideal=216.3683−3601000=______</code></pre><p>右相机：</p><pre><code>yRdel=671.4933−6401000=______, yRdel=216.3683−3601000=______
+uv=1zcmxf00myfxcyc+oxoy</code></pre><p>利用齐次坐标，可将非线性形式的透视投影公式改写为线性变换的形式：</p><p>代入 Brown 综合畸变模型：</p><pre><code>r2=x2+y2
+xdist=x (1+k1r2+k2r4)+2p1xy+p2(r2+2x2)
+ydist=y (1+k1r2+k2r4)+p1(r2+2y2)+2p2xy
+udist=fx⋅xdist+cx,  vdist=fy⋅ydist+cy</code></pre><p>常用布朗模型描述畸变（图2.15）。理想成像点在径向畸变的影响下，产生了dr的位移；在切向畸变的影响下产生了dt的位移，最后导致实际成像点与理想成像点存在一定的偏差。径向畸变dr和切向畸变dt如图所示，其中K1、K2、K3为径向畸变参数，p1、p2为切向畸变参数，五个参数合在一起统称为畸变参数D。</p><p>在此基础上，形成了去畸变校正的原理和算法，简要介绍如下。含径向畸变（k1,k2）和切向畸变（p1,p2）的标准模型。设归一化平面理想坐标为 (xideal,yideal)，畸变后的坐标为 (xdist,ydist)，其前向关系为：</p><pre><code>xdist=xideal⋅(1+k1r2+k2r4)+2p1xidealyideal+p2(r2+2xideal2)
+ydist=yideal⋅(1+k1r2+k2r4)+p1(r2+2yideal2)+2p2xidealyideal</code></pre><p>其中 r2=xideal2+yideal2。去畸变的目标，是已知观测到的畸变坐标 (xdist,ydist)，反求出理想的 (xideal,yideal)。</p><p>计算得：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>r2</td><td>______</td><td>______</td></tr><tr><td>1+k1r2+k2r4</td><td>______</td><td>______</td></tr><tr><td>畸变像素</td><td>______</td><td>______</td></tr></tbody></table><p>将相机复杂的成像过程近似成小孔成像，普通相机成像过程中的坐标变换主要分为四步：</p><p>第一步：世界坐标系到相机坐标系的刚体变换</p><p>第二步：为相机坐标到图像坐标的透射投影</p><p>第三步：图像坐标到畸变坐标的一个镜头畸变</p><p>第四步：畸变坐标到像素坐标的一个坐标变换。</p><p>加噪声后得到观测值（工况2输入）：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>左图观测值</th><th>右图观测值</th></tr></thead><tbody><tr><td>u</td><td>592.6568−0.3510=______</td><td>671.3090−0.0386=______</td></tr><tr><td>v</td><td>217.3550−0.5312=______</td><td>217.2893+0.4770=______</td></tr></tbody></table><h3>4.5  去畸变迭代（牛顿法）</h3><p>去畸变即求解 (x,y)使正向畸变f(x,y)等于观测值 (xdobs,ydobs)。</p><p>观测值归一化坐标：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>xdobs=(uobs−cx)/fx</td><td>-0.0476941772</td><td>0.0312704963</td></tr><tr><td>ydobs=(vobs−cy)/fy</td><td>-0.1431761240</td><td>-0.1422336887</td></tr></tbody></table><p>λx=PX</p><pre><code>xideal=undistortxdistorted, k1, k2, k3, p1, p2</code></pre><p>其中 r2=xideal2+yideal2。去畸变的目标，是已知观测到的畸变坐标 (xdist,ydist)，反求出理想的 (xideal,yideal)。</p><p>这是一个非线性方程，无法直接显式求解。但由于畸变通常较小（相当于微小的扰动），可以采用迭代法：</p><p>迭代公式（初值x(0)=xdobs, y(0)=ydobs）：</p><pre><code>r2=[x(k)]2+[y(k)]2
+radial=1+k1r2+k2r4</code></pre><p>xfwd(k)=x(k)⋅radial+2p1x(k)y(k)+p2(r2+2[x(k)]2)</p><p>yfwd(k)=y(k)⋅radial+p1(r2+2[y(k)]2)+2p2x(k)y(k)</p><pre><code>ex=xfwd(k)−xdobs,  ey=yfwd(k)−ydobs</code></pre><p>x(k+1)=x(k)−exradial,  y(k+1)=y(k)−eyradial</p><pre><code>xideal=xdist−[2p1xidealyideal+p2(r2+2xideal2)]1+k1r2+k2r4yideal=ydist−[p1(r2+2yideal2)+2p2xidealyideal]1+k1r2+k2r4</code></pre><p>初值：先假设畸变为 0，令 xideal(0)=xdist，yideal(0)=ydist，即k=0。</p><p>迭代更新：将第 k 次求出的近似理想值xdist=xideal(k)和ydist=yideal(k)代入公式右边，算出第 k+1 次的值xideal(k+1)和yideal(k+1)。</p><p>收敛：重复该过程、迭代多次，xideal会迅速收敛到真实值。</p><h3>4.5.1  左相机迭代</h3><div class="tabcap">表 H4-1</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>-0.0476941772</td><td>______</td><td>______</td><td>______</td></tr><tr><td>y(k)</td><td>-0.1431761240</td><td>______</td><td>______</td><td>______</td></tr><tr><td>r2</td><td>0.0227741370</td><td>______</td><td>______</td><td>______</td></tr><tr><td>radial</td><td>0.9936699211</td><td>______</td><td>______</td><td>______</td></tr><tr><td>xfwd(k)</td><td>-0.0473622178</td><td>______</td><td>______</td><td>______</td></tr><tr><td>yfwd(k)</td><td>-0.1421978405</td><td>______</td><td>______</td><td>______</td></tr><tr><td>ex</td><td>+0.0003319594</td><td>______</td><td>______</td><td>______</td></tr><tr><td>ey</td><td>+0.0009782835</td><td>______</td><td>______</td><td>______</td></tr><tr><td>1/radial</td><td>1.0063704040</td><td>______</td><td>______</td><td>______</td></tr><tr><td>Δx=−ex/radial</td><td>-0.0003340741</td><td>______</td><td>______</td><td>______</td></tr><tr><td>Δy=−ey/radial</td><td>-0.0009845156</td><td>______</td><td>______</td><td>______</td></tr></tbody></table><p>收敛：重复该过程、迭代多次，xideal会迅速收敛到真实值。</p><p>收敛过程观察：</p><pre><code>k=0→1：误差|e_x|$ 从 3.3×10−4降至4.6×10−6，降幅约 72 倍
+k=1→2：误差进一步降至6.4×10−8，降幅约 72 倍
+k=19：误差降至 &amp;lt;10−10，完全收敛</code></pre><p>收敛后校正像素：(______, ______)</p><p>校正效果对比：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>592.3232</td><td>592.3058</td><td>______</td><td>______</td><td>______</td></tr><tr><td>v</td><td>216.3683</td><td>216.8239</td><td>______</td><td>______</td><td>______</td></tr></tbody></table><p>注意：校正后的 u坐标与理想值相差 -0.3561 px——这正是施加的噪声量 ΔuL=−0.3510 px，说明畸变已被准确去除，剩余偏移完全是噪声。</p><h3>4.5.2  右相机迭代</h3><div class="tabcap">表 H4-1</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>0.0312704963</td><td>______</td><td>______</td><td>______</td></tr><tr><td>y(k)</td><td>-0.1422336887</td><td>______</td><td>______</td><td>______</td></tr><tr><td>r2</td><td>0.0212082661</td><td>______</td><td>______</td><td>______</td></tr><tr><td>radial</td><td>0.9941021666</td><td>______</td><td>______</td><td>______</td></tr><tr><td>xfwd(k)</td><td>0.0310910711</td><td>______</td><td>______</td><td>______</td></tr><tr><td>yfwd(k)</td><td>-0.1413384862</td><td>______</td><td>______</td><td>______</td></tr><tr><td>ex</td><td>-0.0001794252</td><td>______</td><td>______</td><td>______</td></tr><tr><td>ey</td><td>+0.0008952024</td><td>______</td><td>______</td><td>______</td></tr><tr><td>1/radial</td><td>1.0059328242</td><td>______</td><td>______</td><td>______</td></tr><tr><td>Δx</td><td>+0.0001804897</td><td>______</td><td>______</td><td>______</td></tr><tr><td>Δy</td><td>-0.0009005135</td><td>______</td><td>______</td><td>______</td></tr></tbody></table><p>校正效果对比（右图）：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>671.4933</td><td>671.2705</td><td>______</td><td>______</td><td>______</td></tr><tr><td>v</td><td>216.3683</td><td>217.7663</td><td>______</td><td>______</td><td>______</td></tr></tbody></table><p>右图 v方向畸变偏移高达 1.3980 px（该点靠近图像右下角，径向畸变显著），校正后残差仅 +0.4860 px，与施加的噪声ΔvR=+0.4770px 吻合。</p><h3>4.6  DLT 三角化</h3><p>本节属第4章（双目立体视觉），超出前三章范围；此处给出完整结果供对照，不作手算要求。</p><p>使用校正后像素坐标构造 A 矩阵：</p><p>uLcorr,vLcorr=591.9670647286,215.8255648223</p><p>uRcorr,vRcorr=671.4532926276,216.8542607408</p><pre><code>A=uLPL3∙−PL1∙vLPL3∙−PL2∙uRPR3∙−PR1∙vRPR3∙−PR2∙=−10000−48.03293500−1000−144.1744350−1000031.453293−2500−1000−143.1457390
+PlX=λlulvl1  和   PrX=λrurvr1</code></pre><p>上面两式合并，能得到四个方程组成的超定线性方程组，且其中除xr,yr,zr之外其它参数都是已知的。</p><p>urm31−m11urm32−m12urm33−m13vrm31−m21vrm32−m22vrm33−m23ulp31−p11ulp32−p12ulp33−p13vlp31−p21vlp32−p22vlp33−p23xryrzr=m14−m34m24−m34p14−p34p24−p34</p><p>A4×3xr=b</p><p>SVD 分解 A=UΣVT：</p><p>σ1=1428.9262, σ2=1425.2606, σ3=184.0522, σ4=0.6861</p><p>取最小奇异值σ4对应的右奇异向量（V末列）：</p><pre><code>v=−0.0453058559,−0.1355020368, 0.9432126038,0.2998942506T</code></pre><p>A⊤A p=λ p</p><p>因此，当 p取为A⊤A的最小特征值对应的特征向量时，损失函数L(p,λ)取得最小值。将向量p还原回矩阵形式即得投影矩阵P。另外，由于A⊤A是对称半正定矩阵，该问题的最优解——A⊤A的最小特征值对应的单位特征向量，正是A⊤A 的SVD 中右奇异向量的最小奇异值方向。</p><p>初始估计：使用线性三角化（SVD）得到 X0。</p><p>齐次归一化（除以W=0.2998942506）：</p><pre><code>Xrec=−0.045305559−0.1355020380.9432160380.92998425060.92998425060.9299842506=(−0.1510727724−0.4518327262,3145106723)</code></pre><p>直线L上除原点外的每一个点，都表示点 u=(u,v) 的齐次坐标。一个3D点x=(x,y,z)∈ℝ3的齐次表示是一个4D点x=(x,y,z,w)∈ℝ4。第四个坐标w≠0是人为引入的（虚构的），使得：</p><pre><code>x=xw, y=yw, z=zw</code></pre><p>xyz1∼xyzw   或    x≡xyz1≡wxwywzw≡xyzw=x</p><h3>4.7  误差</h3><p>本节属第4章（双目立体视觉），超出前三章范围；此处给出完整结果供对照，不作手算要求。</p><div class="tabcap">表 H4-1</div><table><thead><tr><th></th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th><th>欧氏误差</th></tr></thead><tbody><tr><td>真实值</td><td>-0.1505518574</td><td>-0.4535541182</td><td>3.1577585647</td><td>—</td></tr><tr><td>重建值</td><td>-0.1510727727</td><td>-0.4518327262</td><td>3.1451506723</td><td>—</td></tr><tr><td>差值</td><td>-0.0005209153</td><td>+0.0017213920</td><td>-0.0126078924</td><td>12.7355 mm</td></tr></tbody></table><p>重投影误差（Re-projection Error）是指：将三角化得到的三维点X  根据相机模型重新投影回图像平面，计算投影点与原始观测图像点之间的几何距离。</p><p>误差=‖xl−proj(Pl,X)‖2+‖xr−proj(Pr,X)‖2</p><p>其中 proj(P,X)表示将 X投影到图像像素坐标（齐次转欧氏）。这是几何意义明确的重投影误差（单位：像素）。</p><p>工况对比：</p><div class="tabcap">表 H4-1</div><table><thead><tr><th>工况</th><th>误差</th></tr></thead><tbody><tr><td>工况1（无畸变+噪声）</td><td>12.5871 mm</td></tr><tr><td>工况2（畸变+校正+噪声）</td><td>12.7355 mm</td></tr><tr><td>差值</td><td>+0.1484 mm</td></tr></tbody></table><p>结论：畸变校正引入的额外误差仅 0.1484 mm（约 1.2%），证明校正算法有效。</p><p>如果只考虑一个相机，则线性三角化（SVD）最小化的是代数误差（‖AX‖），而非几何重投影误差。代数误差在噪声较小时接近重投影误差，但严格的最优解应最小化重投影误差。引入重投影误差的意义在于：</p><p>几何一致性：重投影误差直接反映了三维点在图像上的一致性，单位是像素，物理意义明确。</p><p>最优估计：在图像点噪声为高斯分布时，最小化重投影误差等价于最大似然估计（MLE），可获得统计最优的三维点。</p>

@@ -56,4 +56,5 @@ out/_重构前备份/
 
 # 临时浏览器 profile 与探针脚本（一次性产物，绝不入库）
 out/_agent_tmp/
+out/_test_tmp/
 .scratch/_probe/

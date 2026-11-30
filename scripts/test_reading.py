@@ -45,8 +45,9 @@ return JSON.stringify({top:Math.round(el.getBoundingClientRect().top), hash:loca
 on:on&&on.textContent.trim(), ch:ch&&ch.textContent.trim()});})()"""
 
 JS_SPY = """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+location.hash='#handout!sec-3.1'; await w(1300);
 const p=[...document.querySelectorAll('#hd-main .hd-part')];
-p[6].scrollIntoView(); await w(700);
+p[6].scrollIntoView(); await w(900);
 const on=document.querySelector('#hd-tree .hd-sec.on');
 return JSON.stringify({target:p[6].id, on:on&&on.getAttribute('data-sec')});})()"""
 
@@ -137,6 +138,11 @@ def main():
                 const el=document.getElementById('sec-3.2');
                 const top=el?Math.round(el.getBoundingClientRect().top):null;
                 return JSON.stringify({jumpHash:'#handout!sec-E3', barText:text, backHash:location.hash, secTop:top});})()"""},
+            {"op": "eval", "label": "math", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                location.hash='#handout!sec-3.1'; await w(1400);
+                const m=document.querySelector('#hd-main .hd-body .math');
+                if(!m) return JSON.stringify({err:'no-math'});
+                return JSON.stringify({align:getComputedStyle(m).textAlign});})()"""},
             {"op": "eval", "label": "spy", "await": True, "js": JS_SPY},
             {"op": "shot", "path": os.path.join(SHOTS, "03-滚动联动.png")},
             {"op": "eval", "label": "down", "await": True, "js": JS_DOWN},
@@ -176,6 +182,9 @@ def main():
         c.add("回去后落在那一节的标题上（距顶 40–160 px）",
               rt.get("secTop") is not None and 40 <= (rt.get("secTop") or -999) <= 160,
               "该节距顶 %s px" % rt.get("secTop"))
+
+        mth = json.loads(ev(res, "math") or "{}")
+        c.add("公式块统一居中", mth.get("align") == "center", "text-align=%s" % mth.get("align"))
 
         sp = json.loads(ev(res, "spy") or "{}")
         c.add("滚动到第 7 段后左侧高亮跟着换", sp.get("on") == sp.get("target"),

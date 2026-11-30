@@ -94,11 +94,13 @@
 .hd-body .note b { color: var(--warn); }
 
 /* 公式块：讲义原文是 <div class="math math-rich">，内部用 .fr 叠式分式与 .mx 矩阵 */
+/* 2026-11-29 用户要求「公式统一居中」：原来只有边框没有对齐，公式一律靠左。 */
 .hd-body .math {
   background: var(--n-000); border: 1px solid var(--n-400); border-radius: 6px;
   padding: 10px 14px; margin: 10px 0; overflow-x: auto;
   font-family: Consolas, "Courier New", monospace; font-size: var(--hd-fs-body); line-height: 1.7;
   white-space: pre-wrap; color: var(--n-900);
+  text-align: center;
 }
 .hd-body .math-rich { white-space: normal; }
 .hd-body .fr {

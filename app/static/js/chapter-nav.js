@@ -79,7 +79,7 @@
     } else {
       var s = document.createElement('span');
       s.className = 'hd-start-hint';
-      s.textContent = '已是第一节';
+      s.textContent = '这是本章第一节';
       box.appendChild(s);
     }
     return box;

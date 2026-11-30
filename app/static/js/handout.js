@@ -208,7 +208,8 @@
     }).join('');
     var lastId = secs.length ? secs[secs.length - 1].id : ch.id;
     return head + parts
-      + '<div class="hd-end" data-end="' + esc(lastId) + '">本章读完了 —— 继续往下滚会翻到下一章</div>';
+      /* 2026-11-30：自动翻章已取消，别再写「继续往下滚会翻到下一章」（评审 P1-5） */
+      + '<div class="hd-end" data-end="' + esc(lastId) + '">本章读完了</div>';
   }
 
   /* 滚到某一节：首节回顶，其余滚到该节标题下方一点。 */
@@ -288,6 +289,9 @@
       host.innerHTML = treeHTML(doc, HD.cur.hand);
       main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
       wireImages(main);
+      /* 2026-11-30（评审 P0-1）：交互图是懒加载的，扫描原本只挂在 hashchange 与点击上，
+         首屏直接打开讲义时永远扫不到，画面里一直挂着「未自动载入」。渲染完就主动扫一次。 */
+      if (window.ARCHIFY_SCAN) window.ARCHIFY_SCAN();
       main.scrollTop = 0;
       requestAnimationFrame(function () {
         if (Date.now() < (HD.endUntil || 0)) { window.scrollTo(0, document.documentElement.scrollHeight); return; }
@@ -297,7 +301,7 @@
       });
       var stat = doc.stats || {};
       var sub = $('#vsub');
-      if (sub) sub.textContent = stat.chapters + ' 章 · ' + stat.sections + ' 节 · 正文 '
+      if (sub) sub.textContent = stat.chapters + ' 篇 · ' + stat.sections + ' 节 · 正文 '
         + (stat.chars || 0).toLocaleString() + ' 字';
     }).catch(function (e) {
       main.innerHTML = '<div class="empty sm">讲义读不出来：' + esc(e.message) + '</div>';
@@ -393,6 +397,7 @@
       host.innerHTML = treeHTML(doc, HD.cur.alg);
       main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
       wireImages(main);
+      if (window.ARCHIFY_SCAN) window.ARCHIFY_SCAN();
       requestAnimationFrame(function () {
         if (Date.now() < (HD.endUntil || 0)) { window.scrollTo(0, document.documentElement.scrollHeight); return; }
         var parts = main.querySelectorAll('.hd-part');

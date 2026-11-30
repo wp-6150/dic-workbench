@@ -111,6 +111,19 @@ def main():
             {"op": "shot", "path": os.path.join(SHOTS, "01-整章铺开.png")},
             {"op": "eval", "label": "click_sec", "await": True, "js": JS_CLICK},
             {"op": "shot", "path": os.path.join(SHOTS, "02-点节落点与高亮.png")},
+            {"op": "eval", "label": "pinned", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                const t=document.getElementById('hd-tree');
+                const a=Math.round(t.getBoundingClientRect().top);
+                window.scrollTo(0,2400); await w(500);
+                const b=Math.round(t.getBoundingClientRect().top);
+                location.hash='#handout!sec-4.6'; await w(1500);
+                const on=document.querySelector('#hd-tree .hd-sec.on');
+                const nb=on&&on.getBoundingClientRect(), tb=t.getBoundingClientRect();
+                const vis=!!(nb && nb.top>=tb.top-2 && nb.bottom<=tb.bottom+2);
+                // 这一步借用了第 4 章做「远处那一节」，做完要把位置还回第 3 章，
+                // 否则后面的「章末下一章」会落在全书最后一章上（实测踩过）。
+                location.hash='#handout!sec-3.1'; await w(1200);
+                return JSON.stringify({a,b,vis,bar:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--top-h'))});})()"""},
             {"op": "eval", "label": "spy", "await": True, "js": JS_SPY},
             {"op": "shot", "path": os.path.join(SHOTS, "03-滚动联动.png")},
             {"op": "eval", "label": "down", "await": True, "js": JS_DOWN},
@@ -135,6 +148,13 @@ def main():
               top is not None and abs(top - 88) <= 20, "实际 top=%s" % top)
         c.add("点节后左侧该节高亮", (cs.get("on") or "").startswith("3.3"), "实际：%s" % cs.get("on"))
         c.add("点节后左侧该章同时高亮", "第3章" in (cs.get("ch") or ""), "实际：%s" % cs.get("ch"))
+
+        pin = json.loads(ev(res, "pinned") or "{}")
+        c.add("滚页面时左侧目录不动（固定）", pin.get("a") == pin.get("b") and pin.get("a") is not None,
+              "滚动前 y=%s 滚动后 y=%s" % (pin.get("a"), pin.get("b")))
+        c.add("目录不压在顶栏下面", (pin.get("a") or 0) >= (pin.get("bar") or 0),
+              "目录 y=%s 顶栏=%s" % (pin.get("a"), pin.get("bar")))
+        c.add("换到远处那一节后，当前节仍留在目录框内", pin.get("vis") is True, "可见=%s" % pin.get("vis"))
 
         sp = json.loads(ev(res, "spy") or "{}")
         c.add("滚动到第 7 段后左侧高亮跟着换", sp.get("on") == sp.get("target"),

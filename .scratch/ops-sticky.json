@@ -1,0 +1,25 @@
+{
+ "port": 9333,
+ "ops": [
+  {
+   "op": "viewport",
+   "width": 1764,
+   "height": 922
+  },
+  {
+   "op": "goto",
+   "url": "http://127.0.0.1:8000/?v=40#handout!sec-2.2",
+   "settle": 2500
+  },
+  {
+   "op": "reload",
+   "settle": 3000
+  },
+  {
+   "op": "eval",
+   "await": true,
+   "label": "sticky",
+   "js": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));\n     const t=document.getElementById('hd-tree');\n     const before=Math.round(t.getBoundingClientRect().top);\n     window.scrollTo(0,1800); await w(400);\n     const after=Math.round(t.getBoundingClientRect().top);\n     // 找出会让 sticky 失效的祖先（有 overflow 且有高度的）\n     let bad=[], p=t.parentElement;\n     while(p && p!==document.body){const cs=getComputedStyle(p);\n       if(cs.overflow!=='visible'||cs.overflowY!=='visible') bad.push(p.className||p.id);\n       p=p.parentElement;}\n     return JSON.stringify({before, after, pageY:Math.round(window.scrollY), badAncestors:bad,\n       topH:getComputedStyle(document.documentElement).getPropertyValue('--top-h').trim()});})()"
+  }
+ ]
+}

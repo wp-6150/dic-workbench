@@ -865,6 +865,12 @@
           if (all[i].getAttribute('data-sec') === secId) { next = all[i]; break; }
         }
         if (next) next.classList.add('on');
+        /* 目录固定之后，当前节可能落在目录框外面 —— 只滚目录自己，不带动整页。 */
+        if (next) {
+          var nb = next.getBoundingClientRect(), tb = tree.getBoundingClientRect();
+          if (nb.top < tb.top + 8) tree.scrollTop += nb.top - tb.top - 8;
+          else if (nb.bottom > tb.bottom - 8) tree.scrollTop += nb.bottom - tb.bottom + 8;
+        }
         var chId = next ? next.getAttribute('data-ch') : null;
         var chOn = tree.querySelector('.hd-ch.on');
         if (chOn && chOn.getAttribute('data-ch') !== chId) chOn.classList.remove('on');

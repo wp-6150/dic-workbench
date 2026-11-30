@@ -14,9 +14,14 @@
 @media (max-width: 1100px) { .hd-wrap { grid-template-columns: 1fr; } }
 
 .hd-tree {
-  position: sticky; top: 0;
-  max-height: calc(100vh - 120px);
+  /* 2026-11-29：目录固定，不跟正文一起滚。
+     原来 top:0 会让它钻到 56px 那条顶栏底下（实测首行被盖住），改成贴在顶栏下方；
+     高度按「视口 − 顶栏 − 上下留白」算，超出部分在框内自己滚。 */
+  position: sticky;
+  top: calc(var(--top-h) + 12px);
+  max-height: calc(100vh - var(--top-h) - 36px);
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--n-400);
   border-radius: 10px;
   background: var(--n-150);

@@ -1,0 +1,10 @@
+S0：给后端建「接口账本」（拆 server.py 前的安全绳）
+
+- 新增 scripts/snapshot_api.py：把 dic.db 拷成临时库 → 起服务 → 记录 36 条路由里
+  18 个 GET 接口的**返回形状**（键名/类型/数组元素形状，不记数值）→ scripts/api_snapshot.json。
+  --write 重拍，--check 比对，漂移退出码 1。
+- 并入 scripts/accept.py 作为第 10 条验收句（收尾一条命令就能守住）。
+- 负向验证：把一个返回字段改名 → 报 1 处；删掉一个路由 → 报 2 处（新增+缺失）；改回 → 全绿。
+- 自测时踩到自己的 bug：JSON 读回来是 list、内存里是 tuple，直接比永远不等 → 全量假报，已修。
+
+accept 9 → 10 条，全绿。AGENTS.md 规则表与「收尾只跑一条」说明同步。

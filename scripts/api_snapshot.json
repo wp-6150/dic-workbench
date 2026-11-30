@@ -1,0 +1,561 @@
+{
+ "route_count": 36,
+ "routes": {
+  "/api/algebra": [
+   200,
+   {
+    "book": "string",
+    "chapters": [
+     {
+      "file": "string",
+      "id": "string",
+      "intro_text": "string",
+      "kind": "string",
+      "no": "null",
+      "order": "number",
+      "sections": [
+       {
+        "figures": [],
+        "html": "string",
+        "id": "string",
+        "num": "string",
+        "subs": [],
+        "text": "string",
+        "title": "string"
+       }
+      ],
+      "title": "string",
+      "volume": "string"
+     }
+    ],
+    "generated_at": "string",
+    "schema": "string",
+    "stats": {
+     "chapters": "number",
+     "chars": "number",
+     "sections": "number"
+    }
+   }
+  ],
+  "/api/bootstrap": [
+   200,
+   {
+    "animations": {
+     "items": {
+      "t02": {
+       "control": {
+        "label": "string",
+        "max": "number",
+        "min": "number",
+        "step": "number",
+        "unit": "string",
+        "value": "number"
+       },
+       "foot": "string",
+       "kind": "string",
+       "lead": "string",
+       "note": "string",
+       "predict": {
+        "a": "string",
+        "q": "string"
+       },
+       "title": "string"
+      },
+      "t03": {
+       "control": {
+        "label": "string",
+        "max": "number",
+        "min": "number",
+        "step": "number",
+        "unit": "string",
+        "value": "number"
+       },
+       "foot": "string",
+       "kind": "string",
+       "lead": "string",
+       "note": "string",
+       "predict": {
+        "a": "string",
+        "q": "string"
+       },
+       "title": "string"
+      }
+     },
+     "note": "string",
+     "schema": "number"
+    },
+    "code_refs": {
+     "count": "number",
+     "items": [
+      {
+       "code": "string",
+       "file": "string",
+       "formula": "string",
+       "func": "string",
+       "name": "string",
+       "section": "string",
+       "src": "string",
+       "what": "string"
+      }
+     ],
+     "note": "string",
+     "schema": "number"
+    },
+    "conflicts": [],
+    "course": {
+     "final": "string",
+     "interfaces": [
+      {
+       "fmt": "string",
+       "from": "string",
+       "name": "string",
+       "to": "string"
+      }
+     ],
+     "parts": [
+      {
+       "desc": "string",
+       "id": "string",
+       "libs": "string",
+       "modules": "string",
+       "name": "string"
+      }
+     ],
+     "title": "string"
+    },
+    "drafts": [],
+    "figures": {
+     "items": [
+      {
+       "bytes": "number",
+       "caption": "string",
+       "chapter": "string",
+       "file": "string",
+       "h": "number",
+       "id": "string",
+       "label": "string",
+       "part": "string",
+       "section": "string",
+       "seq": "number",
+       "src": "string",
+       "terms": [],
+       "w": "number"
+      }
+     ],
+     "note": "string",
+     "schema": "number",
+     "source": "string",
+     "source_sha256": "string"
+    },
+    "flows": {
+     "A": [
+      {
+       "accept": "string",
+       "call": "string",
+       "id": "string",
+       "in": "string",
+       "name": "string",
+       "no": "number",
+       "out": "string",
+       "state": "string",
+       "trap": "string"
+      }
+     ],
+     "B": [
+      {
+       "accept": "string",
+       "call": "string",
+       "id": "string",
+       "in": "string",
+       "name": "string",
+       "no": "number",
+       "out": "string",
+       "state": "string",
+       "trap": "string"
+      }
+     ],
+     "C": [
+      {
+       "accept": "string",
+       "call": "string",
+       "id": "string",
+       "in": "string",
+       "name": "string",
+       "no": "number",
+       "out": "string",
+       "state": "string",
+       "trap": "string"
+      }
+     ]
+    },
+    "handouts": [],
+    "labs": [
+     {
+      "created_at": "string",
+      "data": [],
+      "deleted_at": "null",
+      "goal": "string",
+      "id": "string",
+      "method": "string",
+      "name": "string",
+      "origin": "string",
+      "owner": "string",
+      "part": "string",
+      "results": [],
+      "seq": "number",
+      "status": "string",
+      "steps": [
+       {
+        "做什么": "string",
+        "怎么做": "string"
+       }
+      ],
+      "tags": [
+       "string"
+      ],
+      "updated_at": "string"
+     }
+    ],
+    "server_time": "string",
+    "syncs": [],
+    "tasks": [],
+    "terms": [
+     {
+      "chapter": "string",
+      "code": "string",
+      "def": "string",
+      "en": "string",
+      "formula": "string",
+      "group": "string",
+      "id": "string",
+      "part": "string",
+      "plain": "string",
+      "prereq": [],
+      "quiz": "string",
+      "section": "string",
+      "term": "string"
+     }
+    ],
+    "upload_types": [
+     {
+      "desc": "string",
+      "ext": [
+       "string"
+      ],
+      "id": "string",
+      "name": "string"
+     }
+    ],
+    "uploads": []
+   }
+  ],
+  "/api/calib/{lid}": [
+   200,
+   {
+    "done": {
+     "cameras": "bool",
+     "mono_L": "bool",
+     "mono_R": "bool",
+     "stereo": "bool"
+    },
+    "items": []
+   }
+  ],
+  "/api/export/dossier": [
+   200,
+   "not-json"
+  ],
+  "/api/feedback": [
+   200,
+   []
+  ],
+  "/api/guide": [
+   200,
+   {
+    "guide": {
+     "chapters": [
+      {
+       "books": [
+        {
+         "done": "number",
+         "intro": "string",
+         "no": "null",
+         "sections": [
+          "deep"
+         ],
+         "title": "string",
+         "total": "number"
+        }
+       ],
+       "done": "number",
+       "id": "string",
+       "part": "string",
+       "percent": "number",
+       "placeholder": "string",
+       "source": "string",
+       "title": "string",
+       "total": "number"
+      }
+     ],
+     "generated_at": "string",
+     "schema": "string"
+    },
+    "rows": [],
+    "stats": {
+     "read": "number",
+     "sections": "number"
+    }
+   }
+  ],
+  "/api/handout": [
+   200,
+   {
+    "algebra_ids": [
+     "string"
+    ],
+    "chapters": [
+     {
+      "file": "string",
+      "id": "string",
+      "intro_text": "string",
+      "kind": "string",
+      "no": "null",
+      "order": "number",
+      "sections": [
+       {
+        "figures": [
+         {
+          "label": "deep",
+          "src": "deep"
+         }
+        ],
+        "html": "string",
+        "id": "string",
+        "num": "string",
+        "subs": [],
+        "text": "string",
+        "title": "string"
+       }
+      ],
+      "title": "string",
+      "volume": "string"
+     }
+    ],
+    "generated_at": "string",
+    "missing_images": [],
+    "schema": "string",
+    "source": "string",
+    "stats": {
+     "chapters": "number",
+     "chars": "number",
+     "sections": "number",
+     "subs": "number"
+    }
+   }
+  ],
+  "/api/health": [
+   200,
+   {
+    "conflict_open": "number",
+    "draft_draft": "number",
+    "feedback_all": "number",
+    "feedback_new": "number",
+    "handout": "number",
+    "lab": "number",
+    "latency_ms": "number",
+    "path": "string",
+    "recite": "number",
+    "recite_mastered": "number",
+    "size": "number",
+    "tables": [
+     "string"
+    ],
+    "task_open": "number",
+    "upload_log": "number"
+   }
+  ],
+  "/api/lab-files/{fid}/download": [
+   404,
+   {
+    "detail": {
+     "error": "string",
+     "todo": "string"
+    }
+   }
+  ],
+  "/api/labs": [
+   200,
+   [
+    {
+     "created_at": "string",
+     "data": [],
+     "deleted_at": "null",
+     "goal": "string",
+     "id": "string",
+     "method": "string",
+     "name": "string",
+     "origin": "string",
+     "owner": "string",
+     "part": "string",
+     "results": [],
+     "seq": "number",
+     "status": "string",
+     "steps": [
+      {
+       "做什么": "string",
+       "怎么做": "string"
+      }
+     ],
+     "tags": [
+      "string"
+     ],
+     "updated_at": "string"
+    }
+   ]
+  ],
+  "/api/labs/deleted": [
+   200,
+   []
+  ],
+  "/api/labs/export": [
+   200,
+   {
+    "count": "number",
+    "exported_at": "string",
+    "kind": "string",
+    "labs": [
+     {
+      "created_at": "string",
+      "data": [],
+      "deleted_at": "null",
+      "goal": "string",
+      "id": "string",
+      "method": "string",
+      "name": "string",
+      "origin": "string",
+      "owner": "string",
+      "part": "string",
+      "results": [],
+      "seq": "number",
+      "status": "string",
+      "steps": [
+       {
+        "做什么": "string",
+        "怎么做": "string"
+       }
+      ],
+      "tags": [
+       "string"
+      ],
+      "updated_at": "string"
+     }
+    ],
+    "version": "number"
+   }
+  ],
+  "/api/labs/{lid}/captures": [
+   200,
+   []
+  ],
+  "/api/labs/{lid}/files": [
+   200,
+   []
+  ],
+  "/api/lan": [
+   200,
+   {
+    "ifaces": [
+     {
+      "iface": "string",
+      "ip": "string",
+      "recommended": "bool",
+      "virtual": "bool"
+     }
+    ],
+    "ips": [
+     "string"
+    ],
+    "port": "number"
+   }
+  ],
+  "/api/learn/records": [
+   200,
+   {
+    "mastery": [],
+    "rows": [],
+    "stats": {
+     "cards": "number",
+     "mastered": "number",
+     "mastered_cards": "number",
+     "total": "number"
+    }
+   }
+  ],
+  "/api/overview": [
+   200,
+   {
+    "activity": [],
+    "capabilities": {
+     "conflict_open": "number",
+     "draft_pending": "number",
+     "lab_blocked": "number",
+     "lab_doing": "number",
+     "lab_total": "number",
+     "sample_active": "number",
+     "task_doing": "number",
+     "task_open": "number",
+     "upload_total": "number"
+    },
+    "next_step": "null",
+    "owners": {
+     "未指派": "number"
+    },
+    "parts": {
+     "A": {
+      "labs": "number",
+      "labs_blocked": "number",
+      "labs_done": "number",
+      "labs_running": "number",
+      "steps_blocked": "number",
+      "steps_doing": "number",
+      "steps_done": "number",
+      "steps_total": "number"
+     },
+     "B": {
+      "labs": "number",
+      "labs_blocked": "number",
+      "labs_done": "number",
+      "labs_running": "number",
+      "steps_blocked": "number",
+      "steps_doing": "number",
+      "steps_done": "number",
+      "steps_total": "number"
+     },
+     "C": {
+      "labs": "number",
+      "labs_blocked": "number",
+      "labs_done": "number",
+      "labs_running": "number",
+      "steps_blocked": "number",
+      "steps_doing": "number",
+      "steps_done": "number",
+      "steps_total": "number"
+     }
+    },
+    "reviews": [],
+    "server_time": "string",
+    "task_owners": {}
+   }
+  ],
+  "/api/params-refs": [
+   200,
+   {
+    "hint": "string",
+    "refs": [],
+    "scanned": [
+     "string"
+    ]
+   }
+  ]
+ }
+}

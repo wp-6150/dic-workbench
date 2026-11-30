@@ -152,6 +152,93 @@ def install(app) -> None:
             raise _err(500, "打不开资源管理器", str(e))
         return {"ok": True, "opened": d}
 
+
+    # ---------------- 三段式标定：获取相机 → 单目标定 → 双目标定 ----------------
+    # 用户决策 11：三段各一个接口，页面按向导走，每步记一次结果。
+    # 顺序是硬的：没确认相机不能做单目标定，两台没都单目标定完不能做双目标定。
+    STAGES = ("cameras", "mono", "stereo")
+
+    def _stage_rows(conn, lid):
+        return {r["id"]: dict(r) for r in conn.execute(
+            "SELECT * FROM calib_stage WHERE lab_id=?", (lid,))}
+
+    def _stage_state(conn, lid):
+        rows = conn.execute("SELECT stage, side, payload FROM calib_stage WHERE lab_id=?",
+                            (lid,)).fetchall()
+        done = {"cameras": False, "mono_L": False, "mono_R": False, "stereo": False}
+        for r in rows:
+            if r["stage"] == "cameras":
+                done["cameras"] = True
+            elif r["stage"] == "mono":
+                done["mono_" + (r["side"] or "L")] = True
+            elif r["stage"] == "stereo":
+                done["stereo"] = True
+        return done
+
+    def _upsert(conn, lid, stage, side, payload):
+        rows = conn.execute(
+            "SELECT id FROM calib_stage WHERE lab_id=? AND stage=? AND side=?",
+            (lid, stage, side)).fetchone()
+        if rows:
+            conn.execute("UPDATE calib_stage SET payload=?, updated_at=? WHERE id=?",
+                         (json.dumps(payload, ensure_ascii=False), _now(), rows["id"]))
+        else:
+            conn.execute(
+                "INSERT INTO calib_stage(id,lab_id,stage,side,payload,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?)",
+                ("cs-" + uuid.uuid4().hex[:10], lid, stage, side,
+                 json.dumps(payload, ensure_ascii=False), _now(), _now()))
+
+    @app.get("/api/calib/{lid}")
+    def api_calib_state(lid: str):
+        conn = db.connect()
+        _need_lab(conn, lid)
+        rows = conn.execute(
+            "SELECT stage, side, payload, updated_at FROM calib_stage WHERE lab_id=? "
+            "ORDER BY created_at", (lid,)).fetchall()
+        return {"done": _stage_state(conn, lid),
+                "items": [{"stage": r["stage"], "side": r["side"],
+                           "payload": json.loads(r["payload"] or "{}"),
+                           "updated_at": r["updated_at"]} for r in rows]}
+
+    @app.post("/api/calib/{lid}/cameras")
+    def api_calib_cameras(lid: str, payload: Optional[dict] = None):
+        conn = db.connect()
+        _need_lab(conn, lid)
+        cams = (payload or {}).get("cameras") or []
+        if not isinstance(cams, list) or len(cams) < 2:
+            raise _err(400, "至少要有两台相机", "左右各一台才谈得上双目标定；只有一台请用单目标定")
+        with db.tx() as c:
+            _upsert(c, lid, "cameras", "", {"cameras": cams})
+        return {"ok": True, "stage": "cameras", "count": len(cams)}
+
+    @app.post("/api/calib/{lid}/mono")
+    def api_calib_mono(lid: str, payload: Optional[dict] = None):
+        conn = db.connect()
+        _need_lab(conn, lid)
+        side = ((payload or {}).get("side") or "").upper()
+        if side not in ("L", "R"):
+            raise _err(400, "要说明是哪一台相机", "side 只能填 L 或 R")
+        if not _stage_state(conn, lid)["cameras"]:
+            raise _err(409, "先做第 1 段：获取相机",
+                       "顺序是硬的 —— 没确认哪两台相机，后面标出来的内参不知道该绑谁")
+        body = {k: (payload or {}).get(k) for k in ("fx", "fy", "cx", "cy", "dist", "rms", "images", "note")}
+        with db.tx() as c:
+            _upsert(c, lid, "mono", side, body)
+        return {"ok": True, "stage": "mono", "side": side}
+
+    @app.post("/api/calib/{lid}/stereo")
+    def api_calib_stereo(lid: str, payload: Optional[dict] = None):
+        conn = db.connect()
+        _need_lab(conn, lid)
+        st = _stage_state(conn, lid)
+        if not (st["mono_L"] and st["mono_R"]):
+            raise _err(409, "两台相机还没各做完单目标定",
+                       "双目标定解的是两台相机之间的 R、t，它假设各自内参已经准了；先把 L、R 都标完")
+        body = {k: (payload or {}).get(k) for k in ("R", "t", "baseline_mm", "rms", "images", "note")}
+        with db.tx() as c:
+            _upsert(c, lid, "stereo", "", body)
+        return {"ok": True, "stage": "stereo"}
     # ---------------- 方案上传 ----------------
     @app.get("/api/labs/{lid}/files")
     def api_lab_files(lid: str):

@@ -348,3 +348,95 @@
 @media (prefers-reduced-motion: reduce) {
   .hd-next, .hd-prev { transition: none; }
 }
+
+/* ============================================================
+   按《重庆交通大学本科毕业论文（设计）模板》的排版规格对齐正文区
+   （2026-11-30，用户提供模板要求「参考它的格式」）
+   规格原文摘录：
+     · 章标题：黑体，小三相（15pt），1.5 倍行距，段后 1 行，居中
+     · 节标题：黑体，四号（14pt），1.5 倍行距，段前 0.5 行，居左
+     · 三级标题：黑体，小四（12pt），1.5 倍行距，段前 0.5 行
+     · 正文：中文宋体小四（12pt），英文 Times New Roman 12，行距固定值 22 磅，
+             段前段后 0，首行缩进 2 个汉字
+     · 图名/表名：宋体五号（10.5pt），居中；图名在图下、表名在表上，分章编号
+     · 参考文献：宋体五号，固定 22 磅
+   ============================================================ */
+:root {
+  --sem-body: 12pt;        /* 小四 */
+  --sem-line: 22pt;        /* 固定行距 22 磅 */
+  --sem-h1: 15pt;          /* 小三 */
+  --sem-h2: 14pt;          /* 四号 */
+  --sem-h3: 12pt;          /* 小四 */
+  --sem-cap: 10.5pt;       /* 五号 */
+  --sem-song: "SimSun", "宋体", "Songti SC", serif;
+  --sem-hei: "SimHei", "黑体", "Heiti SC", "Microsoft YaHei", sans-serif;
+  --sem-rom: "Times New Roman", "SimSun", serif;
+}
+
+.hd-body {
+  font-family: var(--sem-song);
+  font-size: var(--sem-body);
+  line-height: var(--sem-line);
+  color: var(--n-900);
+}
+/* 正文段落：首行缩进两个汉字，段前后 0 */
+.hd-body p { text-indent: 2em; margin: 0; font-family: var(--sem-rom); }
+.hd-body p.no-indent, .hd-body .math + p { text-indent: 2em; }
+/* 列表不缩进首行（缩了反而错位） */
+.hd-body ul, .hd-body ol, .hd-body li { text-indent: 0; }
+/* 节标题（1.1 / 1.2 …）：黑体四号，居左，段前 0.5 行 */
+.hd-ptitle {
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h2);
+  line-height: 1.5;
+  margin: 12pt 0 6pt;      /* 段前 0.5 行 ≈ 12pt */
+  padding-bottom: 0;
+  border-bottom: 0;
+  text-align: left;
+}
+/* 小节标题（1.1.1 …）：黑体小四 */
+.hd-body h3 {
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h3);
+  line-height: 1.5;
+  margin: 12pt 0 6pt;
+  color: var(--n-900);
+}
+/* 图名 / 表名：宋体五号，居中 */
+.hd-body figcaption, .hd-body .tabcap {
+  font-family: var(--sem-song);
+  font-size: var(--sem-cap);
+  line-height: 1.5;
+  text-align: center;
+  text-indent: 0;
+  margin: 6pt 0;
+  color: var(--n-800);
+}
+/* 公式：整行居中（模板要求），字距放宽一点更好读 */
+.hd-body .math {
+  font-family: var(--sem-rom);
+  font-size: var(--sem-body);
+  line-height: 1.6;
+  margin: 8pt 0;
+  text-indent: 0;
+}
+/* 说明 / 提示 / 名词卡：跟正文同字号，不缩进首行 */
+.hd-body .why, .hd-body .note, .hd-body .term, .hd-body .term dd, .hd-body .term dt {
+  font-family: var(--sem-song);
+  font-size: var(--sem-cap);
+  text-indent: 0;
+}
+.hd-body .term .name { font-family: var(--sem-hei); }
+/* 表格正文：宋体五号，与图名同档 */
+.hd-body table { font-family: var(--sem-song); font-size: var(--sem-cap); }
+
+/* 章标题（第 N 章 …）：黑体小三，居中，段后 1 行（模板：章标题规格） */
+.hd-crumb { text-align: center; margin: 0 0 18pt; }
+.hd-crumb b {
+  display: block;
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h1);
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--n-900);
+}

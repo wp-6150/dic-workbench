@@ -162,6 +162,36 @@ def main():
             # 归档 → 出现恢复按钮
         ]
         # ---- 标定三步：起点未完成 → 依次记录 → 全部完成（顺序强制另用 API 验） ----
+        # ---- 三块真 Tab + 空状态给下一步（评审 P1-6 / P1-7）----
+        res_tab = run_ops([
+            {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
+            {"op": "reload", "settle": 3000},
+            {"op": "eval", "label": "tab", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                await w(600);
+                const tabs=[...document.querySelectorAll('.lab-tab')];
+                const on=()=>['rec','shots','files'].filter(k=>{const p=document.getElementById('lab-pane-'+k);
+                  return p&&!p.classList.contains('hide');});
+                const a=on();
+                const b0=tabs[1]; b0.click(); await w(350); const b=on();
+                const aria=tabs.map(t=>t.getAttribute('aria-selected'));
+                tabs[2].click(); await w(500);
+                const empty=(document.getElementById('lab-file-list')||{}).textContent||'';
+                tabs[0].click(); await w(400);
+                const recEmpty=(document.getElementById('lab-rec')||{}).textContent||'';
+                return JSON.stringify({n:tabs.length, roles:tabs.map(t=>t.getAttribute('role')), a, b, aria,
+                  fileHint:empty.indexOf('选择文件')>=0, recHint:recEmpty.indexOf('「编辑」')>=0});})()"""},
+            {"op": "shot", "path": os.path.join(SHOTS, "06-实验页Tab.png")},
+        ])
+        page_errors += list(res_tab.get("pageErrors") or [])
+        tb2 = json.loads(ev(res_tab, "tab") or "{}")
+        c.add("实验页三块是真 Tab（role=tab，可切换）",
+              tb2.get("n") == 3 and set(tb2.get("roles") or []) == {"tab"} and tb2.get("a") == ["rec"],
+              "标签 %s；初始显示 %s" % (tb2.get("n"), tb2.get("a")))
+        c.add("点「照片」只显示照片面板", tb2.get("b") == ["shots"], "切到 %s" % tb2.get("b"))
+        c.add("aria-selected 跟着切换", (tb2.get("aria") or [])[1] == "true", "aria=%s" % tb2.get("aria"))
+        c.add("方案为空时告诉你下一步怎么传", tb2.get("fileHint") is True, "")
+        c.add("记录为空时告诉你去点「编辑」", tb2.get("recHint") is True, "")
+
         res_calib = run_ops([
             {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
             {"op": "reload", "settle": 3000},

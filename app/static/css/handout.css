@@ -440,3 +440,15 @@
   font-weight: 700;
   color: var(--n-900);
 }
+
+/* 实验页的三块真 Tab（2026-11-30 评审 P1-6） */
+.lab-tabs { display: flex; gap: 4px; margin: 10px 0 14px; border-bottom: 1px solid var(--n-300); }
+.lab-tab {
+  font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
+  color: var(--n-700); background: transparent; border: 0;
+  padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.lab-tab:hover { color: var(--n-900); }
+.lab-tab.on { color: var(--n-900); border-bottom-color: var(--accent); }
+.lab-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab-pane.hide { display: none; }

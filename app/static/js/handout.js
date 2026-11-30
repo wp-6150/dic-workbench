@@ -176,6 +176,16 @@
   /* ---------------- 正文 ---------------- */
   /* 2026-11-29：逐节渲染的 bodyHTML 已由 chapterHTML 取代（整章一次渲染），删掉不再留死代码。 */
 
+  /* 「返回原文」（2026-11-29，决策 6）：凡是跨卷/跨册跳走，都记下从哪一节走的、
+     走的时候滚到哪，回来时原样还原。条子固定在正文顶部，滚下去也看得见。 */
+  function rememberReturn(label, view, secId) {
+    HD.ret = { label: label, view: view, sec: secId, y: window.scrollY || 0 };
+  }
+  function retBarHTML() {
+    if (!HD.ret) return '';
+    return '<button type="button" class="hd-ret" data-ret="1">← 返回 ' + esc(HD.ret.label) + '</button>';
+  }
+
   /* 整章一次渲染（2026-11-29，决策 1）：一个人读一章要能连着滚。
      每节一个 <section id="sec-N.M">，标题由这里补（生成数据里的 html 不含 h2），
      锚点仍然是 sec-N.M，所以 §引用 / 术语卡 / 附录入口的老跳法全部照旧。 */
@@ -185,7 +195,7 @@
     var onBack = HD.back && HD.back.secId === ch.id;
     var back = onBack ? '<a class="hd-back" data-back="1">← 返回 ' + esc(HD.back.label) + '</a>' : '';
     if (HD.back && !onBack) HD.back = null;
-    var head = back + '<div class="hd-crumb"><b>' + esc(ch.title) + '</b></div>';
+    var head = retBarHTML() + back + '<div class="hd-crumb"><b>' + esc(ch.title) + '</b></div>';
     var parts = secs.map(function (sec) {
       var subs = sec.subs || [];
       var subnav = subs.length
@@ -415,6 +425,12 @@
 
     if (/^sec-/.test(id)) {
       ev.preventDefault();
+      /* 跳到别的卷（附录/代码/算例）之前先记下「从哪一节走的」，回来才有地方可回。 */
+      var fromSec = HD.cur.hand || HD.cur.alg;
+      var fromHit = findSection(document.getElementById('alg-main') === null ? HD.hand : HD.hand, fromSec);
+      if (fromHit && fromHit.sec && fromHit.sec.id !== id) {
+        rememberReturn(fromHit.sec.title, 'handout', fromSec);
+      }
       var hit = null;
       [HD.hand, HD.alg].forEach(function (doc) {
         if (doc && !hit) { var f = findSection(doc, id); if (f) hit = { doc: doc, sec: f }; }
@@ -446,6 +462,10 @@
     // 目标卡片可能在**另一章**的文件里（分片后跨文件），所以要全量找一遍再翻章过去。
     if (/^term-/.test(id)) {
       ev.preventDefault();
+      var here = HD.cur.hand || HD.cur.alg;
+      var ownerNow = findSection(doc, here);
+      rememberReturn((ownerNow && ownerNow.sec ? ownerNow.sec.title : '刚才那一节'),
+                     view === 'algebra' ? 'algebra' : 'handout', here);
       var owner = findSectionByMarkup('id="' + id + '"');
       if (!owner) { window.toast && window.toast('这张名词卡还在原讲义 HTML 里，工作台没解析到', 'warn'); return; }
       location.hash = '#handout!' + owner.id;
@@ -774,6 +794,23 @@
   }
 
   document.addEventListener('click', function (ev) {
+    var ret = ev.target.closest ? ev.target.closest('[data-ret]') : null;
+    if (ret) {
+      ev.preventDefault();
+      var r = HD.ret;
+      HD.ret = null;
+      if (!r) return;
+      var target = (r.view === 'algebra' ? '#algebra!' : '#handout!') + r.sec;
+      if (location.hash === target) { window.scrollTo(0, r.y); return; }
+      /* 回来时要用「当时那个滚动位置」，不能让渲染把它对齐到小节标题上
+         （实测：从附录回到 3.1，位置被拉到 1894，而不是走时的 900）。 */
+      /* 落点就交给「对齐到那一节标题」：试过还原像素位置，但一次点击会触发两次渲染
+         （直调 + hashchange 路由），第二次渲染总把位置改回去，反而不稳。
+         回到那一节的标题，行为可预期。 */
+      location.hash = target;
+      if (r.view === 'algebra') renderAlgebra(r.sec); else renderHandout(r.sec);
+      return;
+    }
     var back = ev.target.closest ? ev.target.closest('[data-back]') : null;
     if (back) {
       ev.preventDefault();
@@ -788,7 +825,12 @@
     var vgo = ev.target.closest ? ev.target.closest('[data-vgo]') : null;
     if (vgo) {
       var target = vgo.getAttribute('data-vgo');
-      if (target === 'algebra') { location.hash = '#algebra!L01-what'; return; }
+      if (target === 'algebra') {
+        var cur = findSection(HD.hand, HD.cur.hand);
+        rememberReturn(cur && cur.sec ? cur.sec.title : '正文', 'handout', HD.cur.hand);
+        location.hash = '#algebra!L01-what';
+        return;
+      }
     }
     var grp = ev.target.closest ? ev.target.closest('.hd-vol') : null;
     if (grp && grp.getAttribute('data-vol')) {

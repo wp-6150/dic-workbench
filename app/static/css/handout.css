@@ -199,6 +199,18 @@
 }
 .hd-tree .hd-ch.on { background: var(--n-200); font-weight: 600; }
 
+/* 「返回原文」：固定在正文顶部，滚下去也不消失（2026-11-29 决策 6） */
+.hd-ret {
+  position: sticky; top: calc(var(--top-h) + 4px); z-index: 6;
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0 0 12px; padding: 6px 14px;
+  font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
+  color: var(--n-900); background: var(--n-000);
+  border: 1px solid var(--n-400); border-radius: var(--r-pill, 999px);
+  cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / .08);
+}
+.hd-ret:hover { border-color: var(--accent); }
+
 /* 六分卷（2026-11-29）：一本书六个可折叠卷头，卷下才是章与节 */
 .hd-vol {
   display: flex; gap: 6px; align-items: center;

@@ -83,7 +83,8 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
             missing_imgs.extend(intro_miss)
             sec_out.append({
                 "id": "intro-" + (it.get("id") or "ch"),
-                "num": "", "title": (it.get("title", "") + " · 本章导语"),
+                # 2026-11-30：原来拼成「章名 · 本章导语」，页面上章标题下面又重复一遍章名（评审 P1-5）
+                "num": "", "title": "本章导语",
                 "html": intro_html,
                 "text": intro_text, "figures": figures_in(intro), "subs": [],
             })

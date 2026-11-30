@@ -156,6 +156,13 @@ def main():
                   left:Math.round(b.left-m.left), right:Math.round(m.right-b.right)});})()"""},
             {"op": "viewport", "width": 1764, "height": 922},
             {"op": "reload", "settle": 2500},
+            # ②e 首屏交互图必须自己挂上（评审 P0-1：原来要点了目录才出现）
+            {"op": "eval", "label": "archify", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                location.hash='#handout!sec-0.1'; await w(2200);
+                const emb=document.querySelectorAll('#hd-main .archify-embed').length;
+                const ifr=document.querySelectorAll('#hd-main .archify-embed iframe').length;
+                const hint=(document.querySelector('#hd-main .archify-fallback')||{}).textContent||'';
+                return JSON.stringify({emb, ifr, fallback:hint.length>0});})()"""},
             {"op": "eval", "label": "spy", "await": True, "js": JS_SPY},
             {"op": "shot", "path": os.path.join(SHOTS, "03-滚动联动.png")},
             {"op": "eval", "label": "down", "await": True, "js": JS_DOWN},
@@ -203,6 +210,12 @@ def main():
         c.add("2559 宽屏下正文栏不再挤在左边（≥1000px 且左右留白接近）",
               (wd.get("bw") or 0) >= 1000 and abs((wd.get("left") or 0) - (wd.get("right") or 9999)) <= 60,
               "宽 %s；左 %s / 右 %s" % (wd.get("bw"), wd.get("left"), wd.get("right")))
+
+        ax = json.loads(ev(res, "archify") or "{}")
+        c.add("首屏交互图自己挂上（不点目录也有 iframe）",
+              (ax.get("emb") or 0) >= 1 and ax.get("ifr") == ax.get("emb"),
+              "嵌入 %s / iframe %s" % (ax.get("emb"), ax.get("ifr")))
+        c.add("首屏不再挂「未自动载入」的失败文案", ax.get("fallback") is False, "失败文案=%s" % ax.get("fallback"))
 
         sp = json.loads(ev(res, "spy") or "{}")
         c.add("滚动到第 7 段后左侧高亮跟着换", sp.get("on") == sp.get("target"),

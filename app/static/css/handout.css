@@ -283,6 +283,15 @@
 /* 长行可读性：只约束文字块，表格 / 公式 / 代码仍可横向滚动，不被挤窄 */
 .hd-body > p, .hd-body > ul, .hd-body > ol,
 .hd-body > .why, .hd-body > .note, .hd-body > .term { max-width: var(--hd-measure); }
+
+/* 2026-11-30：宽屏（≥1600px）上正文被 72ch 卡在左边，右侧整片空白（用户截图指出）。
+   处理：正文栏放到 1120px 并在剩余空间里居中，行内元素不再各自套 72ch ——
+   这样留白分到两边，读长句也不会一眼横跨两千像素。 */
+@media (min-width: 1600px) {
+  .hd-body { max-width: 1120px; margin-inline: auto; }
+  .hd-body > .why, .hd-body > .note, .hd-body > .term, .hd-body p, .hd-body li { max-width: none; }
+  .hd-crumb, .hd-subnav, .hd-start, .hd-ret { max-width: 1120px; margin-inline: auto; }
+}
 .hd-body h2 { font-weight: 700; letter-spacing: .01em; }
 .hd-body h3 { font-weight: 600; }
 .hd-crumb { font-size: var(--hd-fs-meta); }

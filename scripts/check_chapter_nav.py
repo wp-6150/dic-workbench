@@ -47,9 +47,10 @@ def main() -> int:
     if re.search(r"\(location\.hash \|\| ''\)", nav_code):
         bad.append('chapter-nav.js 代码里又出现 (location.hash || \'\')：根 URL 下视图名为空，翻节会永久失效')
 
-    # 2) 不能只靠 scroll 事件：必须有节尾观察 + 显式可点入口
-    if 'IntersectionObserver' not in nav:
-        bad.append('chapter-nav.js 缺少 IntersectionObserver：短节无滚动条时不会翻页')
+    # 2) 换章必须有显式可点入口（2026-11-29 取消自动翻之后，这条就是唯一出口了；
+    #    原来的 IntersectionObserver 是给自动翻判边界的，已随自动翻一并删掉）
+    if 'hd-prev' not in nav:
+        bad.append('chapter-nav.js 缺少节首「上一节」按钮')
     if 'hd-next' not in nav or '下一节：' not in nav:
         bad.append('chapter-nav.js 缺少节尾「下一节」按钮：键盘/触屏用户没有兜底入口')
     if '.hd-end' not in nav:
@@ -63,13 +64,12 @@ def main() -> int:
         bad.append('chapter-nav.js 缺少节首「上一节」入口：只能往下翻，向上无从下手')
     if 'prev: function' not in hand:
         bad.append('handout.js 没暴露 chapterNav.prev：翻节模块拿不到上一节是谁')
-    if 'atBottom' not in nav or 'scrollHeight' not in nav:
-        bad.append('chapter-nav.js 没判「页面已到底」：节尾一进视口就翻，用户还没读完')
-    m = re.search(r'DWELL_MS\s*=\s*(\d+)', nav)
-    if not m:
-        bad.append('chapter-nav.js 找不到 DWELL_MS：翻页延迟失去可核对的口径')
-    elif int(m.group(1)) > 600:
-        bad.append('chapter-nav.js DWELL_MS = %s ms > 600：实测 1.2 s 的延迟让人以为卡死' % m.group(1))
+    # 2026-11-29：自动翻章已按用户决策取消，换章只留按钮与目录两个入口。
+    # 这里改成守「别再偷偷加回滚轮自动翻」——加回来就会让读到一半的人被翻走。
+    if "addEventListener('wheel'" in nav or 'addEventListener("wheel"' in nav:
+        bad.append('chapter-nav.js 里又有滚轮监听：章节切换已改为手动点击，滚轮不该翻章')
+    if '下一章：' not in nav:
+        bad.append('chapter-nav.js 缺少「下一章」按钮：取消自动翻之后跨章只剩目录一个入口')
     chk = hand[hand.find("closest('.hd-ch')"):hand.find("closest('.hd-ch')") + 1200]
     if 'location.hash' not in chk:
         bad.append('handout.js 点章名只展开目录、不跳转 —— 正是「章节切换失效」的原样')

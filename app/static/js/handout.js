@@ -83,16 +83,29 @@
       return '<div class="hd-ch' + open + curOn + '" data-ch="' + esc(ch.id) + '">' + badge
         + '<span>' + esc(ch.title) + '</span></div><div class="hd-secs">' + secs + '</div>';
     }
-    /* 2026-11-29：附录不再与章并列 —— 折成书名下的一个可折叠子分组（用户决策 7）。
-       阅读时也不进附录（决策 4，见 nextSection/prevSection 的同 kind 规则）。 */
-    var main = [], ap = [];
-    chs.forEach(function (ch) { (ch.kind === 'appendix' ? ap : main).push(ch); });
-    var html = main.map(rowHTML).join('');
-    if (ap.length) {
-      html += '<div class="hd-grp' + (HD.apOpen ? ' open' : '') + '" data-grp="ap">'
-        + '<span class="caret">▸</span>附录（' + ap.length + ' 篇）</div>'
-        + '<div class="hd-apbox' + (HD.apOpen ? '' : ' closed') + '">' + ap.map(rowHTML).join('') + '</div>';
-    }
+    /* 六分卷（2026-11-29，决策 1）：这本书分成六卷，卷名固定、可折叠；
+       每卷下面才是原来的章/节。线代是另一册，这里只放一条跳转，不重复渲染它的目录。 */
+    var vols = [['flow', '全过程'], ['text', '讲义正文'], ['alg', '线性代数工具库'],
+                ['appendix', '附录'], ['code', '代码'], ['case', '算例']];
+    var byVol = {};
+    chs.forEach(function (ch) { var v = ch.volume || 'text'; (byVol[v] = byVol[v] || []).push(ch); });
+    if (Object.keys(byVol).length <= 1) return chs.map(rowHTML).join('');
+    HD.volOpen = HD.volOpen || { flow: true, text: true, alg: false, appendix: false, code: false, case: false };
+    var html = '';
+    vols.forEach(function (pair) {
+      var key = pair[0], name = pair[1];
+      var list = byVol[key] || [];
+      if (key === 'alg') {
+        html += '<div class="hd-vol alg" data-vgo="algebra"><span class="caret">→</span>'
+          + esc(name) + '<span class="n">（另一册 8 篇）</span></div>';
+        return;
+      }
+      if (!list.length) return;
+      var open = HD.volOpen[key];
+      html += '<div class="hd-vol' + (open ? ' open' : '') + '" data-vol="' + key + '">'
+        + '<span class="caret">▸</span>' + esc(name) + '<span class="n">' + list.length + ' 篇</span></div>'
+        + '<div class="hd-volbox' + (open ? '' : ' closed') + '">' + list.map(rowHTML).join('') + '</div>';
+    });
     return html;
   }
 
@@ -771,13 +784,19 @@
       if (target.view === 'algebra') renderAlgebra(target.anchor); else renderHandout(target.anchor);
       return;
     }
-    // 目录树：附录分组头只折叠，不导航
-    var grp = ev.target.closest ? ev.target.closest('.hd-grp') : null;
-    if (grp) {
-      HD.apOpen = !HD.apOpen;
-      var box = document.getElementById(grp.closest('#alg-tree') ? 'alg-tree' : 'hd-tree');
-      var doc = grp.closest('#alg-tree') ? HD.alg : HD.hand;
-      if (box) box.innerHTML = treeHTML(doc, grp.closest('#alg-tree') ? HD.cur.alg : HD.cur.hand);
+    // 目录树：卷头只折叠不导航；线性代数那一卷是跳到另一册
+    var vgo = ev.target.closest ? ev.target.closest('[data-vgo]') : null;
+    if (vgo) {
+      var target = vgo.getAttribute('data-vgo');
+      if (target === 'algebra') { location.hash = '#algebra!L01-what'; return; }
+    }
+    var grp = ev.target.closest ? ev.target.closest('.hd-vol') : null;
+    if (grp && grp.getAttribute('data-vol')) {
+      var key = grp.getAttribute('data-vol');
+      HD.volOpen = HD.volOpen || {};
+      HD.volOpen[key] = !HD.volOpen[key];
+      var box = document.getElementById('hd-tree');
+      if (box) box.innerHTML = treeHTML(HD.hand, HD.cur.hand);
       return;
     }
     // 目录树：点章展开/收起，点节翻到那一节

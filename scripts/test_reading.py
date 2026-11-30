@@ -53,30 +53,41 @@ return JSON.stringify({target:p[6].id, on:on&&on.getAttribute('data-sec')});})()
 JS_DOWN = """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
 window.scrollTo(0,document.documentElement.scrollHeight); await w(400);
 const before=location.hash;
-for(let i=0;i<3;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true,cancelable:true}));await w(90);}
+for(let i=0;i<4;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true,cancelable:true}));await w(90);}
 await w(1200);
-return JSON.stringify({before, after:location.hash});})()"""
+const afterWheel=location.hash;
+const b=document.querySelector('#hd-main .hd-next');
+const btnText=b&&b.textContent;
+if(b) b.click();
+await w(1800);
+return JSON.stringify({before, afterWheel, btnText, afterBtn:location.hash});})()"""
 
 JS_UP = """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
 window.scrollTo(0,0); await w(500);
 const before=location.hash;
 for(let i=0;i<4;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:-140,bubbles:true,cancelable:true}));await w(90);}
 await w(1200);
-const atBottom=Math.round(window.scrollY+window.innerHeight)>=Math.round(document.documentElement.scrollHeight)-12;
+const afterWheel=location.hash;
+const p=document.querySelector('#hd-main .hd-prev');
+if(p) p.click();
+await w(1800);
 const firstPart=(document.querySelector('#hd-main .hd-part')||{}).id;
 const chOn=document.querySelector('#hd-tree .hd-ch.on');
-return JSON.stringify({before, after:location.hash, atBottom, firstPart,
+return JSON.stringify({before, afterWheel, afterBtn:location.hash, firstPart,
 chOn:chOn&&chOn.textContent.trim()});})()"""
 
 JS_APX = """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
 location.hash='#handout!sec-1.1'; await w(1400);
-const closed0=!!document.querySelector('#hd-tree .hd-apbox.closed');
-const grp=document.querySelector('#hd-tree .hd-grp');
-if(!grp) return JSON.stringify({err:'no-group'});
-grp.click(); await w(500);
-const closed1=!!document.querySelector('#hd-tree .hd-apbox.closed');
-const rows=document.querySelectorAll('#hd-tree .hd-apbox .hd-ch').length;
-return JSON.stringify({closed0, closed1, rows});})()"""
+const sel="#hd-tree .hd-vol[data-vol='appendix']";
+const box=()=>document.querySelector(sel+" + .hd-volbox");
+const closed0=!!(box()&&box().classList.contains('closed'));
+const v=document.querySelector(sel); if(!v) return JSON.stringify({err:'no-volume'});
+v.click(); await w(600);
+const b2=box();
+const closed1=!!(b2&&b2.classList.contains('closed'));
+const rows=b2?b2.querySelectorAll('.hd-ch').length:0;
+const vols=[...document.querySelectorAll('#hd-tree .hd-vol')].map(e=>e.getAttribute('data-vol')||e.getAttribute('data-vgo'));
+return JSON.stringify({closed0, closed1, rows, vols});})()"""
 
 JS_LAST = """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
 location.hash='#handout!sec-4.9'; await w(1600);
@@ -91,7 +102,7 @@ def main():
     browser = ensure_browser()
     c = Checks()
     try:
-        url = "http://127.0.0.1:%d/?v=reading-test#handout!sec-2.1" % PORT_WEB
+        url = "http://127.0.0.1:%d/?v=reading-test#handout!sec-3.1" % PORT_WEB
         ops = [
             {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
             {"op": "goto", "url": url, "settle": 2500},
@@ -130,21 +141,29 @@ def main():
               "目标 %s / 高亮 %s" % (sp.get("target"), sp.get("on")))
 
         dn = json.loads(ev(res, "down") or "{}")
-        c.add("章末继续下滚 → 进下一章", dn.get("after") != dn.get("before"),
-              "%s → %s" % (dn.get("before"), dn.get("after")))
+        # 2026-11-29 用户决策：取消自动翻章 —— 滚到底必须停住，只有按钮/目录能换章
+        c.add("章末继续下滚不再自动换章（手动切换）",
+              dn.get("afterWheel") == dn.get("before"),
+              "滚轮后 hash 仍是 %s" % dn.get("afterWheel"))
+        c.add("章末「下一章」按钮写了章名", "下一章" in (dn.get("btnText") or ""), "按钮：%s" % dn.get("btnText"))
+        c.add("点「下一章」按钮才换章", dn.get("afterBtn") != dn.get("before"),
+              "%s → %s" % (dn.get("before"), dn.get("afterBtn")))
 
         up = json.loads(ev(res, "up") or "{}")
-        # 只比 hash 变没变是不够的：读错目标时也会「变」，只是变到了本章里的另一节。
-        # 所以还要看页面上真正渲染的是哪一章、左侧高亮的是哪一章。
-        c.add("章首继续上滚 → 回到上一章（页面换成第 3 章）",
+        c.add("章首继续上滚也不自动换章", up.get("afterWheel") == up.get("before"),
+              "滚轮后 hash 仍是 %s" % up.get("afterWheel"))
+        c.add("点「上一节」按钮回到上一章（页面换成第 3 章）",
               (up.get("firstPart") or "").startswith("sec-3.") or (up.get("firstPart") or "").startswith("intro-ch3"),
-              "hash %s → %s；首段 %s" % (up.get("before"), up.get("after"), up.get("firstPart")))
+              "hash %s → %s；首段 %s" % (up.get("before"), up.get("afterBtn"), up.get("firstPart")))
         c.add("回上一章时左侧高亮的是第 3 章", "第3章" in (up.get("chOn") or ""), "高亮：%s" % up.get("chOn"))
-        c.add("回上一章时落在章末（不是章首）", bool(up.get("atBottom")), "是否在底部：%s" % up.get("atBottom"))
 
         ap = json.loads(ev(res, "appendix") or "{}")
-        c.add("附录默认收起", ap.get("closed0") is True, "closed0=%s" % ap.get("closed0"))
-        c.add("点分组头能展开，列出全部 7 篇", ap.get("closed1") is False and ap.get("rows") == 7,
+        vols = ap.get("vols") or []
+        c.add("目录树分成六卷（全过程/正文/线代/附录/代码/算例）",
+              vols[:2] == ["flow", "text"] and "appendix" in vols and "code" in vols
+              and "case" in vols and "algebra" in vols, "实际：%s" % vols)
+        c.add("附录卷默认收起", ap.get("closed0") is True, "closed0=%s" % ap.get("closed0"))
+        c.add("点卷头能展开，露出附录各篇", ap.get("closed1") is False and (ap.get("rows") or 0) >= 4,
               "rows=%s closed1=%s" % (ap.get("rows"), ap.get("closed1")))
 
         lc = json.loads(ev(res, "last_ch") or "{}")

@@ -7,7 +7,8 @@
       "no": 0,
       "kind": "chapter",
       "title": "第0章 使用说明与阅读准备",
-      "file": "00-使用说明与阅读准备.html"
+      "file": "00-使用说明与阅读准备.html",
+      "volume": "flow"
     },
     {
       "id": "ch1",
@@ -15,7 +16,8 @@
       "no": 1,
       "kind": "chapter",
       "title": "第1章 相机与图像基础",
-      "file": "01-相机与图像基础.html"
+      "file": "01-相机与图像基础.html",
+      "volume": "text"
     },
     {
       "id": "ch2",
@@ -23,7 +25,8 @@
       "no": 2,
       "kind": "chapter",
       "title": "第2章 单目相机成像模型",
-      "file": "02-单目相机成像模型.html"
+      "file": "02-单目相机成像模型.html",
+      "volume": "text"
     },
     {
       "id": "ch3",
@@ -31,7 +34,8 @@
       "no": 3,
       "kind": "chapter",
       "title": "第3章 单目标定方法",
-      "file": "03-单目标定方法.html"
+      "file": "03-单目标定方法.html",
+      "volume": "text"
     },
     {
       "id": "ch4",
@@ -39,7 +43,8 @@
       "no": 4,
       "kind": "chapter",
       "title": "第4章 双目立体视觉",
-      "file": "04-双目立体视觉.html"
+      "file": "04-双目立体视觉.html",
+      "volume": "text"
     },
     {
       "id": "apA",
@@ -47,7 +52,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 A 新名词总表",
-      "file": "90-附录A-新名词总表.html"
+      "file": "90-附录A-新名词总表.html",
+      "volume": "appendix"
     },
     {
       "id": "apB",
@@ -55,7 +61,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 B 符号速查表",
-      "file": "91-附录B-符号速查表.html"
+      "file": "91-附录B-符号速查表.html",
+      "volume": "appendix"
     },
     {
       "id": "apC",
@@ -63,7 +70,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 C 从标定到 3D-DIC 应变场",
-      "file": "92-附录C-从标定到3D-DIC应变场.html"
+      "file": "92-附录C-从标定到3D-DIC应变场.html",
+      "volume": "appendix"
     },
     {
       "id": "apD",
@@ -71,7 +79,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 D 参考资料",
-      "file": "93-附录D-参考资料.html"
+      "file": "93-附录D-参考资料.html",
+      "volume": "appendix"
     },
     {
       "id": "apE",
@@ -79,7 +88,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 E 手算算例",
-      "file": "94-附录E-手算算例.html"
+      "file": "94-附录E-手算算例.html",
+      "volume": "case"
     },
     {
       "id": "apF",
@@ -87,7 +97,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 F 线代自测题",
-      "file": "95-附录F-线代自测题.html"
+      "file": "95-附录F-线代自测题.html",
+      "volume": "appendix"
     },
     {
       "id": "apG",
@@ -95,7 +106,8 @@
       "no": null,
       "kind": "appendix",
       "title": "附录 G 代码对照",
-      "file": "96-附录G-代码对照.html"
+      "file": "96-附录G-代码对照.html",
+      "volume": "code"
     }
   ]
 }

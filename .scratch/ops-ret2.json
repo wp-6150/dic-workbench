@@ -1,0 +1,28 @@
+{
+ "port": 9333,
+ "ops": [
+  {
+   "op": "viewport",
+   "width": 1764,
+   "height": 922
+  },
+  {
+   "op": "goto",
+   "url": "http://127.0.0.1:8000/?v=43#handout!sec-3.2",
+   "settle": 2500
+  },
+  {
+   "op": "reload",
+   "settle": 3000
+  },
+  {
+   "op": "eval",
+   "await": true,
+   "js": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));\n     const j=[...document.querySelectorAll('#hd-main .hd-jump')].find(a=>/附录 E/.test(a.textContent));\n     if(j) j.click(); await w(1600); return 'ok';})()"
+  },
+  {
+   "op": "shot",
+   "path": "D:\\daxue\\毕设\\DIC课设工作台\\out\\迭代24-体验与编辑\\evidence\\返回原文条.png"
+  }
+ ]
+}

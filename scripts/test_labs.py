@@ -57,6 +57,20 @@ def _post_file_status(path, fname):
         return e.code
 
 
+def _post_json_status(path, body):
+    """POST 一段 JSON，只回状态码 —— 用来验后端会不会拦住跳步。"""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (PORT_WEB, path),
+                                 data=json.dumps(body).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
 def js_click(sel_or_text):
     return ("(()=>{const t=%s;if(!t)return 'NOELEM';t.click();return 'CLICKED';})()" % sel_or_text)
 
@@ -76,6 +90,11 @@ def main():
         if not lab:
             raise SystemExit("[失败] 库里没有 tag=lab1 的实验，先跑 scripts/seed_labs.py")
         lab_id = lab[0]["id"]
+
+        # 起点必须是干净的：把这一实验的标定记录清掉（否则「一开始全未完成」不成立）
+        _conn = sqlite3.connect(DB)
+        _conn.execute("DELETE FROM calib_stage WHERE lab_id=?", (lab_id,))
+        _conn.commit(); _conn.close()
 
         url = "http://127.0.0.1:%d/?v=labtest#lab1" % PORT_WEB
         ops = [
@@ -142,6 +161,54 @@ def main():
                 return JSON.stringify({text:t.slice(0,160), hasFile:t.indexOf('方案自检.md')>=0});})()"""},
             # 归档 → 出现恢复按钮
         ]
+        # ---- 标定三步：起点未完成 → 依次记录 → 全部完成（顺序强制另用 API 验） ----
+        res_calib = run_ops([
+            {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
+            {"op": "reload", "settle": 3000},
+            {"op": "eval", "label": "steps0", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                await w(700);
+                const box=document.getElementById('calib-box');
+                if(!box) return JSON.stringify({err:'no-box'});
+                const t=box.textContent;
+                return JSON.stringify({has3:!!document.getElementById('c1-save')&&!!document.getElementById('c2-save-l')&&!!document.getElementById('c3-save'),
+                  pending:(t.match(/未完成/g)||[]).length, ticks0:(t.match(/✓/g)||[]).length});})()"""},
+            {"op": "eval", "label": "steps1", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                const set=(id,v)=>{const e=document.getElementById(id); if(e) e.value=v;};
+                const click=id=>{const e=document.getElementById(id); if(e) e.click();};
+                set('c1-l','1'); set('c1-r','2'); click('c1-save'); await w(1500);
+                set('c2-lf','2010'); set('c2-lc','1290'); set('c2-lr','0.24'); click('c2-save-l'); await w(1500);
+                set('c2-rf','2009'); set('c2-rc','1284'); set('c2-rr','0.26'); click('c2-save-r'); await w(1500);
+                set('c3-base','168.2'); set('c3-rms','0.31'); click('c3-save'); await w(1800);
+                const t=document.getElementById('calib-box').textContent;
+                return JSON.stringify({done:(t.match(/已完成/g)||[]).length, pending:(t.match(/未完成/g)||[]).length,
+                  ticks:(t.match(/✓/g)||[]).length});})()"""},
+            {"op": "shot", "path": os.path.join(SHOTS, "05-标定三步.png")},
+        ])
+        page_errors += list(res_calib.get("pageErrors") or [])
+        st0 = json.loads(ev(res_calib, "steps0") or "{}")
+        st1 = json.loads(ev(res_calib, "steps1") or "{}")
+        c.add("相机标定页有「获取相机 → 单目标定 → 双目标定」三块",
+              st0.get("has3") is True, "三块按钮齐全=%s" % st0.get("has3"))
+        # ② 的徽标写的是「L — · R —」，不含「未完成」三个字，所以起点只有 ①③ 两块写未完成
+        c.add("三步一开始都没做完",
+              st0.get("pending") is not None and st0.get("pending") >= 2 and st0.get("ticks0", 0) == 0,
+              "未完成 %s 个；打勾 %s 个" % (st0.get("pending"), st0.get("ticks0")))
+        # 别用「x or 默认值」判 0 —— 0 会被当成假值（这里踩过一次）
+        _pend = st1.get("pending")
+        c.add("依次记录后三步都变成已完成",
+              _pend == 0 and (st1.get("done") or 0) >= 2 and (st1.get("ticks") or 0) >= 2,
+              "已完成 %s / 未完成 %s / 打勾 %s" % (st1.get("done"), _pend, st1.get("ticks")))
+        calib = api("/api/calib/%s" % lab_id)
+        c.add("后端把四段结果都记下来了（相机 + L + R + 双目）",
+              all(calib["done"].values()) and len(calib["items"]) >= 4,
+              "done=%s 段数=%s" % (calib["done"], len(calib["items"])))
+        # 顺序强制：清空后跳步必须被拒（用接口直接验，避免页面里留一条红色网络错误）
+        conn = sqlite3.connect(DB)
+        conn.execute("DELETE FROM calib_stage WHERE lab_id=?", (lab_id,))
+        conn.commit(); conn.close()
+        code_mono = _post_json_status("/api/calib/%s/mono" % lab_id, {"side": "L", "fx": 2010})
+        c.add("没确认相机就做单目标定会被拒", code_mono == 409, "HTTP %s" % code_mono)
+
         res2 = run_ops(ops2)
         page_errors += list(res2.get("pageErrors") or [])
 
@@ -238,6 +305,7 @@ def main():
                         pass
                 conn.execute("DELETE FROM lab_file WHERE lab_id=?", (lab_id,))
                 conn.execute("DELETE FROM lab_capture WHERE lab_id=?", (lab_id,))
+                conn.execute("DELETE FROM calib_stage WHERE lab_id=?", (lab_id,))
                 conn.execute("UPDATE lab SET deleted_at=NULL WHERE id=?", (lab_id,))
                 conn.commit()
             conn.close()

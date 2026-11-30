@@ -1790,7 +1790,6 @@ DEFAULT_UPLOAD_TYPES = [
 # 为什么这三块单独成段：重构后侧栏只剩「总览 / 讲义 / 线性代数 / 实验 / 工具」，
 # 前三块是新骨架，实验页要调外部拍照程序。原「结果上传 / 协同同步」已按
 # docs/decisions-工作台重构.md 的 D10 删除 —— 单人使用，不需要多端与冲突台账。
-import capture as _capture  # noqa: E402  （与 db / learn 同款：放在模块内，避免循环导入）
 
 
 @app.get("/api/handout")
@@ -1811,42 +1810,6 @@ def api_algebra():
         "hint": "还没生成 —— 跑 scripts/build_handout_content.py",
     })
 
-
-@app.get("/api/capture/state")
-def api_capture_state():
-    return _capture.MANAGER.state()
-
-
-@app.get("/api/capture/sessions")
-def api_capture_sessions(limit: int = 20):
-    return {"items": _capture.MANAGER.sessions(limit)}
-
-
-@app.post("/api/capture/start")
-def api_capture_start(payload: dict):
-    res = _capture.MANAGER.start(payload or {})
-    if not res.get("ok"):
-        raise _err(400, res.get("error") or "起不来", "按下面对话里的原因改一下再点一次")
-    return res
-
-
-@app.post("/api/capture/stop")
-def api_capture_stop():
-    res = _capture.MANAGER.stop()
-    if not res.get("ok"):
-        raise _err(500, res.get("error") or "停不下来", "到任务管理器里结束 python 进程")
-    return res
-
-
-@app.get("/api/capture/photo")
-def api_capture_photo(session: str, name: str):
-    """把采集到的照片发给页面（照片在 05_标定方案\data\runs 下，不在静态目录里）。
-    路径必须落在配置的输出根目录内 —— 这是唯一一处能读工作区外文件的入口。"""
-    root = os.path.abspath(_capture.config()["out"])
-    path = os.path.abspath(os.path.join(root, session, name))
-    if not path.startswith(root + os.sep) or not os.path.isfile(path):
-        raise _err(404, "照片不存在", "刷新会话列表再点一次")
-    return FileResponse(path, media_type=mimetypes.guess_type(path)[0] or "image/jpeg")
 
 
 def _page(name: str):

@@ -54,6 +54,19 @@ CREATE TABLE IF NOT EXISTS lab_file (
 );
 CREATE INDEX IF NOT EXISTS idx_file_lab ON lab_file(lab_id);
 
+-- 三段式标定（2026-11-29，用户决策 11）：获取相机 → 单目标定 → 双目标定。
+-- 一段一行；payload 存该段的数值（内参、畸变、R/t、重投影误差…），stage 决定它是哪一段。
+CREATE TABLE IF NOT EXISTS calib_stage (
+    id         TEXT PRIMARY KEY,
+    lab_id     TEXT NOT NULL REFERENCES lab(id),
+    stage      TEXT NOT NULL,                  -- cameras / mono / stereo
+    side       TEXT NOT NULL DEFAULT '',       -- mono 段：L 或 R；其余段留空
+    payload    TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_stage_lab ON calib_stage(lab_id, stage);
+
 PRAGMA journal_mode=WAL;
 PRAGMA synchronous=NORMAL;
 PRAGMA foreign_keys=ON;

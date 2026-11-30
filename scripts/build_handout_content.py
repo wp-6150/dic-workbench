@@ -116,6 +116,9 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
         books.append({
             "id": it.get("id") or it["file"], "order": it.get("order", 0), "no": it.get("no"),
             "kind": it.get("kind", "chapter"), "title": it["title"], "file": it["file"],
+            # 六分卷（2026-11-29）：一本书的六个分卷由 _index.json 的 volume 字段决定，
+            # 前端目录树按它分组；缺省 text，老数据不会炸。
+            "volume": it.get("volume", "text"),
             # intro_html 不再单独存一份：导语已经作为「本章导语」那一节进了 sections，
             # 存两份就会出现「一份改写了一份没改写」的裂图（实测过）。
             "intro_text": strip_tags(intro), "sections": sec_out,

@@ -8,12 +8,15 @@
      2) 判据挂在 window 的 scroll 事件上。短节（如第 0 章导语、线代首节）
         整页不足一屏、没有滚动条，用户「继续往下滚」根本不产生 scroll 事件。
 
+   2026-11-29 晚：**取消自动翻章**（用户决策 5）——整章连续读之后，节与节之间不再断，
+   当初做「滚到底自动翻」的理由（小标题之间不连续）已经不成立。现在换章只有两个入口：
+   点节尾的「下一章」按钮、点左侧目录。滚到底就停住。
+
    2026-11-29 再修三条（真浏览器 CDP 实测）：
      3) 只能往下，不能往上：滚到节首继续上滚没有任何反应，也没有「上一节」按钮。
         现在节首与节尾对称 —— 到顶继续上滚翻上一节，到底继续下滚翻下一节。
-     4) 翻一节的延迟 1.2 s，实测量到 1413 ms，像卡住。现在 260 ms。
-     5) 短节会连翻：一次滚轮惯性可以一路翻好几节。翻完给 700 ms 静默期，
-        并记住「这一节刚从 fromId 自动翻过来」，同一次动作只翻一节。
+     4) 翻一节的延迟 1.2 s，实测量到 1413 ms，像卡住 —— 已随「取消自动翻章」一并删掉。
+     5) 短节会连翻 —— 同上，不再有自动翻，就没有连翻。
 
    硬约束（scripts/check_chapter_nav.py 守着）：视图名一律走 window.currentView()，
    不能只靠 scroll 事件，节首节尾都要有可点的显式按钮。
@@ -21,12 +24,9 @@
 (function () {
   'use strict';
 
-  var DWELL_MS = 260;      /* 停在边界后再滚多久翻页 */
-  var QUIET_MS = 700;      /* 翻完之后这段时间内不再响应，防一次惯性连翻 */
-  var EDGE_PX = 6;         /* 「到顶 / 到底」的容差 */
-
-  var timer = null, io = null, watched = [], watchedStart = null;
-  var atEnd = false, atStart = false, quietUntil = 0, lockFor = '';
+  /* 2026-11-29：取消自动翻章后，这里只剩「节首/节尾按钮」与「目录高亮」两件事，
+     不再有停留时间、静默期、边界判定这些状态。 */
+  var io = null, watched = [], watchedStart = null;
 
   function nav() { return window.HDVIEW && window.HDVIEW.chapterNav; }
   function curChOf(v, secId) {
@@ -49,13 +49,6 @@
     var p = h ? h.querySelector('.hd-part') : null;
     return p ? (p.getAttribute('data-sec') || '') : secId(v);
   }
-  function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
-
-  function atBottom() {
-    var doc = document.documentElement;
-    return (window.scrollY || 0) + window.innerHeight >= doc.scrollHeight - EDGE_PX;
-  }
-  function atTop() { return (window.scrollY || 0) <= EDGE_PX; }
 
   /* 节首的显式「上一节」按钮。节尾那个由 handout.js 的 .hd-end 提供，这里补按钮。 */
   function ensureStart(v) {
@@ -125,70 +118,21 @@
     if (!n) return;
     var t = (dir === 'prev' && n.prev) ? n.prev(v, fromId) : n.next(v, fromId);
     if (!t) return;
-    if (lockFor === fromId + dir) return;
-    cancel();
-    lockFor = fromId + dir;
-    quietUntil = Date.now() + QUIET_MS;
     n.go(v, t.id, { end: dir === 'prev' });
     if (window.toast) window.toast((dir === 'prev' ? '已翻到上一节：' : '已翻到下一节：') + t.title, 'ok');
   }
 
-  function tryGo(dir) {
-    timer = null;
-    var v = view();
-    if (!isReadView(v)) return;
-    if (Date.now() < quietUntil) return;
-    if (dir === 'next') {
-      if (!(atEnd && atBottom())) return;
-      go(v, secId(v), 'next');
-    } else {
-      if (!(atStart && atTop())) return;
-      go(v, firstSec(v), 'prev');
-    }
-  }
-
-  /* 只在「已经在边界上」时接住继续滚的意图；页面还能滚动时不抢用户的手。 */
-  function arm(dir) {
-    var v = view();
-    if (!isReadView(v)) return;
-    if (dir === 'next' ? !(atEnd && atBottom()) : !(atStart && atTop())) { cancel(); return; }
-    if (Date.now() < quietUntil) return;
-    cancel();
-    timer = setTimeout(function () { tryGo(dir); }, DWELL_MS);
-  }
 
   function bind() {
     var v = view();
-    if (!isReadView(v)) { cancel(); return; }
+    if (!isReadView(v)) return;
     ensureStart(v);
     ensureEnd(v);
 
-    var s = startEl(v), e = endEl(v);
-    if (e === watched[0] && s === watchedStart) return;
-    watched = [e];
-    watchedStart = s;
-    lockFor = '';
-    atEnd = false;
-    atStart = false;
-    cancel();
-    if (!('IntersectionObserver' in window)) {
-      atEnd = true; atStart = true;
-      return;
-    }
-    if (!io) {
-      io = new IntersectionObserver(function (entries) {
-        var vv = view();
-        if (!isReadView(vv)) return;
-        entries.forEach(function (en) {
-          if (en.target === endEl(vv)) atEnd = en.isIntersecting;
-          else if (en.target === startEl(vv)) atStart = en.isIntersecting;
-        });
-        if (timer) { cancel(); var d = atEnd ? 'next' : 'prev'; timer = setTimeout(function () { tryGo(d); }, 60); }
-      }, { rootMargin: '0px 0px -48px 0px', threshold: 0 });
-    }
-    try { io.disconnect(); } catch (err) { /* 忽略 */ }
-    if (e) io.observe(e);
-    if (s) io.observe(s);
+    var s = startEl(v);
+    /* 2026-11-29：自动翻章取消后，节首/节尾不再需要「是否进视口」的判定，
+       观察器只留一个用途 —— 目录树上的当前节高亮（spyTick）。 */
+    if (s !== watchedStart) watchedStart = s;
     spyTick();
   }
 
@@ -216,26 +160,6 @@
     if (!spyRaf) spyRaf = requestAnimationFrame(spyTick);
   }, { passive: true });
 
-  /* 侧栏自己会滚，不该把它当成「读完本节、继续往下」的动作。 */
-  function inSidebar(ev) {
-    var t = ev.target;
-    return !!(t && t.closest && t.closest('#hd-tree, #alg-tree, .side, .sidebar, #nav'));
-  }
-
-  window.addEventListener('wheel', function (ev) {
-    if (inSidebar(ev)) return;
-    if (ev.deltaY > 0) arm('next');
-    else if (ev.deltaY < 0) arm('prev');
-  }, { passive: true });
-
-  window.addEventListener('keydown', function (ev) {
-    if (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]')) return;
-    var k = ev.key;
-    if (['PageDown', 'ArrowDown', 'End', ' '].indexOf(k) >= 0) arm('next');
-    else if (['PageUp', 'ArrowUp', 'Home'].indexOf(k) >= 0) arm('prev');
-  });
-
-  window.addEventListener('touchend', function () { arm('next'); }, { passive: true });
   window.addEventListener('scroll', function () { setTimeout(bind, 120); }, { passive: true, capture: true });
 
   /* 正文按节重渲染会换掉整个 innerHTML，节首节尾元素随之换新 —— 必须重新绑定。 */
@@ -291,9 +215,8 @@
   });
 
   setTimeout(bind, 400);
-  window.CHAPTER_NAV = { bind: bind, arm: arm,
+  window.CHAPTER_NAV = { bind: bind,
     state: function () {
-      return { atStart: atStart, atEnd: atEnd, y: Math.round(window.scrollY || 0),
-        lockFor: lockFor, quiet: Date.now() < quietUntil, first: firstSec(view()) };
+      return { y: Math.round(window.scrollY || 0), first: firstSec(view()) };
     } };
 })();

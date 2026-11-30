@@ -1,0 +1,23 @@
+{
+ "port": 9333,
+ "ops": [
+  {
+   "op": "viewport",
+   "width": 1764,
+   "height": 922
+  },
+  {
+   "op": "goto",
+   "url": "http://127.0.0.1:8000/?v=33#handout!sec-1.1",
+   "settle": 2500
+  },
+  {
+   "op": "reload",
+   "settle": 3000
+  },
+  {
+   "op": "shot",
+   "path": "D:\\daxue\\毕设\\DIC课设工作台\\out\\迭代24-体验与编辑\\evidence\\六分卷目录.png"
+  }
+ ]
+}

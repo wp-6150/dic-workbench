@@ -194,16 +194,19 @@
 }
 .hd-tree .hd-ch.on { background: var(--n-200); font-weight: 600; }
 
-/* 附录子分组（2026-11-29）：附录不再与章并列，折叠在目录树底部 */
-.hd-grp {
-  display: flex; gap: 6px; align-items: center; margin-top: 12px; padding: 7px 8px 5px;
+/* 六分卷（2026-11-29）：一本书六个可折叠卷头，卷下才是章与节 */
+.hd-vol {
+  display: flex; gap: 6px; align-items: center;
+  margin-top: 10px; padding: 6px 8px;
   border-top: 1px solid var(--n-300); cursor: pointer;
-  font-size: var(--hd-fs-meta); font-weight: 600; color: var(--n-700);
+  font-size: var(--hd-fs-meta); font-weight: 700; color: var(--n-800);
 }
-.hd-grp:hover { color: var(--n-900); }
-.hd-grp .caret { display: inline-block; transition: transform var(--dur-1, 150ms); }
-.hd-grp.open .caret { transform: rotate(90deg); }
-.hd-apbox.closed { display: none; }
+.hd-vol:hover { color: var(--n-900); }
+.hd-vol .caret { display: inline-block; transition: transform var(--dur-1, 150ms); }
+.hd-vol.open .caret { transform: rotate(90deg); }
+.hd-vol .n { margin-left: auto; font-weight: 400; color: var(--n-600); }
+.hd-vol.alg { color: var(--accent); }
+.hd-volbox.closed { display: none; }
 
 .hd-crumb { font-size: var(--hd-fs-meta); color: var(--n-700); margin-bottom: 10px; }
 .hd-crumb b { color: var(--n-900); font-weight: 600; }

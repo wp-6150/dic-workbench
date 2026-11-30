@@ -1,0 +1,20 @@
+{
+ "port": 9333,
+ "ops": [
+  {
+   "op": "goto",
+   "url": "http://127.0.0.1:8000/?v=32#handout!sec-1.1",
+   "settle": 2500
+  },
+  {
+   "op": "reload",
+   "settle": 2500
+  },
+  {
+   "op": "eval",
+   "await": true,
+   "label": "dbg",
+   "js": "(async()=>{try{\n     const w=ms=>new Promise(r=>setTimeout(r,ms));\n     const vols=[...document.querySelectorAll('#hd-tree .hd-vol')].map(e=>e.getAttribute('data-vol')||e.getAttribute('data-vgo'));\n     const v=document.querySelector(\"#hd-tree .hd-vol[data-vol='appendix']\");\n     const box=document.querySelector(\"#hd-tree .hd-vol[data-vol='appendix'] + .hd-volbox\");\n     return JSON.stringify({vols, hasV:!!v, closed0:!!(box&&box.classList.contains('closed')), rows: box?box.querySelectorAll('.hd-ch').length:-1});\n   }catch(e){return 'ERR '+e.message;}})()"
+  }
+ ]
+}

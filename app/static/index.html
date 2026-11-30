@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css?v=20261129j">
-<link rel="stylesheet" href="/static/css/theme.css?v=20261129j">
-<link rel="stylesheet" href="/static/css/components.css?v=20261129j">
-  <link rel="stylesheet" href="/static/css/handout.css?v=20261129j">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261129k">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261129k">
+<link rel="stylesheet" href="/static/css/components.css?v=20261129k">
+  <link rel="stylesheet" href="/static/css/handout.css?v=20261129k">
 </head>
 <body>
 
@@ -39,7 +39,7 @@
     <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
          正文是 content/线性代数/ 的八篇（L01–L08），讲义正文里的 L07 这类锚点直接跳到这里。 -->
     <div class="nav-group">
-      <div class="nav-group-t">线性代数</div>
+      <div class="nav-group-t">线性代数工具库</div>
       <div class="nav-i" data-v="algebra" title="线代工具箱 8 篇：齐次坐标 … 矩阵分解总览">
         <span class="idx">∑</span><span class="lbl">线代工具箱</span><span class="dot" id="d-algebra"></span></div>
     </div>
@@ -47,7 +47,7 @@
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
          只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
     <div class="nav-group">
-      <div class="nav-group-t">实验</div>
+      <div class="nav-group-t">相机标定</div>
       <div class="nav-i" data-v="lab1" title="实验一 · 单目标定：拍照 → 角点 → 内参与畸变"><span class="idx">一</span><span class="lbl">单目标定</span><span class="dot" id="d-lab1"></span></div>
       <div class="nav-i" data-v="lab2" title="实验二 · 双目标定：左右各拍一组（单机手动）→ 立体标定"><span class="idx">二</span><span class="lbl">双目标定</span><span class="dot" id="d-lab2"></span></div>
     </div>
@@ -298,13 +298,13 @@
 <!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
      一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
-<script src="/static/js/data.js?v=20261129j"></script>
-<script src="/static/js/latex.js?v=20261129j"></script>
-<script src="/static/js/md.js?v=20261129j"></script>
-<script src="/static/js/anim.js?v=20261129j"></script>
-<script src="/static/js/app.js?v=20261129j"></script>
-  <script src="/static/js/handout.js?v=20261129j"></script>
-  <script src="/static/js/archify.js?v=20261129j"></script>
-  <script src="/static/js/chapter-nav.js?v=20261129j"></script>
+<script src="/static/js/data.js?v=20261129k"></script>
+<script src="/static/js/latex.js?v=20261129k"></script>
+<script src="/static/js/md.js?v=20261129k"></script>
+<script src="/static/js/anim.js?v=20261129k"></script>
+<script src="/static/js/app.js?v=20261129k"></script>
+  <script src="/static/js/handout.js?v=20261129k"></script>
+  <script src="/static/js/archify.js?v=20261129k"></script>
+  <script src="/static/js/chapter-nav.js?v=20261129k"></script>
 </body>
 </html>

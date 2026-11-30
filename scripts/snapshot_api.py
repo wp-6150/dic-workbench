@@ -1,0 +1,149 @@
+# -*- coding: utf-8 -*-
+"""后端「接口账本」：用临时库起一次服务，把每个 GET 接口的返回形状拍成快照。
+
+为什么要有它（评审 S0）：server.py 两千行、三十多条路由，接下来要拆成 repos/services/api。
+拆的时候最怕「状态码变了 / 字段名变了 / 少了个键」这种静默漂移 —— 前端不会报错，只是显示空白。
+这份快照只记形状（键名与类型、数组元素形状），不记数值，所以改数据不会误报。
+
+用法：
+    .venv/Scripts/python.exe scripts/snapshot_api.py --write   # 首次或有意改接口后重拍
+    .venv/Scripts/python.exe scripts/snapshot_api.py --check   # 日常/提交前；有漂移退出码 1
+
+约束：只在临时库副本上跑（DIC_DB_PATH 指到 out/_test_tmp/），不碰真 dic.db。
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 8011
+SNAP = os.path.join(ROOT, "scripts", "api_snapshot.json")
+TMPDIR = os.path.join(ROOT, "out", "_test_tmp")
+TMPDB = os.path.join(TMPDIR, "snap.db")
+
+
+def shape(v, depth=0):
+    if depth > 6:
+        return "deep"
+    if isinstance(v, dict):
+        return {k: shape(x, depth + 1) for k, x in sorted(v.items())}
+    if isinstance(v, list):
+        return [shape(v[0], depth + 1)] if v else []
+    if isinstance(v, bool):
+        return "bool"
+    if v is None:
+        return "null"
+    if isinstance(v, (int, float)):
+        return "number"
+    return "string"
+
+
+def http(path):
+    url = "http://127.0.0.1:%d%s" % (PORT, path)
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            body = r.read()
+            try:
+                return r.status, shape(json.loads(body.decode("utf-8")))
+            except Exception:
+                return r.status, "not-json"
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, shape(json.loads(e.read().decode("utf-8")))
+        except Exception:
+            return e.code, "error-body"
+
+
+def port_open(p):
+    s = socket.socket()
+    s.settimeout(0.4)
+    try:
+        return s.connect_ex(("127.0.0.1", p)) == 0
+    finally:
+        s.close()
+
+
+def boot():
+    os.makedirs(TMPDIR, exist_ok=True)
+    if os.path.isfile(TMPDB):
+        os.remove(TMPDB)
+    src = os.path.join(ROOT, "dic.db")
+    if os.path.isfile(src):
+        shutil.copy2(src, TMPDB)
+    env = dict(os.environ, DIC_DB_PATH=TMPDB)
+    py = os.path.join(ROOT, ".venv", "Scripts", "python.exe")
+    if not os.path.isfile(py):
+        py = sys.executable
+    proc = subprocess.Popen([py, "app/server.py", "--port", str(PORT)], cwd=ROOT, env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    end = time.time() + 30
+    while time.time() < end:
+        if port_open(PORT):
+            return proc
+        time.sleep(0.4)
+    proc.terminate()
+    raise SystemExit("[失败] 临时库服务没起来")
+
+
+def main():
+    write = "--write" in sys.argv
+    proc = boot()
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d/openapi.json" % PORT, timeout=10) as r:
+            spec = json.loads(r.read().decode("utf-8"))
+        gets = sorted(p for p, m in spec["paths"].items()
+                      if "get" in m and p.startswith("/api/"))
+        probe = []
+        for p in gets:
+            url = (p.replace("{lid}", "lab-0001").replace("{fid}", "f-nope")
+                    .replace("{sid}", "s-1").replace("{cid}", "c-nope"))
+            if "{" in url:
+                continue
+            probe.append((p, url))
+        # 注意：json 读回来是 list、这里是 tuple，直接比永远不等（第一版就这么假报了）
+        cur = {"routes": {p: list(http(u)) for p, u in probe}, "route_count": len(spec["paths"])}
+    finally:
+        proc.terminate()
+
+    if write:
+        with open(SNAP, "w", encoding="utf-8") as f:
+            json.dump(cur, f, ensure_ascii=False, indent=1, sort_keys=True)
+        print("[写盘] %d 个 GET 接口、%d 条路由 → %s" % (len(cur["routes"]), cur["route_count"], SNAP))
+        return 0
+
+    if not os.path.isfile(SNAP):
+        print("[失败] 没有快照：先跑 --write")
+        return 1
+    old = json.load(open(SNAP, encoding="utf-8"))
+    bad = []
+    if old.get("route_count") != cur["route_count"]:
+        bad.append("路由总数变了：%s → %s" % (old.get("route_count"), cur["route_count"]))
+    for p, nowv in cur["routes"].items():
+        nowv = list(nowv)
+        was = (old.get("routes") or {}).get(p)
+        if was is None:
+            bad.append("新增接口 %s：%s" % (p, nowv[0]))
+        elif was != nowv:
+            bad.append("形状/状态变了 %s：%s → %s" % (p, was[0], nowv[0]))
+    for p in (old.get("routes") or {}):
+        if p not in cur["routes"]:
+            bad.append("接口没了 %s" % p)
+    if bad:
+        print("[失败] 接口账本对不上，共 %d 处：" % len(bad))
+        for b in bad[:12]:
+            print("  - " + b)
+        return 1
+    print("[通过] 接口账本一致：%d 条路由 / %d 个 GET 接口形状未变" % (cur["route_count"], len(cur["routes"])))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

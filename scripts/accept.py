@@ -103,6 +103,17 @@ def check_generators():
     return not bad, '生成层与手写层一致：%s' % ('通过' if not bad else '有漂移：%s' % bad)
 
 
+def check_api_shape():
+    """用临时库起一次服务，比对每个 GET 接口的返回形状（scripts/api_snapshot.json）。
+
+    为什么放进验收：server.py 要拆成 repos/services/api，拆分时最容易「状态码/字段名悄悄变」——
+    前端不报错，只显示空白。这条把形状钉住，漂了就红。快照在 --write 时重拍。
+    """
+    code, out = run([PY, os.path.join('scripts', 'snapshot_api.py'), '--check'])
+    tail = [l for l in out.strip().splitlines() if l.strip()][-1:] or ['']
+    return code == 0, tail[0]
+
+
 def check_ui_wiring():
     code, out = run([PY, os.path.join('scripts', 'check_ui.py')])
     return code == 0, '界面自检：' + ('导航与视图一致、绑定目标都在' if code == 0
@@ -131,6 +142,7 @@ ITEMS = [
     ('前后端语法零错误', check_syntax),
     ('生成层与手写层一致', check_generators),
     ('界面导航与绑定自洽', check_ui_wiring),
+    ('接口形状没漂移', check_api_shape),
     ('公式全部渲染通过', check_formulas),
     ('章节切换与交互图结构', check_chapter_nav),
 ]

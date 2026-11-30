@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css?v=20261130a">
-<link rel="stylesheet" href="/static/css/theme.css?v=20261130a">
-<link rel="stylesheet" href="/static/css/components.css?v=20261130a">
-  <link rel="stylesheet" href="/static/css/handout.css?v=20261130a">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261130b">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261130b">
+<link rel="stylesheet" href="/static/css/components.css?v=20261130b">
+  <link rel="stylesheet" href="/static/css/handout.css?v=20261130b">
 </head>
 <body>
 
@@ -79,6 +79,10 @@
            「第N章 → N.N 节 → 正文 + 该节名词」；章节二/三老师尚未发布讲义，
            保留标题与 B/C 的三栏入口（流程 / 名词解释 / 实验），讲义位置写"待发布"。 -->
       <section class="view on" id="v-handout">
+        <div class="hd-narrowbar">
+          <button type="button" class="btn sm" data-tree-toggle="hd-tree">☰ 目录</button>
+          <span class="tiny muted" data-tree-cur="hd-tree">选一章开始读</span>
+        </div>
         <div class="hd-wrap">
           <aside class="hd-tree" id="hd-tree"><div class="empty sm">读取中…</div></aside>
           <div class="hd-main" id="hd-main"><div class="empty sm">左边选一章</div></div>
@@ -104,6 +108,10 @@
 
       <!-- ------------------------ 讲义与资料（迭代10，只读） ------------------------ -->
       <section class="view" id="v-algebra">
+        <div class="hd-narrowbar">
+          <button type="button" class="btn sm" data-tree-toggle="alg-tree">☰ 目录</button>
+          <span class="tiny muted" data-tree-cur="alg-tree">选一篇开始读</span>
+        </div>
         <div class="hd-wrap">
           <aside class="hd-tree" id="alg-tree"><div class="empty sm">读取中…</div></aside>
           <div class="hd-main" id="alg-main"><div class="empty sm">左边选一篇</div></div>
@@ -298,13 +306,13 @@
 <!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
      一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
-<script src="/static/js/data.js?v=20261130a"></script>
-<script src="/static/js/latex.js?v=20261130a"></script>
-<script src="/static/js/md.js?v=20261130a"></script>
-<script src="/static/js/anim.js?v=20261130a"></script>
-<script src="/static/js/app.js?v=20261130a"></script>
-  <script src="/static/js/handout.js?v=20261130a"></script>
-  <script src="/static/js/archify.js?v=20261130a"></script>
-  <script src="/static/js/chapter-nav.js?v=20261130a"></script>
+<script src="/static/js/data.js?v=20261130b"></script>
+<script src="/static/js/latex.js?v=20261130b"></script>
+<script src="/static/js/md.js?v=20261130b"></script>
+<script src="/static/js/anim.js?v=20261130b"></script>
+<script src="/static/js/app.js?v=20261130b"></script>
+  <script src="/static/js/handout.js?v=20261130b"></script>
+  <script src="/static/js/archify.js?v=20261130b"></script>
+  <script src="/static/js/chapter-nav.js?v=20261130b"></script>
 </body>
 </html>

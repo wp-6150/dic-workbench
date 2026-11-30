@@ -172,6 +172,15 @@
   }
   window.addEventListener('hashchange', function () { setTimeout(bind, 60); });
 
+  /* 窄窗口的「目录」按钮：点开/收起目录（正文始终留在页面上） */
+  document.addEventListener('click', function (ev) {
+    var tb = ev.target.closest ? ev.target.closest('[data-tree-toggle]') : null;
+    if (!tb) return;
+    ev.preventDefault();
+    var t = document.getElementById(tb.getAttribute('data-tree-toggle'));
+    if (t) t.classList.toggle('open');
+  });
+
   document.addEventListener('click', function (ev) {
     if (ev.target.closest && ev.target.closest('.hd-sec, .hd-ch, .hd-back, .xref, [data-next], [data-prev]')) {
       setTimeout(bind, 260);

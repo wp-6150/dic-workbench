@@ -95,11 +95,9 @@
     vols.forEach(function (pair) {
       var key = pair[0], name = pair[1];
       var list = byVol[key] || [];
-      if (key === 'alg') {
-        html += '<div class="hd-vol alg" data-vgo="algebra"><span class="caret">→</span>'
-          + esc(name) + '<span class="n">（另一册 8 篇）</span></div>';
-        return;
-      }
+      /* 2026-11-30：这一卷删掉 —— 左侧一级导航已经有「线性代数工具库」入口，
+         树里再来一条是重复（用户圈出）。 */
+      if (key === 'alg') return;
       if (!list.length) return;
       var open = HD.volOpen[key];
       html += '<div class="hd-vol' + (open ? ' open' : '') + '" data-vol="' + key + '">'

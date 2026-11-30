@@ -227,9 +227,10 @@ def main():
 
         ap = json.loads(ev(res, "appendix") or "{}")
         vols = ap.get("vols") or []
-        c.add("目录树分成六卷（全过程/正文/线代/附录/代码/算例）",
+        # 2026-11-30：树里不再重复「线性代数工具库」（左侧导航已有），卷数由六变五
+        c.add("目录树分成五卷（全过程/正文/附录/代码/算例）",
               vols[:2] == ["flow", "text"] and "appendix" in vols and "code" in vols
-              and "case" in vols and "algebra" in vols, "实际：%s" % vols)
+              and "case" in vols and "algebra" not in vols, "实际：%s" % vols)
         c.add("附录卷默认收起", ap.get("closed0") is True, "closed0=%s" % ap.get("closed0"))
         c.add("点卷头能展开，露出附录各篇", ap.get("closed1") is False and (ap.get("rows") or 0) >= 4,
               "rows=%s closed1=%s" % (ap.get("rows"), ap.get("closed1")))

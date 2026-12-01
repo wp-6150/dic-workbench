@@ -103,13 +103,47 @@ def main():
             {"op": "reload", "settle": 3500},
             {"op": "eval", "label": "toolbar", "await": True, "js": """(()=>{
                 const q=id=>!!document.getElementById(id);
-                return JSON.stringify({edit:q('lab-edit'), arch:q('lab-arch'), cap:q('cap-new'), file:q('lab-file-in')});})()"""},
+                return JSON.stringify({edit:q('lab-edit-lab1'), arch:q('lab-arch-lab1'), cap:q('cap-new-lab1'), file:q('lab-file-in-lab1')});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "01-实验页.png")},
             # 清掉可能残留的归档态，保证起点干净
             {"op": "eval", "label": "newcap", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-                document.getElementById('cap-new').click(); await w(1800);
-                const rows=[...document.querySelectorAll('#cap-list .lab-cap .hd')].map(e=>e.textContent.trim());
+                document.querySelector('#cap-new-lab1').click(); await w(1800);
+                const rows=[...document.querySelectorAll('#cap-list-lab1 .lab-cap .hd')].map(e=>e.textContent.trim());
                 return JSON.stringify({rows});})()"""},
+            # 2026-12-01（修 bug 1 / 2）：原来只断言「按钮存在」，从没点过 —— 全绿而按钮是死的。
+            # 这里真点两页的「编辑」，再查全站重复 id，并看 ① 的「记录」打去哪个实验。
+            {"op": "eval", "label": "edit", "await": True, "js": """(async()=>{
+                const w=ms=>new Promise(r=>setTimeout(r,ms));
+                const q=s=>document.querySelector(s);
+                const st={};
+                const closeMask=()=>{const m=document.getElementById('lab-mask'); if(m) m.classList.remove('on');};
+                const clickEdit=async(v)=>{ const b=q('.lab-wrap[data-lab="'+v+'"] #lab-edit-'+v);
+                  if(!b) return {found:false};
+                  b.click(); await w(400);
+                  const mask=document.getElementById('lab-mask');
+                  const name=((document.getElementById('f-name')||{}).value||'');
+                  const on=!!mask && mask.classList.contains('on');
+                  closeMask(); await w(150);
+                  return {found:true, open:on, name:name}; };
+                const probe=async(v)=>{ const calls=[]; const real=window.fetch;
+                  window.fetch=(u,o)=>{calls.push(String(u));
+                    return Promise.resolve(new Response('{"ok":true,"done":{}}',
+                      {status:200,headers:{'Content-Type':'application/json'}}));};
+                  const b=q('.lab-wrap[data-lab="'+v+'"] #c1-save-'+v); if(b) b.click();
+                  await w(900); window.fetch=real;
+                  // 只留「记录这一下」自己发的 POST；后面那次 GET /api/calib/<id> 是刷新，不算
+                  return calls.filter(x=>/\/cameras$/.test(x)); };
+                st.lab1 = await clickEdit('lab1');
+                st.save1 = await probe('lab1');
+                location.hash='#lab2'; await w(2600);
+                st.lab2 = await clickEdit('lab2');
+                st.save2 = await probe('lab2');
+                st.box2=((q('.lab-wrap[data-lab="lab2"] #calib-box-lab2')||{}).textContent||'').trim().slice(0,12);
+                const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+                const dup={}; ids.forEach(i=>{dup[i]=(dup[i]||0)+1;});
+                st.dupes=Object.keys(dup).filter(k=>dup[k]>1);
+                location.hash='#lab1'; await w(2600);   // 后续断言都在实验一页上做
+                return JSON.stringify(st);})()"""},
         ]
         res = run_ops(ops)
         page_errors = list(res.get("pageErrors") or [])
@@ -124,6 +158,23 @@ def main():
         c.add("目录名符合「日期_时分」格式",
               bool(rows) and len(rows[0]) >= 13 and rows[0][:8].isdigit(),
               "第一组：%s" % (rows[0] if rows else None))
+
+        ed = json.loads(ev(res, "edit") or "{}")
+        e1, e2 = ed.get("lab1") or {}, ed.get("lab2") or {}
+        c.add("实验一点「编辑」真的弹出弹窗（不是只断言按钮存在）",
+              e1.get("open") is True, "弹窗=%s 名字=%s" % (e1.get("open"), e1.get("name")))
+        c.add("实验二点「编辑」弹出的是实验二自己的数据",
+              e2.get("open") is True and "实验二" in (e2.get("name") or ""),
+              "弹窗=%s 名字=%s" % (e2.get("open"), e2.get("name")))
+        c.add("两页同时在场后没有重复元素 ID", ed.get("dupes") == [],
+              "重复：%s" % ((ed.get("dupes") or [])[:8],))
+        c.add("实验二的「标定三步」不再停在读取中",
+              (ed.get("box2") or "").startswith("标定三步"), "首屏：%s" % ed.get("box2"))
+        s1, s2 = ed.get("save1") or [], ed.get("save2") or []
+        c.add("两页的 ①「记录」各打自己那条实验（不串到实验一）",
+              len(s1) == 1 and len(s2) == 1 and s1[0] != s2[0]
+              and s1[0].startswith("/api/calib/") and s2[0].startswith("/api/calib/"),
+              "实验一 %s / 实验二 %s" % (s1, s2))
 
         caps = api("/api/labs/%s/captures" % lab_id)
         if not caps:
@@ -151,13 +202,13 @@ def main():
             {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
             {"op": "reload", "settle": 3000},
             {"op": "eval", "label": "counts", "await": True, "js": """(()=>{
-                const t=(document.getElementById('cap-list')||{}).textContent||'';
+                const t=(document.getElementById('cap-list-lab1')||{}).textContent||'';
                 return JSON.stringify({has2: t.indexOf('左 2 张')>=0, text: t.slice(0,120)});})()"""},
-            {"op": "setFiles", "sel": "#lab-file-in", "files": [sample], "settle": 2500},
+            {"op": "setFiles", "sel": "#lab-file-in-lab1", "files": [sample], "settle": 2500},
             {"op": "shot", "path": os.path.join(SHOTS, "02-上传方案后.png")},
             {"op": "eval", "label": "afterUpload", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
                 await w(600);
-                const t=(document.getElementById('lab-file-list')||{}).textContent||'';
+                const t=(document.getElementById('lab-file-list-lab1')||{}).textContent||'';
                 return JSON.stringify({text:t.slice(0,160), hasFile:t.indexOf('方案自检.md')>=0});})()"""},
             # 归档 → 出现恢复按钮
         ]
@@ -169,15 +220,15 @@ def main():
             {"op": "eval", "label": "tab", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
                 await w(600);
                 const tabs=[...document.querySelectorAll('.lab-tab')];
-                const on=()=>['rec','shots','files'].filter(k=>{const p=document.getElementById('lab-pane-'+k);
+                const on=()=>['rec','shots','files'].filter(k=>{const p=document.getElementById('lab-pane-'+k+'-lab1');
                   return p&&!p.classList.contains('hide');});
                 const a=on();
                 const b0=tabs[1]; b0.click(); await w(350); const b=on();
                 const aria=tabs.map(t=>t.getAttribute('aria-selected'));
                 tabs[2].click(); await w(500);
-                const empty=(document.getElementById('lab-file-list')||{}).textContent||'';
+                const empty=(document.getElementById('lab-file-list-lab1')||{}).textContent||'';
                 tabs[0].click(); await w(400);
-                const recEmpty=(document.getElementById('lab-rec')||{}).textContent||'';
+                const recEmpty=(document.getElementById('lab-rec-lab1')||{}).textContent||'';
                 return JSON.stringify({n:tabs.length, roles:tabs.map(t=>t.getAttribute('role')), a, b, aria,
                   fileHint:empty.indexOf('选择文件')>=0, recHint:recEmpty.indexOf('「编辑」')>=0});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "06-实验页Tab.png")},
@@ -197,19 +248,19 @@ def main():
             {"op": "reload", "settle": 3000},
             {"op": "eval", "label": "steps0", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
                 await w(700);
-                const box=document.getElementById('calib-box');
+                const box=document.getElementById('calib-box-lab1');
                 if(!box) return JSON.stringify({err:'no-box'});
                 const t=box.textContent;
-                return JSON.stringify({has3:!!document.getElementById('c1-save')&&!!document.getElementById('c2-save-l')&&!!document.getElementById('c3-save'),
+                return JSON.stringify({has3:!!document.getElementById('c1-save-lab1')&&!!document.getElementById('c2-save-l-lab1')&&!!document.getElementById('c3-save-lab1'),
                   pending:(t.match(/未完成/g)||[]).length, ticks0:(t.match(/✓/g)||[]).length});})()"""},
             {"op": "eval", "label": "steps1", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-                const set=(id,v)=>{const e=document.getElementById(id); if(e) e.value=v;};
-                const click=id=>{const e=document.getElementById(id); if(e) e.click();};
+                const set=(id,v)=>{const e=document.getElementById(id+'-lab1'); if(e) e.value=v;};
+                const click=id=>{const e=document.getElementById(id+'-lab1'); if(e) e.click();};
                 set('c1-l','1'); set('c1-r','2'); click('c1-save'); await w(1500);
                 set('c2-lf','2010'); set('c2-lc','1290'); set('c2-lr','0.24'); click('c2-save-l'); await w(1500);
                 set('c2-rf','2009'); set('c2-rc','1284'); set('c2-rr','0.26'); click('c2-save-r'); await w(1500);
                 set('c3-base','168.2'); set('c3-rms','0.31'); click('c3-save'); await w(1800);
-                const t=document.getElementById('calib-box').textContent;
+                const t=document.getElementById('calib-box-lab1').textContent;
                 return JSON.stringify({done:(t.match(/已完成/g)||[]).length, pending:(t.match(/未完成/g)||[]).length,
                   ticks:(t.match(/✓/g)||[]).length});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "05-标定三步.png")},
@@ -267,9 +318,9 @@ def main():
             {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
             {"op": "eval", "label": "archive", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
                 window.confirm=()=>true;
-                document.getElementById('lab-arch').click(); await w(1800);
+                document.getElementById('lab-arch-lab1').click(); await w(1800);
                 const box=document.querySelector('.lab-wrap[data-lab="lab1"]');
-                return JSON.stringify({hasRestore:!!document.getElementById('lab-restore'),
+                return JSON.stringify({hasRestore:!!document.getElementById('lab-restore-lab1'),
                   head:(box.querySelector('.lab-head')||{}).textContent||''});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "03-归档后.png")},
         ])
@@ -287,10 +338,10 @@ def main():
             {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
             {"op": "reload", "settle": 3000},
             {"op": "eval", "label": "restore", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-                const b=document.getElementById('lab-restore'); if(!b) return JSON.stringify({err:'no-restore'});
+                const b=document.getElementById('lab-restore-lab1'); if(!b) return JSON.stringify({err:'no-restore'});
                 b.click(); await w(1800);
-                return JSON.stringify({hasEdit:!!document.getElementById('lab-edit'),
-                  hasArch:!!document.getElementById('lab-arch')});})()"""},
+                return JSON.stringify({hasEdit:!!document.getElementById('lab-edit-lab1'),
+                  hasArch:!!document.getElementById('lab-arch-lab1')});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "04-恢复后.png")},
         ]
         res3 = run_ops(ops3)

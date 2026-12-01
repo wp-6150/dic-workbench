@@ -517,44 +517,47 @@
 
   /* 标定三步（2026-11-29，决策 11）：获取相机 → 单目标定 → 双目标定。
      段落顺序由后端强制（跳步会 409），这里只负责把三步摆清楚、把结果填进去。 */
-  function calibHTML(st) {
+  /* 2026-12-01（修 bug 2b）：实验一/二两块 DOM 同时存在，模板里的裸 id 会撞车——
+     document.getElementById 永远命中排在前面的实验一。所有模板 id 一律带 labId 后缀，
+     查询串、aria-labelledby 与模板三处同步改。 */
+  function calibHTML(st, labId) {
     var d = (st && st.done) || {};
     function mark(ok) { return ok ? '<span class="badge ok">已完成</span>' : '<span class="badge muted">未完成</span>'; }
     return '<div class="sec-t"><h2>标定三步</h2><span class="hint">按顺序做：后一步的输入全来自前一步</span></div>'
       + '<div class="calib3">'
       + '<div class="calib-step"><div class="hd"><b>① 获取相机</b>' + mark(d.cameras) + '</div>'
       + '<p class="tiny muted">确认左右两台相机在本机的编号与分辨率，之后机位、光圈、焦距都不再动。</p>'
-      + '<div class="row"><input class="input" id="c1-l" placeholder="左相机编号" style="width:120px">'
-      + '<input class="input" id="c1-r" placeholder="右相机编号" style="width:120px">'
-      + '<button class="btn sm primary" id="c1-save">记录</button></div></div>'
+      + '<div class="row"><input class="input" id="c1-l-' + labId + '" placeholder="左相机编号" style="width:120px">'
+      + '<input class="input" id="c1-r-' + labId + '" placeholder="右相机编号" style="width:120px">'
+      + '<button class="btn sm primary" id="c1-save-' + labId + '">记录</button></div></div>'
       + '<div class="calib-step"><div class="hd"><b>② 单目标定（每台各一次）</b>'
       + '<span class="badge ' + (d.mono_L && d.mono_R ? 'ok' : 'muted') + '">L '
       + (d.mono_L ? '✓' : '—') + ' · R ' + (d.mono_R ? '✓' : '—') + '</span></div>'
       + '<p class="tiny muted">一台相机对着标定板拍十几到几十张，解出这台相机的内参与畸变；L、R 各做一次。</p>'
       + '<div class="grid2"><div><label class="tiny">左相机 L</label><br>'
-      + '<input class="input" id="c2-lf" placeholder="fx" style="width:88px">'
-      + '<input class="input" id="c2-lc" placeholder="cx" style="width:88px">'
-      + '<input class="input" id="c2-lr" placeholder="重投影 RMS" style="width:110px">'
-      + '<button class="btn sm" id="c2-save-l">记录 L</button></div>'
+      + '<input class="input" id="c2-lf-' + labId + '" placeholder="fx" style="width:88px">'
+      + '<input class="input" id="c2-lc-' + labId + '" placeholder="cx" style="width:88px">'
+      + '<input class="input" id="c2-lr-' + labId + '" placeholder="重投影 RMS" style="width:110px">'
+      + '<button class="btn sm" id="c2-save-l-' + labId + '">记录 L</button></div>'
       + '<div><label class="tiny">右相机 R</label><br>'
-      + '<input class="input" id="c2-rf" placeholder="fx" style="width:88px">'
-      + '<input class="input" id="c2-rc" placeholder="cx" style="width:88px">'
-      + '<input class="input" id="c2-rr" placeholder="重投影 RMS" style="width:110px">'
-      + '<button class="btn sm" id="c2-save-r">记录 R</button></div></div>'
-      + '<p class="tiny muted" id="c2-msg"></p></div>'
+      + '<input class="input" id="c2-rf-' + labId + '" placeholder="fx" style="width:88px">'
+      + '<input class="input" id="c2-rc-' + labId + '" placeholder="cx" style="width:88px">'
+      + '<input class="input" id="c2-rr-' + labId + '" placeholder="重投影 RMS" style="width:110px">'
+      + '<button class="btn sm" id="c2-save-r-' + labId + '">记录 R</button></div></div>'
+      + '<p class="tiny muted" id="c2-msg-' + labId + '"></p></div>'
       + '<div class="calib-step"><div class="hd"><b>③ 双目标定</b>' + mark(d.stereo) + '</div>'
       + '<p class="tiny muted">两台相机同时看同一块板，用同一批板位解出右相对左的 R、t 与基线。</p>'
-      + '<div class="row"><input class="input" id="c3-base" placeholder="基线 mm" style="width:110px">'
-      + '<input class="input" id="c3-rms" placeholder="双目 RMS" style="width:110px">'
-      + '<button class="btn sm primary" id="c3-save">记录</button></div>'
-      + '<p class="tiny muted" id="c3-msg"></p></div>'
+      + '<div class="row"><input class="input" id="c3-base-' + labId + '" placeholder="基线 mm" style="width:110px">'
+      + '<input class="input" id="c3-rms-' + labId + '" placeholder="双目 RMS" style="width:110px">'
+      + '<button class="btn sm primary" id="c3-save-' + labId + '">记录</button></div>'
+      + '<p class="tiny muted" id="c3-msg-' + labId + '"></p></div>'
       + '</div>';
   }
 
   /* 2026-12-01（修 bug 2a）：实验一/二的 DOM 同时存在时，document 级查找永远命中
      排在前面的实验一 —— 实验二的每个按钮都挂到了别人的节点上。这一层函数一律接收
      host（.lab-wrap[data-lab]），查询只在本视图容器里做。 */
-  function wireLabTabs(host) {
+  function wireLabTabs(host, labId) {
     var bar = $('.lab-tabs', host);
     if (!bar || bar.dataset.wired) return;
     bar.dataset.wired = '1';
@@ -567,7 +570,7 @@
         t.setAttribute('tabindex', on ? '0' : '-1');
       });
       ['rec', 'shots', 'files'].forEach(function (k) {
-        var p = $('#lab-pane-' + k, host);
+        var p = $('#lab-pane-' + k + '-' + labId, host);
         if (p) p.classList.toggle('hide', k !== key);
       });
     }
@@ -585,11 +588,11 @@
   }
 
   function loadCalib(labId, lab, host) {
-    var box = $('#calib-box', host);
+    var box = $('#calib-box-' + labId, host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再做标定</div>'; return; }
     fetch('/api/calib/' + encodeURIComponent(lab.id)).then(function (r) { return r.json(); })
-      .then(function (st) { box.innerHTML = calibHTML(st); wireCalibSteps(lab, host); })
+      .then(function (st) { box.innerHTML = calibHTML(st, labId); wireCalibSteps(lab, host, labId); })
       .catch(function () { box.innerHTML = '<div class="empty sm">标定状态读不出来</div>'; });
   }
 
@@ -602,13 +605,13 @@
       });
   }
 
-  function wireCalibSteps(lab, host) {
-    var v = function (id) { var e = $('#' + id, host); return e ? e.value.trim() : ''; };
+  function wireCalibSteps(lab, host, labId) {
+    var v = function (id) { var e = $('#' + id + '-' + labId, host); return e ? e.value.trim() : ''; };
     var after = function (r) {
       if (r.ok) loadCalib(null, lab);
       else window.toast && window.toast((r.d.detail && r.d.detail.error) || '没记上', 'err');
     };
-    var b1 = $('#c1-save', host);
+    var b1 = $('#c1-save-' + labId, host);
     if (b1) b1.addEventListener('click', function () {
       postJSON('/api/calib/' + lab.id + '/cameras',
         { cameras: [{ side: 'L', index: v('c1-l') }, { side: 'R', index: v('c1-r') }] }).then(after);
@@ -616,19 +619,19 @@
     var saveMono = function (side) {
       var f = side === 'L' ? 'c2-lf' : 'c2-rf', c = side === 'L' ? 'c2-lc' : 'c2-rc', m = side === 'L' ? 'c2-lr' : 'c2-rr';
       postJSON('/api/calib/' + lab.id + '/mono', { side: side, fx: v(f), cx: v(c), rms: v(m) },
-        $('#c2-msg', host)).then(after);
+        $('#c2-msg-' + labId, host)).then(after);
     };
-    var bl = $('#c2-save-l', host), br = $('#c2-save-r', host);
+    var bl = $('#c2-save-l-' + labId, host), br = $('#c2-save-r-' + labId, host);
     if (bl) bl.addEventListener('click', function () { saveMono('L'); });
     if (br) br.addEventListener('click', function () { saveMono('R'); });
-    var b3 = $('#c3-save', host);
+    var b3 = $('#c3-save-' + labId, host);
     if (b3) b3.addEventListener('click', function () {
       postJSON('/api/calib/' + lab.id + '/stereo', { baseline_mm: v('c3-base'), rms: v('c3-rms') },
-        $('#c3-msg', host)).then(after);
+        $('#c3-msg-' + labId, host)).then(after);
     });
   }
 
-  function capturePanelHTML(lab) {
+  function capturePanelHTML(lab, labId) {
     var dis = lab ? '' : ' disabled';
     return '<div class="card"><div class="card-h"><h2>照片</h2>'
       + '<span class="spacer"></span><span class="badge muted">单机手动拍照</span></div>'
@@ -636,7 +639,7 @@
       + '<p class="tiny muted" style="margin:0 0 10px">点下面的按钮，程序在照片根目录里建好两个空文件夹：'
       + '<span class="mono">20261129_1430_L</span> 放左相机、<span class="mono">20261129_1430_R</span> 放右相机。'
       + '你自己按快门拍，张数不固定；拍完把照片拷进对应文件夹，下面按目录里的实际张数显示。</p>'
-      + '<div class="row"><button class="btn primary" id="cap-new"' + dis + '>＋ 新建一组照片文件夹</button>'
+      + '<div class="row"><button class="btn primary" id="cap-new-' + labId + '"' + dis + '>＋ 新建一组照片文件夹</button>'
       + '<span class="tiny muted">根目录读 data/capture.json 的 out</span></div>'
       + '</div></div>';
   }
@@ -674,12 +677,12 @@
       + (lab ? '记录 + 照片 + 方案' : (arch ? '已归档' : '还没建记录')) + '</span>'
       + '<span class="spacer"></span><div class="row tight">';
     if (lab) {
-      h += '<button class="btn sm" id="lab-edit">编辑</button>'
-        + '<button class="btn sm ghost" id="lab-arch">删除</button>';
+      h += '<button class="btn sm" id="lab-edit-' + labId + '">编辑</button>'
+        + '<button class="btn sm ghost" id="lab-arch-' + labId + '">删除</button>';
     } else if (arch) {
-      h += '<button class="btn sm primary" id="lab-restore">恢复这条实验</button>';
+      h += '<button class="btn sm primary" id="lab-restore-' + labId + '">恢复这条实验</button>';
     } else {
-      h += '<button class="btn sm primary" id="lab-new">＋ 新建实验</button>';
+      h += '<button class="btn sm primary" id="lab-new-' + labId + '">＋ 新建实验</button>';
     }
     return h + '</div></div>';
   }
@@ -699,31 +702,31 @@
          看着能点其实不能。改成真 Tab：role=tab / tabpanel，左右方向键可切换。 */
       host.innerHTML = adminHTML(labId, lab, arch)
         + '<div class="lab-tabs" role="tablist" aria-label="实验的三块内容">'
-        + '<button type="button" role="tab" class="lab-tab on" data-tab="rec" aria-selected="true" tabindex="0">记录</button>'
-        + '<button type="button" role="tab" class="lab-tab" data-tab="shots" aria-selected="false" tabindex="-1">照片</button>'
-        + '<button type="button" role="tab" class="lab-tab" data-tab="files" aria-selected="false" tabindex="-1">方案</button>'
+        + '<button type="button" role="tab" class="lab-tab on" id="lab-tab-rec-' + labId + '" data-tab="rec" aria-selected="true" tabindex="0">记录</button>'
+        + '<button type="button" role="tab" class="lab-tab" id="lab-tab-shots-' + labId + '" data-tab="shots" aria-selected="false" tabindex="-1">照片</button>'
+        + '<button type="button" role="tab" class="lab-tab" id="lab-tab-files-' + labId + '" data-tab="files" aria-selected="false" tabindex="-1">方案</button>'
         + '</div>'
-        + '<div class="lab-pane" id="lab-pane-rec" role="tabpanel" aria-labelledby="lab-tab-rec">'
-        + '<div id="lab-rec">' + labRecordHTML(lab) + '</div>'
-        + '<div id="calib-box"><div class="empty sm">读取中…</div></div>'
+        + '<div class="lab-pane" id="lab-pane-rec-' + labId + '" role="tabpanel" aria-labelledby="lab-tab-rec-' + labId + '">'
+        + '<div id="lab-rec-' + labId + '">' + labRecordHTML(lab) + '</div>'
+        + '<div id="calib-box-' + labId + '"><div class="empty sm">读取中…</div></div>'
         + '</div>'
-        + '<div class="lab-pane hide" id="lab-pane-shots" role="tabpanel">'
-        + capturePanelHTML(lab)
+        + '<div class="lab-pane hide" id="lab-pane-shots-' + labId + '" role="tabpanel" aria-labelledby="lab-tab-shots-' + labId + '">'
+        + capturePanelHTML(lab, labId)
         + '<div class="sec-t"><h2>照片分组</h2><span class="hint">每组一对空文件夹，张数按目录实时数</span></div>'
-        + '<div class="card"><div class="card-b" id="cap-list"><div class="empty sm">读取中…</div></div></div>'
+        + '<div class="card"><div class="card-b" id="cap-list-' + labId + '"><div class="empty sm">读取中…</div></div></div>'
         + '</div>'
-        + '<div class="lab-pane hide" id="lab-pane-files" role="tabpanel">'
+        + '<div class="lab-pane hide" id="lab-pane-files-' + labId + '" role="tabpanel" aria-labelledby="lab-tab-files-' + labId + '">'
         + '<div class="sec-t"><h2>实验方案</h2><span class="hint">PDF / Word / Excel / PPT / 图片 / Markdown，单个 ≤ 50 MB</span></div>'
         + '<div class="card"><div class="card-b">'
-        + '<div class="row"><input type="file" id="lab-file-in" multiple'
+        + '<div class="row"><input type="file" id="lab-file-in-' + labId + '" multiple'
         + ' accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.md,.txt"'
-        + (lab ? '' : ' disabled') + '><span class="tiny muted" id="lab-file-msg"></span></div>'
-        + '<div id="lab-file-list" class="mt3"><div class="empty sm">读取中…</div></div>'
+        + (lab ? '' : ' disabled') + '><span class="tiny muted" id="lab-file-msg-' + labId + '"></span></div>'
+        + '<div id="lab-file-list-' + labId + '" class="mt3"><div class="empty sm">读取中…</div></div>'
         + '</div></div>'
         + '</div>';
       loadCalib(labId, lab, host);
       wireLabAdmin(labId, lab, arch, host);
-      wireLabTabs(host);
+      wireLabTabs(host, labId);
       wireCaptures(labId, lab, host);
       wireFiles(labId, lab, host);
     }).catch(function (e) {
@@ -755,7 +758,7 @@
   }
 
   function wireLabAdmin(labId, lab, arch, host) {
-    var bNew = $('#lab-new', host);
+    var bNew = $('#lab-new-' + labId, host);
     if (bNew) bNew.addEventListener('click', function () {
       if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
       window.openLab(null, (lab && lab.part) || 'A');
@@ -764,12 +767,12 @@
       if (tags) tags.value = labId;
       if (name && !name.value) name.value = (labId === 'lab1' ? '实验一：' : '实验二：');
     });
-    var bEdit = $('#lab-edit', host);
+    var bEdit = $('#lab-edit-' + labId, host);
     if (bEdit) bEdit.addEventListener('click', function () {
       if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
       window.openLab(lab, lab.part || 'A');
     });
-    var bArch = $('#lab-arch', host);
+    var bArch = $('#lab-arch-' + labId, host);
     if (bArch) bArch.addEventListener('click', function () {
       if (!window.confirm('把「' + lab.name + '」归档？\n归档后这条实验从列表消失，但可以在本页恢复。')) return;
       fetch('/api/labs/' + encodeURIComponent(lab.id), { method: 'DELETE' })
@@ -779,7 +782,7 @@
           renderLab(labId);
         }).catch(function (e) { window.toast && window.toast(String(e), 'err'); });
     });
-    var bRes = $('#lab-restore', host);
+    var bRes = $('#lab-restore-' + labId, host);
     if (bRes && arch) bRes.addEventListener('click', function () {
       fetch('/api/labs/' + encodeURIComponent(arch.id) + '/restore', { method: 'POST' })
         .then(function (r) { return r.json(); })
@@ -791,7 +794,7 @@
   }
 
   function loadCaptures(labId, lab, host) {
-    var box = $('#cap-list', host);
+    var box = $('#cap-list-' + labId, host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再建照片文件夹</div>'; return; }
     fetch('/api/labs/' + encodeURIComponent(lab.id) + '/captures')
@@ -802,7 +805,7 @@
 
   function wireCaptures(labId, lab, host) {
     loadCaptures(labId, lab, host);
-    var b = $('#cap-new', host);
+    var b = $('#cap-new-' + labId, host);
     if (!b || !lab) return;
     b.addEventListener('click', function () {
       b.disabled = true;
@@ -824,8 +827,8 @@
     });
   }
 
-  function loadFiles(lab, host) {
-    var box = $('#lab-file-list', host);
+  function loadFiles(lab, host, labId) {
+    var box = $('#lab-file-list-' + labId, host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再传方案</div>'; return; }
     fetch('/api/labs/' + encodeURIComponent(lab.id) + '/files')
@@ -835,8 +838,8 @@
   }
 
   function wireFiles(labId, lab, host) {
-    loadFiles(lab, host);
-    var inp = $('#lab-file-in', host);
+    loadFiles(lab, host, labId);
+    var inp = $('#lab-file-in-' + labId, host);
     if (!inp || !lab) return;
     /* 一次选择里可能有多个文件：按顺序一个个传。
        2026-11-29 实测踩过：原来只传第一个、还去重置 inp.files，结果同一个文件被传了两遍。 */
@@ -847,14 +850,14 @@
       if (!files.length) return;
       busy = true;
       inp.disabled = true;
-      var msg = $('#lab-file-msg', host);
+      var msg = $('#lab-file-msg-' + labId, host);
       var i = 0;
       var next = function () {
         if (i >= files.length) {
           busy = false;
           inp.disabled = false;
           inp.value = '';
-          loadFiles(lab, host);
+          loadFiles(lab, host, labId);
           return;
         }
         var one = files[i++];
@@ -882,7 +885,7 @@
       if (!del) return;
       fetch('/api/lab-files/' + encodeURIComponent(del.getAttribute('data-fdel')), { method: 'DELETE' })
         .then(function (r) { return r.json(); })
-        .then(function () { loadFiles(lab, host); })
+        .then(function () { loadFiles(lab, host, labId); })
         .catch(function (e) { window.toast && window.toast(String(e), 'err'); });
     });
   }

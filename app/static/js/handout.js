@@ -551,8 +551,11 @@
       + '</div>';
   }
 
-  function wireLabTabs() {
-    var bar = document.querySelector('.lab-tabs');
+  /* 2026-12-01（修 bug 2a）：实验一/二的 DOM 同时存在时，document 级查找永远命中
+     排在前面的实验一 —— 实验二的每个按钮都挂到了别人的节点上。这一层函数一律接收
+     host（.lab-wrap[data-lab]），查询只在本视图容器里做。 */
+  function wireLabTabs(host) {
+    var bar = $('.lab-tabs', host);
     if (!bar || bar.dataset.wired) return;
     bar.dataset.wired = '1';
     var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-tab]'));
@@ -564,7 +567,7 @@
         t.setAttribute('tabindex', on ? '0' : '-1');
       });
       ['rec', 'shots', 'files'].forEach(function (k) {
-        var p = document.getElementById('lab-pane-' + k);
+        var p = $('#lab-pane-' + k, host);
         if (p) p.classList.toggle('hide', k !== key);
       });
     }
@@ -581,12 +584,12 @@
     });
   }
 
-  function loadCalib(labId, lab) {
-    var box = document.getElementById('calib-box');
+  function loadCalib(labId, lab, host) {
+    var box = $('#calib-box', host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再做标定</div>'; return; }
     fetch('/api/calib/' + encodeURIComponent(lab.id)).then(function (r) { return r.json(); })
-      .then(function (st) { box.innerHTML = calibHTML(st); wireCalibSteps(lab); })
+      .then(function (st) { box.innerHTML = calibHTML(st); wireCalibSteps(lab, host); })
       .catch(function () { box.innerHTML = '<div class="empty sm">标定状态读不出来</div>'; });
   }
 
@@ -599,13 +602,13 @@
       });
   }
 
-  function wireCalibSteps(lab) {
-    var v = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+  function wireCalibSteps(lab, host) {
+    var v = function (id) { var e = $('#' + id, host); return e ? e.value.trim() : ''; };
     var after = function (r) {
       if (r.ok) loadCalib(null, lab);
       else window.toast && window.toast((r.d.detail && r.d.detail.error) || '没记上', 'err');
     };
-    var b1 = document.getElementById('c1-save');
+    var b1 = $('#c1-save', host);
     if (b1) b1.addEventListener('click', function () {
       postJSON('/api/calib/' + lab.id + '/cameras',
         { cameras: [{ side: 'L', index: v('c1-l') }, { side: 'R', index: v('c1-r') }] }).then(after);
@@ -613,15 +616,15 @@
     var saveMono = function (side) {
       var f = side === 'L' ? 'c2-lf' : 'c2-rf', c = side === 'L' ? 'c2-lc' : 'c2-rc', m = side === 'L' ? 'c2-lr' : 'c2-rr';
       postJSON('/api/calib/' + lab.id + '/mono', { side: side, fx: v(f), cx: v(c), rms: v(m) },
-        document.getElementById('c2-msg')).then(after);
+        $('#c2-msg', host)).then(after);
     };
-    var bl = document.getElementById('c2-save-l'), br = document.getElementById('c2-save-r');
+    var bl = $('#c2-save-l', host), br = $('#c2-save-r', host);
     if (bl) bl.addEventListener('click', function () { saveMono('L'); });
     if (br) br.addEventListener('click', function () { saveMono('R'); });
-    var b3 = document.getElementById('c3-save');
+    var b3 = $('#c3-save', host);
     if (b3) b3.addEventListener('click', function () {
       postJSON('/api/calib/' + lab.id + '/stereo', { baseline_mm: v('c3-base'), rms: v('c3-rms') },
-        document.getElementById('c3-msg')).then(after);
+        $('#c3-msg', host)).then(after);
     });
   }
 
@@ -718,11 +721,11 @@
         + '<div id="lab-file-list" class="mt3"><div class="empty sm">读取中…</div></div>'
         + '</div></div>'
         + '</div>';
-      loadCalib(labId, lab);
-      wireLabAdmin(labId, lab, arch);
-      wireLabTabs();
-      wireCaptures(labId, lab);
-      wireFiles(labId, lab);
+      loadCalib(labId, lab, host);
+      wireLabAdmin(labId, lab, arch, host);
+      wireLabTabs(host);
+      wireCaptures(labId, lab, host);
+      wireFiles(labId, lab, host);
     }).catch(function (e) {
       host.innerHTML = '<div class="empty sm">实验页读不出来：' + esc(e.message) + '</div>';
     });
@@ -751,8 +754,8 @@
     return hit;
   }
 
-  function wireLabAdmin(labId, lab, arch) {
-    var bNew = document.getElementById('lab-new');
+  function wireLabAdmin(labId, lab, arch, host) {
+    var bNew = $('#lab-new', host);
     if (bNew) bNew.addEventListener('click', function () {
       if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
       window.openLab(null, (lab && lab.part) || 'A');
@@ -761,12 +764,12 @@
       if (tags) tags.value = labId;
       if (name && !name.value) name.value = (labId === 'lab1' ? '实验一：' : '实验二：');
     });
-    var bEdit = document.getElementById('lab-edit');
+    var bEdit = $('#lab-edit', host);
     if (bEdit) bEdit.addEventListener('click', function () {
       if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
       window.openLab(lab, lab.part || 'A');
     });
-    var bArch = document.getElementById('lab-arch');
+    var bArch = $('#lab-arch', host);
     if (bArch) bArch.addEventListener('click', function () {
       if (!window.confirm('把「' + lab.name + '」归档？\n归档后这条实验从列表消失，但可以在本页恢复。')) return;
       fetch('/api/labs/' + encodeURIComponent(lab.id), { method: 'DELETE' })
@@ -776,7 +779,7 @@
           renderLab(labId);
         }).catch(function (e) { window.toast && window.toast(String(e), 'err'); });
     });
-    var bRes = document.getElementById('lab-restore');
+    var bRes = $('#lab-restore', host);
     if (bRes && arch) bRes.addEventListener('click', function () {
       fetch('/api/labs/' + encodeURIComponent(arch.id) + '/restore', { method: 'POST' })
         .then(function (r) { return r.json(); })
@@ -787,8 +790,8 @@
     });
   }
 
-  function loadCaptures(labId, lab) {
-    var box = document.getElementById('cap-list');
+  function loadCaptures(labId, lab, host) {
+    var box = $('#cap-list', host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再建照片文件夹</div>'; return; }
     fetch('/api/labs/' + encodeURIComponent(lab.id) + '/captures')
@@ -797,9 +800,9 @@
       .catch(function () { box.innerHTML = '<div class="empty sm">照片分组读不出来</div>'; });
   }
 
-  function wireCaptures(labId, lab) {
-    loadCaptures(labId, lab);
-    var b = document.getElementById('cap-new');
+  function wireCaptures(labId, lab, host) {
+    loadCaptures(labId, lab, host);
+    var b = $('#cap-new', host);
     if (!b || !lab) return;
     b.addEventListener('click', function () {
       b.disabled = true;
@@ -808,7 +811,7 @@
       }).then(function (r) { return r.json(); }).then(function (d) {
         b.disabled = false;
         window.toast && window.toast('已建好 ' + d.session + '_L / _R', 'ok');
-        loadCaptures(labId, lab);
+        loadCaptures(labId, lab, host);
       }).catch(function (e) { b.disabled = false; window.toast && window.toast(String(e), 'err'); });
     });
     document.addEventListener('click', function (ev) {
@@ -821,8 +824,8 @@
     });
   }
 
-  function loadFiles(lab) {
-    var box = document.getElementById('lab-file-list');
+  function loadFiles(lab, host) {
+    var box = $('#lab-file-list', host);
     if (!box) return;
     if (!lab) { box.innerHTML = '<div class="empty sm">先建记录，再传方案</div>'; return; }
     fetch('/api/labs/' + encodeURIComponent(lab.id) + '/files')
@@ -831,9 +834,9 @@
       .catch(function () { box.innerHTML = '<div class="empty sm">方案列表读不出来</div>'; });
   }
 
-  function wireFiles(labId, lab) {
-    loadFiles(lab);
-    var inp = document.getElementById('lab-file-in');
+  function wireFiles(labId, lab, host) {
+    loadFiles(lab, host);
+    var inp = $('#lab-file-in', host);
     if (!inp || !lab) return;
     /* 一次选择里可能有多个文件：按顺序一个个传。
        2026-11-29 实测踩过：原来只传第一个、还去重置 inp.files，结果同一个文件被传了两遍。 */
@@ -844,14 +847,14 @@
       if (!files.length) return;
       busy = true;
       inp.disabled = true;
-      var msg = document.getElementById('lab-file-msg');
+      var msg = $('#lab-file-msg', host);
       var i = 0;
       var next = function () {
         if (i >= files.length) {
           busy = false;
           inp.disabled = false;
           inp.value = '';
-          loadFiles(lab);
+          loadFiles(lab, host);
           return;
         }
         var one = files[i++];
@@ -879,7 +882,7 @@
       if (!del) return;
       fetch('/api/lab-files/' + encodeURIComponent(del.getAttribute('data-fdel')), { method: 'DELETE' })
         .then(function (r) { return r.json(); })
-        .then(function () { loadFiles(lab); })
+        .then(function () { loadFiles(lab, host); })
         .catch(function (e) { window.toast && window.toast(String(e), 'err'); });
     });
   }

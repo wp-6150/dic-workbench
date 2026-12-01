@@ -975,6 +975,11 @@ function openLab(lab, part) {
   setTimeout(() => $('#f-name').focus(), 60);
 }
 
+/* 实验页（handout.js）跨文件调用它。2026-12-0X 前这里是死链：定义在 IIFE 里没导出，
+   handout.js 的 if (window.openLab) 静默跳过 —— 页面上的「编辑」「＋ 新建实验」点了没反应。
+   导出格式与上面 window.toast 一致：紧跟定义、单独一行。 */
+window.openLab = openLab;
+
 function closeLab() { $('#lab-mask').classList.remove('on'); editingId = null; }
 
 function collectRep(kind) {

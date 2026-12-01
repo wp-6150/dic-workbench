@@ -608,7 +608,7 @@
   function wireCalibSteps(lab, host, labId) {
     var v = function (id) { var e = $('#' + id + '-' + labId, host); return e ? e.value.trim() : ''; };
     var after = function (r) {
-      if (r.ok) loadCalib(null, lab);
+      if (r.ok) loadCalib(labId, lab, host);   // 刷新也得带 labId，否则查不到 #calib-box-<labId>
       else window.toast && window.toast((r.d.detail && r.d.detail.error) || '没记上', 'err');
     };
     var b1 = $('#c1-save-' + labId, host);

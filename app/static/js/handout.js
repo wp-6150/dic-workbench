@@ -754,7 +754,7 @@
   function wireLabAdmin(labId, lab, arch) {
     var bNew = document.getElementById('lab-new');
     if (bNew) bNew.addEventListener('click', function () {
-      if (!window.openLab) return;
+      if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
       window.openLab(null, (lab && lab.part) || 'A');
       var tags = document.getElementById('f-tags');
       var name = document.getElementById('f-name');
@@ -763,7 +763,8 @@
     });
     var bEdit = document.getElementById('lab-edit');
     if (bEdit) bEdit.addEventListener('click', function () {
-      if (window.openLab) window.openLab(lab, lab.part || 'A');
+      if (!window.openLab) { console.warn('openLab 未导出：app.js 没把 openLab 挂到 window'); return; }
+      window.openLab(lab, lab.part || 'A');
     });
     var bArch = document.getElementById('lab-arch');
     if (bArch) bArch.addEventListener('click', function () {

@@ -30,6 +30,29 @@ VERSION_DIFF = re.compile(r"本版本|上一版|与上一版|本版新增|相较
 MANUAL_NAME = re.compile(r"使用说明")
 
 
+def other_manuals() -> list:
+    """全项目里除根目录主手册之外的「使用说明 / 操作手册」类文件。
+
+    主手册只有一份，其余地方再写一份（采集台、打包目录、某个子文件夹……）必然有一份先变旧。
+    讲义正文（content/）与手写资源（handouts/）不算 —— 那是内容，不是操作手册。
+    """
+    skip = {"out", "数据", ".venv", "node_modules", "dist", "build", ".git", "__pycache__",
+            "content", "handouts"}
+    out = []
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in skip]
+        for f in files:
+            if not re.search(r"使用说明|使用指南|操作手册", f):
+                continue
+            if not f.lower().endswith((".md", ".txt", ".html", ".htm")):
+                continue
+            full = os.path.join(base, f)
+            if os.path.abspath(full) == os.path.abspath(os.path.join(ROOT, MANUAL)):
+                continue
+            out.append(full)
+    return out
+
+
 def managed() -> list:
     out = []
     for name in sorted(os.listdir(ROOT)):
@@ -68,6 +91,9 @@ def main() -> int:
                 bad.append((rel, i, "写「怎么用」的小节只许出现在 %s：%s" % (MANUAL, line.strip()[:40])))
             if VERSION_DIFF.search(line) and rel != RULEBOOK:
                 bad.append((rel, i, "写了版本对比：%s" % line.strip()[:50]))
+    for extra in other_manuals():
+        rel = os.path.relpath(extra, ROOT).replace(os.sep, "/")
+        bad.append((rel, 0, "这是第二份说明书 —— 内容并进 %s 后删掉这份" % MANUAL))
     if len(manuals) > 1:
         bad.append((", ".join(manuals), 0, "只能有一份使用说明，其余并进 %s" % MANUAL))
     if bad:

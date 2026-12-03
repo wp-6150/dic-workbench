@@ -91,7 +91,7 @@ function copyText(text, btn) {
 const PARTS = ['A', 'B', 'C'];
 const STATE = {
   course: null, flows: {}, terms: [], upload_types: [],
-  labs: [], uploads: [], conflicts: [], syncs: [],
+  labs: [],
   handouts: [], drafts: [], tasks: [], audit: [],
   labFilter: {}, labQuery: {}, termGroup: {},
   /* 升级描述 §3.4 / §3.1 新增：总览实时状态 + 复述 */
@@ -142,10 +142,7 @@ const VIEWS = {
   'c-flow': ['C · 总览流程', PART_LABEL.C],
   'c-terms': ['C · 名词解释', '① 定义 ② 通俗化解释'],
   'c-labs': ['C · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
-  upload: ['结果上传', '按实验类型 + 用户自动归档'],
   mine: ['我的实验', '三个部分的实验汇总 —— 含你自己新建的（名称 / 流程 / 数据 / 结果）'],
-  sync: ['协同同步', 'SMB 共享目录 + 内网 Git'],
-  teacher: ['讲课台', '老师：放讲义 → 自动生成名词解释 → 审阅发布 → 布置任务与实验'],
 };
 
 const STATUS_LABEL = {
@@ -238,8 +235,7 @@ async function load() {
     Object.assign(STATE, {
       course: d.course, flows: d.flows || {}, terms: d.terms || [],
       upload_types: d.upload_types || [],
-      labs: d.labs || [], uploads: d.uploads || [],
-      conflicts: d.conflicts || [], syncs: d.syncs || [],
+      labs: d.labs || [],
       handouts: d.handouts || [], drafts: d.drafts || [], tasks: d.tasks || [],
       animations: d.animations || null,
       figures: d.figures || { items: [] },
@@ -250,7 +246,6 @@ async function load() {
     $('#nav-course').textContent = STATE.course ? STATE.course.title : '';
     $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
     renderAll();
-    loadParamRefs();
     /* 讲义的目录树与阅读进度已搬到 handout.js（它按需自己取 /api/handout），
        这里不再拉 guide —— 否则一个已删函数会让整个 load() 抛错、页面停在「未连接」。 */
     loadOverview();     // 实时状态卡墙：只读聚合，失败不影响页面其余部分

@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""API · 上传 / 冲突 / 同步 / 反馈（迭代15 的"真人输入口"）。
+"""API · 用户反馈（迭代15 的"真人输入口"）。
+
+共享方式只有一种：发 exe + 发 zip。原先的「结果上传 / 协同同步 / 冲突台账」三个通道
+（以及它们的 /api/uploads、/api/sync、/api/conflicts 处理函数）已于 2026-12-03 全部删除 ——
+都是单人单机用不上的东西，留着只会让人以为还有别的对接方式。
 """
 from __future__ import annotations
 
@@ -9,10 +13,11 @@ import os
 from fastapi.responses import Response
 
 import db
-from common import DATE_RE, ROOT, VER_RE, _err, archive_path, now, upload_row
+from common import ROOT, _err
+
 
 # ---------------------------------------------------------------------------
-# API · 上传 / 冲突 / 同步 / 步骤
+# 参数引用候选（前端「方案上传」表单里的可选列表）
 # ---------------------------------------------------------------------------
 
 def api_params_refs():
@@ -46,84 +51,9 @@ def api_params_refs():
     }
 
 
-def api_uploads():
-    conn = db.connect()
-    return [upload_row(r) for r in conn.execute(
-        "SELECT * FROM upload_log ORDER BY id DESC LIMIT 200")]
-
-
-def api_upload_preview(payload: dict):
-    """只做路径拼接与校验，不落库 —— 供前端实时预演。"""
-    lab_type = (payload.get("lab_type") or "").strip()
-    member = (payload.get("member") or "").strip()
-    date = (payload.get("date") or "").strip()
-    version = (payload.get("version") or "").strip()
-    params_ref = (payload.get("params_ref") or "").strip()
-    errors = []
-    if not lab_type:
-        errors.append("实验类型必填")
-    if member not in ("A", "B", "C"):
-        errors.append("成员必须是 A / B / C")
-    if not DATE_RE.match(date):
-        errors.append("日期格式须为 YYYY-MM-DD")
-    if not VER_RE.match(version):
-        errors.append("版本格式须为 v1 / v1.0 / v1.0.2")
-    if not params_ref:
-        errors.append("参数引用必填 —— 内参变了位移场就变了，必须能追溯是哪一版标定参数")
-    return {
-        "ok": not errors,
-        "errors": errors,
-        "archive_path": archive_path(lab_type, member, date, version) if not errors else "",
-    }
-
-
-def api_upload_add(payload: dict):
-    lab_type = (payload.get("lab_type") or "").strip()
-    member = (payload.get("member") or "").strip()
-    date = (payload.get("date") or "").strip()
-    version = (payload.get("version") or "").strip() or "v1.0"
-    params_ref = (payload.get("params_ref") or "").strip()
-    if not lab_type or member not in ("A", "B", "C") or not DATE_RE.match(date):
-        raise _err(400, "实验类型 / 成员 / 日期 不合法", "请把这三项都选全再提交（日期用 YYYY-MM-DD）")
-    if not params_ref:
-        raise _err(400, "参数引用必填", "请在下拉里选一个已有档案，或先手填一个路径标签（不要求文件此刻存在）")
-    ap = archive_path(lab_type, member, date, version)
-    with db.tx() as conn:
-        cur = conn.execute(
-            "INSERT INTO upload_log(data_no,lab_type,lab_id,member,version,date,files,summary,"
-            "metrics,params_ref,hardware,note,archive_path,created_at)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (payload.get("data_no") or "", lab_type, payload.get("lab_id") or "",
-             member, version, date,
-             json.dumps(payload.get("files") or [], ensure_ascii=False),
-             payload.get("summary") or "", payload.get("metrics") or "",
-             params_ref, payload.get("hardware") or "", payload.get("note") or "",
-             ap, now()))
-        rid = cur.lastrowid
-    return {"ok": True, "id": rid, "archive_path": ap}
-
-
-
-
-def api_conflicts():
-    conn = db.connect()
-    return [dict(r) for r in conn.execute("SELECT * FROM conflict ORDER BY id DESC")]
-
-
-def api_conflict_resolve(cid: int, payload: dict):
-    res = payload.get("resolution") or "manual"
-    if res not in ("kept_both", "taken_newer", "manual"):
-        raise _err(400, "resolution 不合法", "只能选 kept_both（两份都留）/ taken_newer（取较新）/ manual（人工）之一")
-    with db.tx() as conn:
-        conn.execute(
-            "UPDATE conflict SET resolution=?, decided_by=?, decided_at=? WHERE id=?",
-            (res, payload.get("decided_by") or "manual", now(), cid))
-    return {"ok": True}
-
-
-def api_sync_list():
-    conn = db.connect()
-    return [dict(r) for r in conn.execute("SELECT * FROM sync_log ORDER BY id DESC LIMIT 100")]
+# 「结果上传 / 协同同步 / 冲突台账」的处理函数已删除（2026-12-03）：
+# 共享方式只保留「发 exe + 发 zip」。这些函数从未在 register() 里挂过路由，
+# 前端也没有入口，属于纯死代码。
 
 
 # ---------------------------------------------------------------------------
@@ -236,20 +166,6 @@ def api_feedback_status(fid: int, payload: dict):
         if cur.rowcount == 0:
             raise _err(404, "反馈不存在", "它可能已被删除；请刷新讲课台的反馈列表后重试")
     return {"ok": True, "id": fid, "status": st}
-
-
-def api_sync_add(payload: dict):
-    ch = payload.get("channel")
-    if ch not in ("smb", "git"):
-        raise _err(400, "channel 不在允许的范围里", "只能选 smb（局域网共享）或 git（版本库）之一")
-    with db.tx() as conn:
-        conn.execute(
-            "INSERT INTO sync_log(channel,action,endpoint,file_count,bytes,result,message,"
-            "created_at) VALUES(?,?,?,?,?,?,?,?)",
-            (ch, payload.get("action") or "scan", payload.get("endpoint") or "",
-             int(payload.get("file_count") or 0), int(payload.get("bytes") or 0),
-             payload.get("result") or "ok", payload.get("message") or "", now()))
-    return {"ok": True}
 
 
 def register(app) -> None:

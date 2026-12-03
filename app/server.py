@@ -6,7 +6,7 @@
   common.py     共用工具与运行期常量（错误口径 _err / 资料层读写 / 行转换 / 台账）
   api_base.py   健康检查、bootstrap、总览          api_labs.py    实验增删改查与导入导出
   bootstrap.py  启动期灌数据（labs.json / handouts）
-  api_sync.py   上传 / 冲突 / 同步 / 反馈          api_export.py  交付包导出
+  api_sync.py   参数引用候选 + 用户反馈          api_export.py  交付包导出
   api_drafts.py 讲义与名词卡草稿与发布             api_tasks.py   任务看板与内容台账
   api_learn.py  复述评分 / 学习进度 / 讲义正文      pages.py       页面路由 + favicon + 404
   api_export_photos.py  照片与实验数据打包 zip（发给同学用）

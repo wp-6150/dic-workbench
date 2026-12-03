@@ -77,11 +77,12 @@ def static_checks() -> None:
                      "GET /api/labs/{lid}/captures/export（整条实验）"),
     ]
     # 已知欠账：前端一直在调、后端从来没登记路由的那几族。
-    # 2026-12-02 用 /openapi.json 与 app/static/js/** 里的调用点逐条比对得出，共 13 族。
+    # 2026-12-02 用 /openapi.json 与 app/static/js/** 里的调用点逐条比对得出，原 13 族。
+    # 2026-12-03 删掉其中 5 族（conflicts / sync / uploads ×3）——共享方式只剩「发 exe + 发 zip」，
+    # 前端调用点与后端处理函数一并删了，欠账变成 8 族（全是讲课台 teacher/*）。
     # 它不红（事实如此），但也不会自己好：谁把其中一条接上线，下面的断言就要你把这行挪进 API_LEDGER。
     KNOWN_UNWIRED = (
-        "/api/conflicts", "/api/sync", "/api/uploads", "/api/uploads/file",
-        "/api/uploads/preview", "/api/teacher/analyze", "/api/teacher/audit",
+        "/api/teacher/analyze", "/api/teacher/audit",
         "/api/teacher/drafts", "/api/teacher/drafts/publish-batch",
         "/api/teacher/handouts", "/api/teacher/handouts/docx",
         "/api/teacher/handouts/file", "/api/teacher/tasks",
@@ -106,7 +107,7 @@ def static_checks() -> None:
           and any('"/api/guide"' in l for l in api_lines)
           and any('"/api/guide/read"' in l for l in api_lines))
     newly = [p for p in KNOWN_UNWIRED if any(('"' + p + '"') in l for l in api_lines)]
-    check("验收16 · 未接线清单仍然没接线（前端仍在调这 13 族；接上了就把它挪进 API_LEDGER）",
+    check("验收16 · 未接线清单仍然没接线（前端仍在调这 8 族；接上了就把它挪进 API_LEDGER）",
           not newly, f"这几条已经接线了，请挪账：{newly}")
     learn_api = [l for l in api_lines if "/api/learn/" in l]
     check("验收16 · /api/learn/* 恰好 2 条（不许顺手多开）", len(learn_api) == 2,

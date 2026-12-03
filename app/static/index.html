@@ -203,42 +203,8 @@
   </div>
 </div>
 
-<!-- 采集登记弹层已删除：入口从未存在、接口不可达，属死链路（迭代05 冗余审查 R2） -->
-<div class="mask" id="sync-mask">
-  <div class="modal" style="max-width:560px">
-    <div class="modal-h"><h2>记录一次同步</h2><span class="spacer"></span>
-      <button class="btn sm ghost" data-close="sync-mask">✕</button></div>
-    <div class="modal-b">
-      <div class="form-grid">
-        <div class="field"><label>通道<span class="req">*</span></label>
-          <select class="select" id="y-channel">
-            <option value="smb">smb — 共享目录（走二进制）</option>
-            <option value="git">git — 内网 Git（走清单）</option>
-          </select></div>
-        <div class="field"><label>动作</label>
-          <select class="select" id="y-action">
-            <option value="push">push 上传</option>
-            <option value="pull">pull 拉取</option>
-            <option value="scan">scan 扫描比对</option>
-          </select></div>
-        <div class="field full"><label>端点</label>
-          <input class="input mono" id="y-endpoint" placeholder="\\10.20.30.40\dic-course\"></div>
-        <div class="field"><label>文件数</label><input class="input mono" id="y-count" value="0"></div>
-        <div class="field"><label>结果</label>
-          <select class="select" id="y-result">
-            <option value="ok">ok</option>
-            <option value="partial">partial 部分成功</option>
-            <option value="failed">failed 失败</option>
-          </select></div>
-        <div class="field full"><label>备注</label>
-          <input class="input" id="y-message" placeholder="例如：A 的棋盘格 24 张已推送到共享目录"></div>
-      </div>
-    </div>
-    <div class="modal-f"><span class="spacer"></span>
-      <button class="btn" data-close="sync-mask">取消</button>
-      <button class="btn primary" id="y-save">保存</button></div>
-  </div>
-</div>
+<!-- 「记录一次同步」弹层已删除（2026-12-03）：共享方式只保留「发 exe + 发 zip」，
+     其入口（#sync-add）和接口（/api/sync）都早已不存在，这块界面永远打不开。 -->
 
 <div class="toast-wrap" id="toast-wrap"></div>
 

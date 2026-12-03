@@ -1,47 +1,9 @@
 'use strict';
 
-/* ============================================================ ② 上传 */
-async function loadParamRefs() {
-  try {
-    const r = await API.get('/api/params-refs');
-    const refs = r.refs || [];
-    $('#params-list').innerHTML = refs.map(v => `<option value="${esc(v)}"></option>`).join('');
-    $('#u-params-hint').innerHTML = refs.length
-      ? `指向这次结果所用的那一版标定参数文件 —— 已有 <b>${refs.length}</b> 个候选，点输入框可选，也可手填`
-      : esc(r.hint || '');
-  } catch (e) { /* 拿不到候选不影响手填 */ }
-}
+/* 「结果上传」表单的三段脚本（loadParamRefs / formPayload / updatePreview）已删除
+   （2026-12-03）：那一页和它的 /api/uploads* 接口早已下线，共享方式只有发 exe + 发 zip。
+   原先这里还留着「② 上传 / ③ 同步」两行分段标题，实际下面没有任何同步代码。 */
 
-function formPayload() {
-  return {
-    lab_type: $('#u-type').value, member: $('#u-member').value,
-    date: $('#u-date').value.trim(), version: $('#u-version').value.trim(),
-    params_ref: $('#u-params').value.trim(),
-    lab_id: ($('#u-lab') && $('#u-lab').value) || '',
-  };
-}
-
-let previewTimer = null;
-let uTouched = false; // 没动过表单前不显示校验红错，别一打开就吓人
-function updatePreview() {
-  clearTimeout(previewTimer);
-  previewTimer = setTimeout(async () => {
-    const p = formPayload();
-    try {
-      const r = await API.uploads.preview(p);
-      $('#u-preview').textContent = r.ok ? r.archive_path : '（参数不全，无法拼接）';
-      $('#u-errors').innerHTML = (uTouched && !r.ok)
-        ? r.errors.map(e => `<div class="inline-err">· ${esc(e)}</div>`).join('')
-        : (r.ok ? '' : '<div class="tiny muted">填写中 —— 日期、版本、参数引用齐了路径就能拼出来</div>');
-      const bad = !p.params_ref.trim();
-      $('#u-submit').disabled = bad || !r.ok;
-      $('#u-submit').title = bad ? '参数引用必填' : (r.ok ? '' : '请先修正上面的问题');
-      $('#u-params').classList.toggle('err', bad && uTouched);
-    } catch (e) { /* 忽略预演失败 */ }
-  }, 180);
-}
-
-/* ============================================================ ③ 同步 */
 /* ==================================================== 总览 · 老师布置 */
 
 function renderReciteRecords() {

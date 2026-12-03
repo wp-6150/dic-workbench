@@ -50,75 +50,14 @@ function bindPanels() {
     });
   });
 
-  /* 上传表单 */
-  ['#u-type', '#u-member', '#u-date', '#u-version', '#u-params'].forEach(sel => {
-    const mark = () => { uTouched = true; };
-    _el(sel).addEventListener('input', mark);
-    _el(sel).addEventListener('input', updatePreview);
-    _el(sel).addEventListener('change', updatePreview);
-  });
-  _el('#u-submit').onclick = async () => {
-    const p = formPayload();
-    const btn = $('#u-submit');
-    btn.disabled = true; btn.textContent = '提交中…';
-    try {
-      const files = $('#u-file').files;
-      let list = [];
-      if (files && files.length) list = await API.uploadFiles(files, p);
-      const r = await API.uploads.create(Object.assign({}, p, {
-        files: list,
-        summary: $('#u-summary').value.trim(),
-        metrics: $('#u-metrics').value.trim(),
-      }));
-      toast('已上传 → ' + r.archive_path);
-      STATE.uploads = await API.uploads.list();
-      renderOverview();
-      $('#u-summary').value = ''; $('#u-metrics').value = ''; $('#u-file').value = '';
-      $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
-    } catch (e) { toast('提交失败：' + e.message, 'err'); }
-    finally { btn.disabled = false; btn.textContent = '提交'; updatePreview(); }
-  };
+  /* 「结果上传」表单的绑定已删除（2026-12-03）：这一页早已下线，表单元素在 index.html 里
+     一个都不存在，绑的 /api/uploads 也从未注册过路由。共享方式只有发 exe + 发 zip。 */
 
   /* 采集登记死链路已整体移除（迭代05 冗余审查 R2）；data-close 是各弹层通用关闭按钮 */
   $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('on'));
 
-  /* 同步登记 */
-  _el('#sync-add').onclick = () => {
-    const ch = $('#y-channel').value;
-    $('#y-endpoint').value = ch === 'smb' ? '\\\\10.20.30.40\\dic-course\\'
-                                          : 'http://10.20.30.41/git/dic-course.git';
-    $('#sync-mask').classList.add('on');
-  };
-  _el('#sync-mask').addEventListener('click', e => { if (e.target.id === 'sync-mask') e.target.classList.remove('on'); });
-  _el('#y-channel').addEventListener('change', () => {
-    $('#y-endpoint').value = $('#y-channel').value === 'smb'
-      ? '\\\\10.20.30.40\\dic-course\\' : 'http://10.20.30.41/git/dic-course.git';
-  });
-  _el('#y-save').onclick = async () => {
-    try {
-      await API.sync.create({
-        channel: $('#y-channel').value, action: $('#y-action').value,
-        endpoint: $('#y-endpoint').value.trim(),
-        file_count: parseInt($('#y-count').value || '0', 10),
-        result: $('#y-result').value, message: $('#y-message').value.trim(),
-      });
-      $('#sync-mask').classList.remove('on');
-      STATE.syncs = await API.sync.list();
-
-      toast('已记录同步');
-    } catch (e) { toast('记录失败：' + e.message, 'err'); }
-  };
-
-  /* 冲突处理 */
-  _el('#cf-list').addEventListener('click', async e => {
-    const b = e.target.closest('[data-cf]'); if (!b) return;
-    try {
-      await API.conflicts.resolve(b.dataset.cf, { resolution: b.dataset.res, decided_by: 'ui' });
-      STATE.conflicts = await API.get('/api/conflicts');
-
-      toast('已登记处理方式');
-    } catch (err) { toast('操作失败：' + err.message, 'err'); }
-  });
+  /* 「同步登记 / 冲突处理」已删除（2026-12-03）：共享方式只保留「发 exe + 发 zip」，
+     这两个面板绑的 #sync-add / #cf-list 在界面上早已不存在，对应接口也从未注册。 */
 
   /* 交付包：实验记录 + 上传台账 + 已归档文件 + 自动交付说明 */
   const dbtn = $('#dossier-btn');

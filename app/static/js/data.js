@@ -46,13 +46,8 @@
          所以前端拿到的是 JSON 而不是文件流 —— 「我的实验」页用它显示条数。 */
       export: () => req('GET', '/api/labs/export'),
     },
-    uploads: {
-      list:    () => req('GET', '/api/uploads'),
-      create:  (b) => req('POST', '/api/uploads', b),
-      preview: (b) => req('POST', '/api/uploads/preview', b),
-    },
-    conflicts: { resolve: (id, b) => req('POST', '/api/conflicts/' + id + '/resolve', b) },
-    sync:  { list: () => req('GET', '/api/sync'), create: (b) => req('POST', '/api/sync', b) },
+    /* 「结果上传 / 冲突 / 协同同步」三族调用已删除（2026-12-03）：共享方式只有发 exe + 发 zip，
+       这三个接口后端从来没注册过路由，前端一直调的是空地址。 */
     steps: { set: (id, b) => req('POST', '/api/steps/' + id, b) },
 
     /* 老师：讲义 → 名词卡草稿 → 发布 → 任务 / 实验 */
@@ -131,22 +126,5 @@
 
     /* 总览实时状态卡墙：只读聚合，全部来自既有表，没有新表 */
     overview: () => req('GET', '/api/overview'),
-
-    /* 文件是真落盘：走 multipart，不进 JSON */
-    async uploadFiles(files, meta) {
-      const out = [];
-      for (const f of files) {
-        const fd = new FormData();
-        fd.append('file', f);
-        fd.append('lab_type', meta.lab_type || 'results');
-        fd.append('member', meta.member || 'A');
-        fd.append('date', meta.date || '');
-        fd.append('version', meta.version || 'v1.0');
-        const res = await fetch('/api/uploads/file', { method: 'POST', body: fd });
-        if (!res.ok) throw new Error('文件上传失败：' + f.name);
-        out.push(await res.json());
-      }
-      return out;
-    },
   };
 })();

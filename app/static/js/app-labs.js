@@ -214,7 +214,7 @@ function labPayload() {
 
 async function refreshLabs() {
   STATE.labs = await API.labs.list();
-  $('#db-stat').textContent = `${STATE.labs.length} 实验 · ${STATE.uploads.length} 上传`;
+  $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
   PARTS.forEach(renderLabs);
 
   renderOverview();

@@ -37,12 +37,8 @@ def page_labs():
     return RedirectResponse("/#a-labs")
 
 
-def page_upload():
-    return RedirectResponse("/#upload")
-
-
-def page_sync():
-    return RedirectResponse("/#sync")
+# /upload 与 /sync 两个页面别名已删除（2026-12-03）：对应的视图与共享通道都不存在了，
+# 留着只会把旧书签重定向到一个被路由归回默认页的地址。
 
 
 def page_terms():
@@ -84,7 +80,6 @@ def register(app) -> None:
     app.get("/")(page_index)
     app.get("/pipeline")(page_pipeline)
     app.get("/labs")(page_labs)
-    app.get("/upload")(page_upload)
     app.get("/terms")(page_terms)
     app.get("/favicon.ico")(favicon)
     app.exception_handler(404)(_404)

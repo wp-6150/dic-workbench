@@ -1,0 +1,157 @@
+{
+  "schema": "traj-estimate-config/1",
+  "_doc": "全部可调阈值与路径策略的唯一来源。代码中不得出现此处未登记的可调数值。",
+  "io": {
+    "left_dir": "raw/left",
+    "right_dir": "raw/right",
+    "manifest_name": "manifest.jsonl",
+    "session_name": "session.json",
+    "file_pattern": "P{seq:04d}_{side}.png",
+    "verify_sha256": true,
+    "max_image_bytes": 40000000
+  },
+  "sync": {
+    "budget_ms": 2.0,
+    "require_equal_trigger_ns": true,
+    "trigger_tolerance_ns": 0
+  },
+  "time": {
+    "monotonic_tolerance_ns": 0,
+    "segment_gap_factor": 2.0,
+    "velocity_not_meaningful_dt_s": 1.0
+  },
+  "detect": {
+    "detector": "cross",
+    "coarse_scale": 0.5,
+    "coarse_bg_ksize": 31,
+    "coarse_threshold_sigma": 4.0,
+    "coarse_min_contrast": 14.0,
+    "coarse_min_span_px": 120.0,
+    "coarse_max_span_px": 340.0,
+    "coarse_max_aspect": 2.6,
+    "coarse_min_fill": 0.012,
+    "coarse_max_candidates": 6,
+    "roi_min_half_px": 70.0,
+    "bg_ksize": 41,
+    "threshold_sigma": 3.5,
+    "min_contrast": 10.0,
+    "dot_open_ksize": 7,
+    "dot_min_area_px": 20.0,
+    "dot_max_area_px": 1200.0,
+    "dot_max_offset_px": 40.0,
+    "arm_open_ksize": 3,
+    "arm_min_area_px": 25.0,
+    "arm_min_points": 25,
+    "arm_max_residual_px": 2.0,
+    "arm_min_angle_deg": 55.0,
+    "center_agreement_px": 12.0,
+    "conf_floor": 0.05,
+    "conf_w_contrast": 0.35,
+    "conf_w_arm_cover": 0.25,
+    "conf_w_fit": 0.15,
+    "conf_w_balance": 0.1,
+    "conf_w_agree": 0.15,
+    "conf_min_ok": 0.3,
+    "conf_contrast_full": 80.0,
+    "conf_arm_fail_factor": 0.6,
+    "roi_arm_half_px": 150.0,
+    "dot_min_radius_px": 3.0,
+    "dot_removal_margin_px": 6.0,
+    "arm_max_gap_px": 45.0,
+    "dot_subsample": 2.0,
+    "dot_disk_factor": 1.2
+  },
+  "track": {
+    "prediction_damping": 1.0,
+    "base_window_px": 80.0,
+    "velocity_window_factor": 2.0,
+    "max_window_px": 700.0,
+    "jump_mm_per_frame": 50.0,
+    "jump_px_per_frame": 420.0,
+    "lost_after_failures": 3,
+    "select_w_distance": 1.0,
+    "select_w_confidence": 0.6,
+    "select_w_epi": 0.8,
+    "select_epi_scale_px": 1.0
+  },
+  "stereo": {
+    "rectify_alpha": 0.0,
+    "max_epi_err_px": 1.0,
+    "min_disp_px": 1.0,
+    "max_disp_px": 2000.0,
+    "disp_plausible_px": [
+      150.0,
+      1500.0
+    ],
+    "z_range_m": [
+      0.5,
+      3.0
+    ],
+    "edge_margin_px": 5.0,
+    "epi_conf_scale_px": 1.0,
+    "baseline_unit_threshold": 1.0
+  },
+  "illum": {
+    "mean_diff_max": 40.0,
+    "std_diff_max": 18.0
+  },
+  "output": {
+    "coord_decimals": 3,
+    "metric_decimals": 6,
+    "time_decimals": 6,
+    "csv_encoding": "utf-8",
+    "csv_newline": "\n",
+    "write_overlay": false,
+    "overlay_scale": 0.5
+  },
+  "viz": {
+    "panel_w": 560,
+    "panel_h": 470,
+    "margin_l": 78,
+    "margin_r": 28,
+    "margin_t": 58,
+    "margin_b": 62,
+    "bg_bgr": [
+      255,
+      255,
+      255
+    ],
+    "fg_bgr": [
+      40,
+      40,
+      40
+    ],
+    "grid_bgr": [
+      220,
+      220,
+      220
+    ],
+    "line_bgr": [
+      60,
+      60,
+      200
+    ],
+    "pt_bgr": [
+      30,
+      120,
+      30
+    ],
+    "start_bgr": [
+      40,
+      160,
+      40
+    ],
+    "end_bgr": [
+      30,
+      30,
+      200
+    ],
+    "invalid_bgr": [
+      160,
+      160,
+      160
+    ],
+    "line_thickness": 2,
+    "point_radius": 4
+  }
+}

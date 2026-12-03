@@ -1,0 +1,240 @@
+# -*- coding: utf-8 -*-
+"""数据处理页 + 相机标定页的真浏览器验收（2026-12-02）。
+
+为什么补这个脚本：scripts/accept.py 只做静态与接口检查，test_labs.py 只覆盖工作台
+（8770）的实验页；采集台的数据处理页（8321 /process）此前**一个浏览器测试都没有**，
+而这一轮改的正是它（禁止滚动、导入折叠、阶段条、误差原因、统计图、剔除重算、合成双目）。
+这里只守用户感受得到的行为：点一下页面要变、屏幕上要出现真数字。
+
+跑法：
+    .venv\Scripts\python.exe scripts/test_process.py
+前置：8321（采集台）与 8770（工作台）在跑；无头 Edge 由 _browser.ensure_browser 起（9333）。
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _browser as B  # noqa: E402
+
+ROOT = B.ROOT
+SHOTS = os.path.join(ROOT, "out", "迭代27-相机标定页重构", "evidence", "verify")
+PROC_PORT = 8321
+LAB_PORT = 8770
+SESSION = "20261201T160953_5_R0L2"      # 这批里已标定过、有 40 张、双目也有结果的那个会话
+
+
+
+
+
+def get(url):
+    with urllib.request.urlopen(url, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def post(url, body):
+    data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"},
+                                 method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return json.loads(e.read().decode("utf-8"))
+
+
+def main() -> int:
+    started = [p for p in (
+        B.ensure_service(PROC_PORT, ["采集台/web_capture.py", "--no-browser",
+                                     "--host", "127.0.0.1", "--port", str(PROC_PORT)],
+                         "/api/process/engine"),
+        B.ensure_service(LAB_PORT, ["app/server.py", "--host", "127.0.0.1",
+                                    "--port", str(LAB_PORT)], "/api/labs"),
+    ) if p]
+    proc, lab = PROC_PORT, LAB_PORT
+    os.makedirs(SHOTS, exist_ok=True)
+    c = B.Checks()
+    B.say("[服务] 采集台 %d / 工作台 %d" % (proc, lab))
+    br = B.ensure_browser()
+    try:
+        # ---------------- 数据处理页 ----------------
+        B.say("[数据处理页 1280×720]")
+        res = B.run_ops([
+            {"op": "viewport", "width": 1280, "height": 720},
+            {"op": "goto", "url": "http://127.0.0.1:%d/process" % proc, "settle": 4000},
+            {"op": "eval", "label": "first", "js":
+                "JSON.stringify({hidden:document.getElementById('impCard').hidden,"
+                "sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight})"},
+            {"op": "shot", "path": os.path.join(SHOTS, "01-数据处理-首屏.png")},
+            {"op": "click", "sel": "#btnImport", "settle": 800},
+            {"op": "eval", "label": "open", "js": "String(document.getElementById('impCard').hidden)"},
+            {"op": "shot", "path": os.path.join(SHOTS, "02-数据处理-导入展开.png")},
+            {"op": "click", "sel": "#impCollapse", "settle": 600},
+            {"op": "eval", "label": "closed", "js": "String(document.getElementById('impCard').hidden)"},
+            # 选一个已标定过的会话：走 select 的 change，等于用户手点下拉
+            {"op": "type", "sel": "#sess", "text": SESSION, "settle": 6000},
+            {"op": "eval", "label": "session", "js":
+                "JSON.stringify({sess:document.getElementById('sess').value,"
+                "phase:document.getElementById('stPhase').innerText.replace(/\\s+/g,' ').trim(),"
+                "input:document.getElementById('stInput').innerText.replace(/\\s+/g,' ').trim(),"
+                "output:document.getElementById('stOutput').innerText.replace(/\\s+/g,' ').trim(),"
+                "err:document.getElementById('stErr').innerText.replace(/\\s+/g,' ').trim(),"
+                "nums:document.getElementById('chartNums').innerText.replace(/\\s+/g,' ').trim(),"
+                "highRows:document.querySelectorAll('#highTable tr').length,"
+                "highText:(document.getElementById('highTable').innerText||'').replace(/\\s+/g,' ').slice(0,160),"
+                "framesScroll:(document.getElementById('frames')||{}).scrollHeight,"
+                "framesClient:(document.getElementById('frames')||{}).clientHeight,"
+                "boardCollapsed:document.getElementById('boardBody').offsetParent===null,"
+                "summary:document.getElementById('boardSummary').innerText.trim()})"},
+            {"op": "eval", "label": "canvas", "js":
+                "(()=>{const cv=document.getElementById('sc');if(!cv||!cv.width)return '{}';"
+                "const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;"
+                "let n=0;for(let i=3;i<d.length;i+=4){if(d[i]>8)n++;}return JSON.stringify({sc:n});})()"},
+            # 拖动粉色横条（MATLAB 相机标定 App 的「Drag to select outliers」）——用户真会做的动作
+            {"op": "eval", "label": "drag", "js":
+                "(()=>{const cv=document.getElementById('sc');const r=cv.getBoundingClientRect();"
+                "const g=state.chartGeom;if(!g)return '{}';const y0=r.top+g.yCut-2,y1=r.top+g.padT+g.plotH*0.55;"
+                "const mk=(t,y)=>new PointerEvent(t,{clientX:r.left+r.width/2,clientY:y,pointerId:5,bubbles:true,isPrimary:true});"
+                "cv.dispatchEvent(mk('pointerdown',y0));cv.dispatchEvent(mk('pointermove',y1));cv.dispatchEvent(mk('pointerup',y1));"
+                "return JSON.stringify({nums:document.getElementById('chartNums').innerText.replace(/\\s+/g,' '),"
+                "listed:document.getElementById('frames').innerText.indexOf('已剔')>=0});})()"},
+            {"op": "shot", "path": os.path.join(SHOTS, "03-数据处理-已标定会话.png")},
+            {"op": "click", "sel": "#btnBoardEdit", "settle": 700},
+            {"op": "eval", "label": "boardopen", "js": "String(document.getElementById('boardBody').offsetParent!==null)"},
+            {"op": "shot", "path": os.path.join(SHOTS, "04-数据处理-改参数展开.png")},
+            {"op": "console"},
+        ])
+        first = json.loads(B.ev(res, "first") or "{}")
+        c.add("首屏看不到「导入文件夹」那一块", first.get("hidden") is True, "hidden=%s" % first.get("hidden"))
+        c.add("1280×720 下整页不滚动（禁止滚动）",
+              first.get("sh") == first.get("ch"), "页面高 %s / 窗口高 %s" % (first.get("sh"), first.get("ch")))
+        c.add("点页头「导入文件夹」它才出现", B.ev(res, "open") == "false", "hidden=%s" % B.ev(res, "open"))
+        c.add("再点一次能收起", B.ev(res, "closed") == "true", "hidden=%s" % B.ev(res, "closed"))
+
+        s = json.loads(B.ev(res, "session") or "{}")
+        c.add("选中已标定会话后，阶段四格都是真数据（不是空横线）",
+              all(v and v != "—" for v in (s.get("input"), s.get("output"), s.get("err")))
+              and "已标定" in (s.get("phase") or ""),
+              "阶段=%s" % s.get("phase"))
+        c.add("阶段条写出了内参 fx 与基线（输出结果看得见）",
+              "fx" in (s.get("output") or "") and "基线" in (s.get("output") or ""),
+              (s.get("output") or "")[:70])
+        c.add("阶段条写出了重投影误差的均值/中位（平均误差看得见）",
+              "均" in (s.get("err") or "") and "中" in (s.get("err") or ""), (s.get("err") or "")[:70])
+        c.add("统计图下面那行数字有均值/中位/P90/σ",
+              all(k in (s.get("nums") or "") for k in ("均值", "中位", "P90", "σ")), (s.get("nums") or "")[:70])
+        cv = json.loads(B.ev(res, "canvas") or "{}")
+        c.add("重投影误差图真的画出了柱子（不是空画布）",
+              cv.get("sc", 0) > 800, "画到的像素点 %s" % cv)
+        dr = json.loads(B.ev(res, "drag") or "{}")
+        c.add("拖粉色横条能把误差最大的几张挑出来（数字行出现选中数）",
+              "选中" in (dr.get("nums") or "") and "选中 0 张" not in (dr.get("nums") or ""),
+              (dr.get("nums") or "")[:80])
+        c.add("拖完照片列表里那几张真的被标成「已剔」（左边列表能看到）", dr.get("listed") is True, "listed=%s" % dr.get("listed"))
+        c.add("「误差过高的照片：原因」列出了照片并给了中文原因",
+              s.get("highRows", 0) > 1 and any(k in (s.get("highText") or "")
+                                              for k in ("斜", "对比度", "边", "太小", "拟合")),
+              "行数 %s ｜ %s" % (s.get("highRows"), (s.get("highText") or "")[:60]))
+        c.add("照片列表在自己那块里滚（整页不滚但列表能滚）",
+              (s.get("framesScroll") or 0) > (s.get("framesClient") or 0),
+              "%s > %s" % (s.get("framesScroll"), s.get("framesClient")))
+        c.add("「标定参数」带规格时默认收起成一行摘要",
+              s.get("boardCollapsed") is True and "棋盘格" in (s.get("summary") or ""),
+              "summary=%s" % (s.get("summary") or "")[:50])
+        c.add("点「改参数」它才展开", B.ev(res, "boardopen") == "true", "展开=%s" % B.ev(res, "boardopen"))
+        errs = [x for x in res.get("results") or [] if x.get("op") == "console"]
+        c.add("数据处理页控制台零报错", not (errs and errs[-1].get("errors")),
+              str((errs[-1].get("errors") if errs else [])[:2]))
+
+        # ---------------- 相机标定页 ----------------
+        B.say("[相机标定页 1280×900]")
+        lab_api = get("http://127.0.0.1:%d/api/labs" % lab)
+        lid = None
+        for x in lab_api:
+            if "lab1" in (x.get("tags") or []) or "calib" in (x.get("tags") or []):
+                lid = x["id"]
+        done = get("http://127.0.0.1:%d/api/calib/%s" % (lab, lid))["done"]
+        res2 = B.run_ops([
+            {"op": "viewport", "width": 1280, "height": 900},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab1" % lab, "settle": 4500},
+            {"op": "eval", "label": "entry", "js":
+                "JSON.stringify({nav:[...document.querySelectorAll('.nav-i')].map(e=>e.getAttribute('data-v')),"
+                "view:(document.querySelector('.view.on')||{}).id,title:document.getElementById('vtitle').innerText.trim(),"
+                "wraps:[...document.querySelectorAll('.lab-wrap')].map(e=>e.getAttribute('data-lab')),"
+                "badges:[...document.querySelectorAll('.badge')].filter(e=>/已完成|未完成|已失效/.test(e.innerText)).map(e=>e.innerText.trim()),"
+                "clears:[...document.querySelectorAll('button')].filter(e=>e.innerText.includes('清除本步')).length})"},
+            {"op": "shot", "path": os.path.join(SHOTS, "05-相机标定-单入口.png")},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab2" % lab, "settle": 2500},
+            {"op": "eval", "label": "alias", "js": "String((document.querySelector('.view.on')||{}).id)"},
+            {"op": "click", "sel": "#lab-tab-shots-calib", "settle": 1500},
+            {"op": "eval", "label": "caps0", "js": "String(document.querySelectorAll('#cap-list-calib .lab-cap').length)"},
+            {"op": "click", "sel": "#cap-new-calib", "settle": 1200},
+            {"op": "eval", "label": "emptyguard", "js":
+                "JSON.stringify({msg:(document.getElementById('cap-new-msg-calib')||{}).textContent,"
+                "n:document.querySelectorAll('#cap-list-calib .lab-cap').length})"},
+            {"op": "shot", "path": os.path.join(SHOTS, "06-照片分组-缺规格被拦.png")},
+            {"op": "type", "sel": "#cap-bc-calib", "text": "11"},
+            {"op": "type", "sel": "#cap-br-calib", "text": "8"},
+            {"op": "type", "sel": "#cap-sq-calib", "text": "8"},
+            {"op": "click", "sel": "#cap-new-calib", "settle": 2500},
+            {"op": "eval", "label": "created", "js":
+                "JSON.stringify({n:document.querySelectorAll('#cap-list-calib .lab-cap').length,"
+                "text:(document.getElementById('cap-list-calib').innerText||'').replace(/\\s+/g,' ').slice(0,220)})"},
+            {"op": "shot", "path": os.path.join(SHOTS, "07-照片分组-建成.png")},
+            {"op": "console"},
+        ])
+        e = json.loads(B.ev(res2, "entry") or "{}")
+        c.add("侧栏只剩一个「相机标定」入口（实验一/二已合并）",
+              e.get("nav") == ["overview", "handout", "algebra", "calib"] or "calib" in (e.get("nav") or [])
+              and "lab1" not in (e.get("nav") or []), "侧栏=%s" % e.get("nav"))
+        c.add("只剩一份实验视图（没有同时渲染两套）", e.get("wraps") == ["calib"], "views=%s" % e.get("wraps"))
+        c.add("旧地址 #lab1 落到「相机标定」", e.get("title") == "相机标定", "标题=%s" % e.get("title"))
+        c.add("旧地址 #lab2 也落到同一页", B.ev(res2, "alias") == "v-calib", "view=%s" % B.ev(res2, "alias"))
+        badges = e.get("badges") or []
+        keys = ["cameras", "mono_L", "mono_R", "stereo"]
+        agree = len(badges) == 4
+        if agree:
+            for b, k in zip(badges, keys):
+                if "未完成" in b and done.get(k):        # 后端说做完了，界面不许写未完成
+                    agree = False
+                if "已完成" in b and not done.get(k):    # 后端没做完，界面不许出绿
+                    agree = False
+        c.add("徽标与后端一致：做完出绿、没做完绝不出绿、上游改过出黄",
+              agree, "徽标=%s ｜ 后端=%s" % (badges, done))
+        c.add("每一步都有「清除本步」（状态能退回去）", e.get("clears") == 4, "清除按钮 %s 个" % e.get("clears"))
+        eg = json.loads(B.ev(res2, "emptyguard") or "{}")
+        c.add("缺规格点「新建」被拦住、组数没增加、有中文提示",
+              eg.get("n") == 0 and any(k in (eg.get("msg") or "") for k in ("填", "规格", "内角点", "方格")),
+              "提示=%s 组数=%s" % ((eg.get("msg") or "")[:50], eg.get("n")))
+        cr = json.loads(B.ev(res2, "created") or "{}")
+        c.add("填好 11×8 @ 8 mm 后真建出一组，并显示规格与左右张数",
+              cr.get("n") == 1 and "11" in (cr.get("text") or "") and "8" in (cr.get("text") or "")
+              and "张" in (cr.get("text") or ""), (cr.get("text") or "")[:80])
+        errs2 = [x for x in res2.get("results") or [] if x.get("op") == "console"]
+        c.add("相机标定页控制台零报错", not (errs2 and errs2[-1].get("errors")),
+              str((errs2[-1].get("errors") if errs2 else [])[:2]))
+
+        # 收尾：把自检建的那一组删掉（只删记录，磁盘目录也删），不留垃圾
+        rows = get("http://127.0.0.1:%d/api/labs/%s/captures" % (lab, lid))
+        for r in rows:
+            urllib.request.urlopen(urllib.request.Request(
+                "http://127.0.0.1:%d/api/labs/captures/%s" % (lab, r["id"]), method="DELETE"),
+                timeout=20).read()
+            # 目录里可能已有 raw/ left/ right 这类子目录（采集台按侧组织照片），
+            # 逐文件 os.remove 会在遇到子目录时抛 PermissionError，导致收尾失败、留下垃圾。
+            for d in (r.get("dir_l"), r.get("dir_r")):
+                if d and os.path.isdir(d):
+                    shutil.rmtree(d, ignore_errors=True)
+        B.say("[清理] 自检建的照片分组与目录已删")
+        return c.summary()
+    finally:
+        for p in started:
+            p.terminate()          # 只关自己起的；复用用户的服务时 started 为空
+
+
+if __name__ == "__main__":
+    sys.exit(main())

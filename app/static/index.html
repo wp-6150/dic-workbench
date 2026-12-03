@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css?v=20261130h">
-<link rel="stylesheet" href="/static/css/theme.css?v=20261130h">
-<link rel="stylesheet" href="/static/css/components.css?v=20261130h">
-  <link rel="stylesheet" href="/static/css/handout.css?v=20261130h">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261202a">
+<!-- components.css 拆成三片（2026-12-02，单个文件 20 KB 上限）：加载顺序＝原文件段落顺序，
+     层叠结果不变；原文件仍是第一片 -->
+<link rel="stylesheet" href="/static/css/components.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/components-guide.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/components-panels.css?v=20261202a">
+<!-- handout.css 拆成两片：同上 -->
+<link rel="stylesheet" href="/static/css/handout.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/handout-type.css?v=20261202a">
 </head>
 <body>
 
@@ -47,9 +53,10 @@
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
          只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
     <div class="nav-group">
+      <!-- 2026-12-02 合并：原来「单目标定 / 双目标定」两个入口渲染的是同一套标定三步，
+           同一块界面出现两遍。现在一个入口一页，旧地址 #lab1 / #lab2 由 app.js 归一到这里。 -->
       <div class="nav-group-t">相机标定</div>
-      <div class="nav-i" data-v="lab1" title="实验一 · 单目标定：拍照 → 角点 → 内参与畸变"><span class="idx">一</span><span class="lbl">单目标定</span><span class="dot" id="d-lab1"></span></div>
-      <div class="nav-i" data-v="lab2" title="实验二 · 双目标定：左右各拍一组（单机手动）→ 立体标定"><span class="idx">二</span><span class="lbl">双目标定</span><span class="dot" id="d-lab2"></span></div>
+      <div class="nav-i" data-v="calib" title="相机标定：获取相机 → 单目标定 → 双目标定；照片分组与方案也在这页"><span class="idx">◉</span><span class="lbl">相机标定</span><span class="dot" id="d-calib"></span></div>
     </div>
 
     <div class="nav-foot">
@@ -118,16 +125,13 @@
         </div>
       </section>
 
-      <!-- ------------------------ 实验一 / 实验二（2026-11-28） ------------------------
-           每个实验页两件事：① 记录（名称/目标/流程/数据/结果，走已有的 lab 表与 /api/labs）；
-           ② 启动采集（起 05_标定方案	ools\pair_capture_v8.py 子进程，日志回流，读会话目录）。
-           标定计算本轮不接（见 docs/decisions-工作台重构.md 的 D7），只留接口位。 -->
-      <section class="view" id="v-lab1">
-        <div class="lab-wrap" data-lab="lab1"></div>
-      </section>
-
-      <section class="view" id="v-lab2">
-        <div class="lab-wrap" data-lab="lab2"></div>
+      <!-- ------------------------ 相机标定（2026-12-02 合并） ------------------------
+           一页三件事：① 记录（名称/目标/流程/数据/结果，走已有的 lab 表与 /api/labs）；
+           ② 标定三步（获取相机 → 单目标定 → 双目标定，徽标只认 /api/calib 的 done）；
+           ③ 照片分组与方案（棋盘格规格必填，张数按目录递归数）。
+           标定计算仍在外部程序里跑（见 docs/decisions-工作台重构.md 的 D7）。 -->
+      <section class="view" id="v-calib">
+        <div class="lab-wrap" data-lab="calib"></div>
       </section>
 
     </main>
@@ -306,13 +310,27 @@
 <!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
      一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
-<script src="/static/js/data.js?v=20261130h"></script>
-<script src="/static/js/latex.js?v=20261130h"></script>
-<script src="/static/js/md.js?v=20261130h"></script>
-<script src="/static/js/anim.js?v=20261130h"></script>
-<script src="/static/js/app.js?v=20261130h"></script>
-  <script src="/static/js/handout.js?v=20261130h"></script>
-  <script src="/static/js/archify.js?v=20261130h"></script>
-  <script src="/static/js/chapter-nav.js?v=20261130h"></script>
+<script src="/static/js/data.js?v=20261202a"></script>
+<script src="/static/js/latex.js?v=20261202a"></script>
+<script src="/static/js/md.js?v=20261202a"></script>
+<script src="/static/js/anim.js?v=20261202a"></script>
+<script src="/static/js/app.js?v=20261202a"></script>
+<script src="/static/js/app-guide.js?v=20261202a"></script>
+<script src="/static/js/app-docs.js?v=20261202a"></script>
+<script src="/static/js/app-labs.js?v=20261202a"></script>
+<script src="/static/js/app-forms.js?v=20261202a"></script>
+<script src="/static/js/app-bind.js?v=20261202a"></script>
+<script src="/static/js/app-panels.js?v=20261202a"></script>
+<script src="/static/js/app-boot.js?v=20261202a"></script>
+  <!-- handout.js 拆成六片（2026-12-02，单个文件 20 KB 上限）：顺序＝原文件顺序。
+       最后一片仍叫 handout.js —— 对外 window.HDVIEW 与启动期监听都在那儿，必须压在其余五片之后 -->
+  <script src="/static/js/handout-core.js?v=20261202a"></script>
+  <script src="/static/js/handout-read.js?v=20261202a"></script>
+  <script src="/static/js/handout-calib.js?v=20261202a"></script>
+  <script src="/static/js/handout-capture.js?v=20261202a"></script>
+  <script src="/static/js/handout-lab.js?v=20261202a"></script>
+  <script src="/static/js/handout.js?v=20261202a"></script>
+  <script src="/static/js/archify.js?v=20261202a"></script>
+  <script src="/static/js/chapter-nav.js?v=20261202a"></script>
 </body>
 </html>

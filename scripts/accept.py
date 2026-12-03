@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """一条命令跑完验收（流程文档步 11：别当人肉测试员）。
 
-它做两件事：① 跑既有的全部检查脚本；② 用人话写出 6 条验收句的判定。
+它做两件事：① 跑既有的全部检查脚本；② 用人话写出 12 条验收句的判定。
 任何一条失败 → 退出码 1。故意弄坏一处（例如把某张卡的「定义」删到 3 个字），
 这个脚本必须报红 —— 它不报红就说明它没写对。
 
@@ -134,6 +134,20 @@ def check_chapter_nav():
     return code == 0, '章节切换与交互图：' + ('结构全绿' if code == 0 else out.strip().splitlines()[-1][:120])
 
 
+def check_photo_export():
+    """照片 + 实验数据能不能打包成完整的 zip（共享方式「发 exe + 发 zip」的那条腿）。"""
+    code, out = run([PY, os.path.join('scripts', 'test_export.py'), '--quiet'])
+    tail = [l for l in out.strip().splitlines() if l.strip()][-1:] or ['']
+    return code == 0, '照片与数据打包：' + (tail[0] if code != 0 else (tail[0] or '通过'))
+
+
+def check_docs_policy():
+    code, out = run([PY, os.path.join('scripts', 'check_docs.py'), '--quiet'])
+    lines = [l for l in out.strip().splitlines() if l.strip()]
+    first = (lines[0] if lines else '').replace('[失败] ', '')
+    return code == 0, '文档口径：' + ('只有一份使用说明、没有版本对比' if code == 0 else first[:120])
+
+
 ITEMS = [
     ('讲义每一节都有正文', check_handout_complete),
     ('正文里的 §引用 没有死链', check_no_dead_links),
@@ -145,6 +159,8 @@ ITEMS = [
     ('接口形状没漂移', check_api_shape),
     ('公式全部渲染通过', check_formulas),
     ('章节切换与交互图结构', check_chapter_nav),
+    ('照片与实验数据能打包导出', check_photo_export),
+    ('文档只有一份使用说明', check_docs_policy),
 ]
 
 

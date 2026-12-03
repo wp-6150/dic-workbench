@@ -66,23 +66,32 @@ def wait_http(url, seconds=25):
     return False
 
 
-def ensure_server():
-    if port_open(PORT_WEB):
-        say("[服务] 已在 127.0.0.1:%d 上跑" % PORT_WEB)
+def ensure_service(port, argv, health="/", seconds=40):
+    """没在跑就自己起一个，跑完由调用方 terminate；在跑就复用（用户正在用的服务不许动）。
+
+    两个网页（工作台 8770 / 采集台 8321）都要这套，所以只写一遍 —— 以前每个测试脚本
+    各抄一份，改一处就得改三处。
+    """
+    if port_open(port):
+        say("[服务] %d 已在跑，复用" % port)
         return None
-    say("[服务] 没在跑，自己起一个（跑完关掉）")
+    say("[服务] %d 没在跑，自己起一个（跑完关掉）" % port)
     py = os.path.join(ROOT, ".venv", "Scripts", "python.exe")
     if not os.path.isfile(py):
         py = sys.executable
     tmpdir = os.path.join(ROOT, "out", "_test_tmp")
     os.makedirs(tmpdir, exist_ok=True)
-    log = open(os.path.join(tmpdir, "dic-test-server.log"), "w", encoding="utf-8")
-    proc = subprocess.Popen([py, "app/server.py", "--port", str(PORT_WEB)], cwd=ROOT,
-                            stdout=log, stderr=subprocess.STDOUT)
-    if not wait_http("http://127.0.0.1:%d/" % PORT_WEB):
+    log = open(os.path.join(tmpdir, "dic-test-%d.log" % port), "w", encoding="utf-8")
+    proc = subprocess.Popen([py] + list(argv), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+    if not wait_http("http://127.0.0.1:%d%s" % (port, health), seconds):
         proc.terminate()
-        raise SystemExit("[失败] 服务起不来，看 %s" % log.name)
+        raise SystemExit("[失败] %d 起不来，看 %s" % (port, log.name))
     return proc
+
+
+def ensure_server():
+    """工作台（app/server.py）。留这个名字是因为 test_reading / test_labs 都在用它。"""
+    return ensure_service(PORT_WEB, ["app/server.py", "--port", str(PORT_WEB)])
 
 
 def edge_exe():
@@ -99,9 +108,14 @@ def ensure_browser():
     exe = edge_exe()
     if not exe:
         raise SystemExit("[失败] 找不到 msedge.exe")
-    profile = os.path.join(tempfile.gettempdir(), "dic-test-edge-%d" % int(time.time()))
+    # 不要用 tempfile.gettempdir()：这台机器上它会退回当前目录，把浏览器 profile
+    # （几十 MB、上千个文件）丢进仓库根，跑一次测试就多两个 dic-test-edge-* 目录。
+    profile = os.path.join(ROOT, "out", "_test_tmp", "edge-%d" % int(time.time()))
     say("[浏览器] 起无头 Edge（临时 profile）")
-    proc = subprocess.Popen([exe, "--headless=new", "--disable-gpu",
+    # --no-sandbox：本机 Edge 158 的渲染进程在当前登录令牌下起不来（沙箱初始化失败），
+    # 症状是 WS 连上了、Browser.getVersion 也答得出来，但 Page.enable / Runtime.enable 一律超时。
+    # 实测同一台机加这个开关立刻正常（2026-12-02）。测试用浏览器只开本地页面，不装沙箱不影响结论。
+    proc = subprocess.Popen([exe, "--headless=new", "--disable-gpu", "--no-sandbox",
                              "--remote-debugging-port=%d" % PORT_CDP,
                              "--user-data-dir=" + profile, "about:blank"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -1,0 +1,980 @@
+# -*- coding: utf-8 -*-
+"""数据处理页（挂在采集台同一个 Flask 应用上，端口不变）。
+
+为什么单独一个文件：采集页那边一行都不用动，出问题把注册的两行删掉就回到原样。
+
+它只做四件事：
+  1. 列出 数据目录 下的所有采集会话（有几张、标定过没有）
+  2. 把某次标定的结果（含每张照片的姿态、误差、88 个角点）交给页面
+  3. 按需把某张原图吐给页面（角点叠加由页面自己画，不生成新文件）
+  4. 页面点「开始标定」时，调用同目录的标定程序并把日志回传
+
+所有路径都限制在会话目录里，不接受 .. 之类的越界。
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import cv2                      # 重算里的 cv2.stereoCalibrate 靠它；以前漏了这一行，双目分支必抛 NameError
+import numpy as np
+from flask import Blueprint, Response, jsonify, request, send_file
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from rt_paths import DATA_RUNS, CALIB_DIR, PRODUCTS  # noqa: E402  （打包后指向 exe 旁边，不指向临时目录）
+
+# 数据目录：与采集页启动日志里打印的那个一致
+DATA_ROOT = DATA_RUNS.resolve()
+CALIB_CLI = (CALIB_DIR / "calib_cli.py").resolve()
+PY = sys.executable
+
+bp = Blueprint("process_api", __name__)
+
+
+def _session_dir(name: str) -> Path:
+    """只允许访问 DATA_ROOT 下的直接子目录。"""
+    name = (name or "").strip()
+    if not name or "/" in name or "\\" in name or ".." in name:
+        raise ValueError("会话名不合法")
+    d = (DATA_ROOT / name).resolve()
+    if d.parent != DATA_ROOT or not d.is_dir():
+        raise ValueError("会话不存在：%s" % name)
+    return d
+
+
+def _count_images(d: Path, side: str) -> int:
+    folder = d / "raw" / side
+    if not folder.is_dir():
+        return 0
+    return len([f for f in os.listdir(folder) if f.lower().endswith((".png", ".jpg", ".jpeg"))])
+
+
+def _session_card(d: Path) -> dict:
+    cal = d / "calib" / "calibration.json"
+    # 拍照页手填的棋盘格参数记在 session.json 里（board 字段）。没标定过也要能读出来，
+    # 否则处理页的列/行/边长三个框只能等标定完才填得上。
+    sj: dict = {}
+    try:
+        sj = json.loads((d / "session.json").read_text(encoding="utf-8"))
+    except Exception:
+        sj = {}                                  # 没有或坏了就当没记，不能拖垮整页
+    card = {
+        "name": d.name,
+        "left": _count_images(d, "left"),
+        "right": _count_images(d, "right"),
+        "calibrated": cal.is_file(),
+        "calibrated_at": None,
+        "mode": None,
+        "shot_mode": (sj.get("capture") or {}).get("shot_mode"),
+        "board": None,
+        "board_source": None,          # "session.json" / "标定结果" / None —— 阶段条要说清参数是哪来的
+        "rms": None,
+    }
+    if cal.is_file():
+        try:
+            j = json.load(open(cal, encoding="utf-8"))
+            card["calibrated_at"] = j.get("created_at")
+            card["mode"] = (j.get("source") or {}).get("side_mode")
+            card["board"] = j.get("board")
+            if j.get("board"):
+                card["board_source"] = "标定结果"
+            card["rms"] = {s: (m or {}).get("rms_px") for s, m in (j.get("mono") or {}).items()}
+            st = j.get("stereo") or {}
+            card["baseline_mm"] = st.get("baseline_mm")
+            card["stereo_rms"] = st.get("rms_px")
+        except Exception as e:                       # 坏文件不能把整页拖垮
+            card["error"] = "结果文件读不出来：%s" % e
+    if sj.get("board"):                          # 拍照页手填的那组最权威（标定就是照它算的）
+        card["board"] = sj["board"]
+        card["board_source"] = "session.json"
+    return card
+
+
+
+# ------------------------------------------------- 每张照片"误差为什么高"
+# 指标定义照抄 out\迭代27-相机标定页重构\分析\reproj_diag.py 的 stats_of()：
+#   lap      整图 Laplacian 方差（清晰度）
+#   cov_avg / covmin  角点 5×5 邻域梯度幅值 / 全图 99.5 分位（局部对比度）
+#   area_frac 角点 bbox 面积 / 画幅
+#   border_px 角点到画面四边的最小距离
+#   tilt_deg  板面法向量与光轴夹角（Rodrigues 解出，来自结果文件里的 rvec）
+# 阈值依据：240 张真实照片（7 个会话，中位 0.596 px、最大 2.881 px）实测，
+# 误差最大的 10% 与误差小的那半相比 —— 倾角 28.9° vs 12.9°（×2.23）、
+# covmin 0.321 vs 0.503（×0.64）、整板对比度 0.52 vs 0.64、贴边 217 px vs 240 px、
+# 面积 0.086 vs 0.072（大误差反而更大 → "板子太小"不是主因，只当兜底）。
+# 在 42 张 >1 px 的图上复核：倾角≥35° 命中 12 张、covmin<0.30 命中 13 张、
+# 贴边<150px 命中 8 张，三者合计覆盖 26/42（62%），误差最大 10% 那批覆盖 67%。
+DIAG_OVER_PX = 1.0        # 罚：误差超过 1 px 才算"过高"，也只给这几张算指标（每张要读 5MP 原图）
+DIAG_TILT_DEG = 35.0
+DIAG_COVMIN = 0.30
+DIAG_BORDER_PX = 150.0
+DIAG_AREA = 0.02
+PAGE_API = 2           # 处理页接口版本（2026-12 重排：新增 diagnostics / stereo-from-mono）
+MAX_STEREO_RMS = 3.0    # 合成双目时，RMS 超过这个就认为配对前提不成立（实测：真配对 0.82 px，配错 155 px）
+_DIAG_CACHE: dict = {}    # (原图绝对路径, mtime_ns, frame_key) → (indicators, reason)：同一页来回点不重算
+
+
+def _tilt_deg(pose) -> float | None:
+    """板面与光轴的夹角。没有姿态（旧结果文件）就给 None，不瞎补 0。"""
+    try:
+        rv = np.array((pose or {}).get("rvec"), float).reshape(3, 1)
+    except (TypeError, ValueError):
+        return None
+    if rv.shape != (3, 1) or not np.all(np.isfinite(rv)):
+        return None
+    R, _ = cv2.Rodrigues(rv)
+    n = R @ np.array([[0.0], [0.0], [1.0]])
+    return float(np.degrees(np.arccos(min(1.0, abs(float(n[2, 0]))))))
+
+
+def frame_indicators(gray, corners, size, pose) -> dict:
+    """一张图的指标。gray 是灰度原图，corners 是结果文件里存的角点。"""
+    W, H = int(size[0]), int(size[1])
+    pts = np.asarray(corners, np.float32).reshape(-1, 2)
+    mag = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3),
+                        cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+    # 每 4 个像素取一个算分位数：实测 274.3 vs 269.5（差 2%），单张省 50 ms
+    edge = float(np.percentile(mag[::4, ::4], 99.5)) or 1.0
+    cov = []
+    for x, y in pts:
+        xi, yi = int(round(float(x))), int(round(float(y)))
+        cov.append(float(mag[max(0, yi - 2):yi + 3, max(0, xi - 2):xi + 3].mean()) / edge)
+    xs, ys = pts[:, 0], pts[:, 1]
+    return {
+        "lap": float(cv2.Laplacian(gray, cv2.CV_32F).var()),
+        "cov_avg": float(np.mean(cov)),
+        "covmin": float(np.min(cov)),
+        "area_frac": float((xs.max() - xs.min()) * (ys.max() - ys.min()) / float(W * H)),
+        "border_px": float(min(xs.min(), ys.min(), W - 1 - xs.max(), H - 1 - ys.max())),
+        "tilt_deg": _tilt_deg(pose),
+    }
+
+
+def why_high_error(ind: dict) -> str:
+    """把指标翻成一句人话。**每条都带实测数字**，指标变了话就跟着变。"""
+    hits = []
+    t = ind.get("tilt_deg")
+    if t is not None and t >= DIAG_TILT_DEG:
+        hits.append("板子太斜（%.0f°），格子被压扁，角点定不准" % t)
+    cm = ind.get("covmin")
+    if cm is not None and cm < DIAG_COVMIN:
+        hits.append("最弱的角点局部对比度只有 %.2f（低于 %.2f），发虚或反光" % (cm, DIAG_COVMIN))
+    b = ind.get("border_px")
+    if b is not None and b < DIAG_BORDER_PX:
+        hits.append("板子离画面边只剩 %.0f 像素（低于 %.0f），那里畸变最重" % (b, DIAG_BORDER_PX))
+    a = ind.get("area_frac")
+    if a is not None and a < DIAG_AREA:
+        hits.append("板子只占画面 %.1f%%，太小" % (a * 100.0))
+    if hits:
+        return "；".join(hits)
+    return "各项指标都不越界，误差来自整批拟合（同批其它照片把解拉偏了），剔掉重算再看"
+
+
+def _err_stats(frames) -> dict:
+    """重投影误差的统计量：阶段条与图表都吃这一份，口径只有一处。"""
+    def blk(vals):
+        if not vals:
+            return None
+        a = np.asarray(vals, float)
+        return {"n": int(a.size), "mean": float(a.mean()), "median": float(np.median(a)),
+                "max": float(a.max()), "p90": float(np.percentile(a, 90)),
+                "std": float(a.std(ddof=1)) if a.size > 1 else 0.0}
+
+    def errs(side=None):
+        return [float(f["reproj_err_px"]) for f in (frames or [])
+                if isinstance(f.get("reproj_err_px"), (int, float))
+                and (side is None or f.get("side") == side)]
+
+    allv = errs()
+    out = blk(allv) or {"n": 0}
+    out["over_px"] = DIAG_OVER_PX
+    out["over_count"] = sum(1 for v in allv if v > DIAG_OVER_PX)
+    out["per_side"] = {s: blk(errs(s)) for s in sorted({f.get("side") for f in (frames or []) if f.get("side")})}
+    return out
+
+
+def _K_of(m: dict) -> np.ndarray:
+    """结果文件里的 fx/fy/cx/cy → 3×3 内参矩阵。"""
+    return np.array([[float(m["fx"]), 0.0, float(m["cx"])],
+                     [0.0, float(m["fy"]), float(m["cy"])],
+                     [0.0, 0.0, 1.0]], float)
+
+
+def _pair_errors(keys, objs, imgL, imgR, KL, DL, KR, DR, R, T) -> list:
+    """逐对双目误差：解左位姿 → 用 R、T 推右位姿 → 两边各投影回原图（与 calib_cli 同一套算法）。"""
+    out = []
+    Rm_ = np.asarray(R, float)
+    T3 = np.asarray(T, float).reshape(3)
+    for k, o, il, ir in zip(keys, objs, imgL, imgR):
+        try:
+            _, rvL, tvL = cv2.solvePnP(o, il, KL, DL, flags=cv2.SOLVEPNP_ITERATIVE)
+            Rl, _ = cv2.Rodrigues(rvL)
+            rvR, _ = cv2.Rodrigues(Rm_ @ Rl)
+            tvR = Rm_ @ tvL + T3.reshape(3, 1)
+            pL, _ = cv2.projectPoints(o, rvL, tvL, KL, DL)
+            pR, _ = cv2.projectPoints(o, rvR, tvR, KR, DR)
+            out.append({"pair": k,
+                        "err_L_px": float(np.linalg.norm(pL.reshape(-1, 2) - il.reshape(-1, 2), axis=1).mean()),
+                        "err_R_px": float(np.linalg.norm(pR.reshape(-1, 2) - ir.reshape(-1, 2), axis=1).mean())})
+        except cv2.error:
+            continue
+    return out
+
+
+def _raw_dir(session_dir: Path, side: str) -> Path | None:
+    """会话里某一侧的图片目录（采集台写 raw\left / raw\right）。"""
+    names = ("raw/left", "left") if side == "L" else ("raw/right", "right")
+    for n in names:
+        p = session_dir / n
+        if p.is_dir():
+            return p
+    return None
+
+
+_DET_CACHE: dict = {}
+
+
+def _detect_on(folder: Path | None, pattern, limit: int):
+    """在某个目录里检角点（最多 limit 张，按序号均匀挑，保住姿态多样性）。
+
+    返回 ({pair_key: (corners, 会话内相对路径)}, 该目录总张数, 实际试了几张)。
+    结果缓存按 (路径, mtime)：同一页反复点同一侧不用再等一分钟。
+    """
+    if folder is None:
+        return {}, 0, 0
+    mod = _cli_module()
+    files = mod.list_images(str(folder))
+    if not files:
+        return {}, 0, 0
+    n = len(files)
+    if n <= limit:
+        picked = files
+    else:
+        step = (n - 1) / float(max(1, limit - 1))
+        picked = [files[int(round(i * step))] for i in range(limit)]
+    out = {}
+    for p in picked:
+        try:
+            key = (str(p), os.stat(p).st_mtime_ns)
+        except OSError:
+            continue
+        hit = _DET_CACHE.get(key)
+        if hit is None:
+            gray = mod.imread_gray(p)
+            hit = (None, None) if gray is None else mod.detect_corners(gray, pattern)
+            if len(_DET_CACHE) > 400:
+                _DET_CACHE.clear()
+            _DET_CACHE[key] = hit
+        corners, _how = hit
+        if corners is None:
+            continue
+        rel = Path(p).relative_to(folder.parent.parent).as_posix()   # raw\left\P1_L.png → raw/left/P1_L.png
+        out[mod.pair_key(p, "L")] = (np.asarray(corners, np.float32).reshape(-1, 2), rel)
+    return out, n, len(picked)
+
+
+def _resolve_source(sess: str, result_path: str):
+    """session 或 result_path 二选一 → (结果文件, 会话目录 or None)。"""
+    if sess:
+        p = _session_dir(sess) / "calib" / "calibration.json"
+        return p, p.parent.parent
+    if not result_path:
+        raise ValueError("缺少 session 或 result_path")
+    src = Path(os.path.abspath(result_path))
+    if not any(str(src).startswith(r + os.sep) for r in (str(DATA_ROOT), str(OUT_BASE))):
+        raise ValueError("结果文件不在 数据/ 或 产物/ 下，不处理")
+    if not src.is_file():
+        raise ValueError("结果文件不存在：%s" % src)
+    return src, None
+
+
+def _frame_image_path(f: dict, session_dir, cal: dict) -> Path | None:
+    """结果文件里的相对路径 → 磁盘上的原图。
+
+    结果里记的是**当时的绝对路径**，项目搬过家就全失效（实测本机 05_标定程序 → DIC课设工作台），
+    所以按优先级挨个试：会话目录 → 结果里记的会话名（到当前 数据\runs 下找）→ 结果里记的左右目录。
+    """
+    fp = (f.get("file") or "").replace("\\", "/")
+    if session_dir is not None:
+        return (session_dir / fp).resolve()
+    src = cal.get("source") or {}
+    cands = []
+    if f.get("session"):
+        cands.append(DATA_ROOT / f["session"] / fp)
+    sname = os.path.basename(str(src.get("session") or src.get("left_session") or "").rstrip("\\/"))
+    if sname:
+        cands.append(DATA_ROOT / sname / fp)
+    base = str(src.get("right_dir" if f.get("side") == "R" else "left_dir") or "")
+    if base:
+        cands.append(Path(base) / os.path.basename(fp))
+    for c in cands:
+        try:
+            if c.is_file():
+                return c.resolve()
+        except OSError:
+            continue
+    return cands[0].resolve() if cands else None
+
+
+def diagnose_frames(frames, session_dir, cal, only_over=True) -> list:
+    """给"误差过高"的每张算指标 + 中文原因。only_over=True 时只算超阈值的（省读图时间）。"""
+    size = cal.get("image_size") or [0, 0]
+    items = []
+    for f in frames or []:
+        err = f.get("reproj_err_px")
+        if not isinstance(err, (int, float)):
+            continue
+        if only_over and float(err) <= DIAG_OVER_PX:
+            continue
+        p = _frame_image_path(f, session_dir, cal)
+        ind, reason = None, None
+        if p is None or not p.is_file():
+            reason = "原图找不到了（%s），算不了指标" % (f.get("file") or "?")
+        else:
+            key = (str(p), p.stat().st_mtime_ns, f.get("frame_key"))
+            hit = _DIAG_CACHE.get(key)
+            if hit is None:
+                gray = _cli_module().imread_gray(str(p))       # 中文路径必须走 imdecode
+                if gray is None:
+                    hit = (None, "原图读不出来：%s" % p.name)
+                else:
+                    ind = frame_indicators(gray, f.get("corners") or [], size, f.get("pose"))
+                    hit = (ind, why_high_error(ind))
+                if len(_DIAG_CACHE) > 4000:                    # 别让缓存无限长
+                    _DIAG_CACHE.clear()
+                _DIAG_CACHE[key] = hit
+            ind, reason = hit
+        items.append({"frame_key": f.get("frame_key"), "side": f.get("side"),
+                      "file": f.get("file"), "err_px": float(err),
+                      "indicators": ind, "reason": reason})
+    items.sort(key=lambda x: -x["err_px"])
+    return items
+
+
+# ---------------------------------------------------------------- 导入任意文件夹
+# 为什么要有这段：老师/同学给的照片往往是一个平铺目录（手机拍的、没有 raw\left），
+# 不能强迫人家按采集台的结构摆。所以给一个"选文件夹 → 认板 → 直接标定"的入口。
+OUT_BASE = PRODUCTS.resolve()      # 项目根/产物（打包后 = exe 旁边/产物）
+IMPORT_ROOTS: set = set()          # 允许出图的目录（导入过的），防止变成任意文件读取
+IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")
+
+
+def _count_imgs_in(d: Path) -> int:
+    """数一个目录里直接放着的图片（导入文件夹时用）。
+    注意：不要叫 _count_images —— 上面已经有一个"按左右侧数 raw/left"的同名函数，
+    重名会把那个覆盖掉，/api/process/sessions 会直接 500（实测踩过）。"""
+    try:
+        return sum(1 for f in os.listdir(d) if f.lower().endswith(IMG_EXT))
+    except OSError:
+        return 0
+
+
+@bp.get("/api/process/browse")
+def api_browse():
+    """列目录：给"导入文件夹"用的简易浏览器。path 为空时列盘符。"""
+    raw = (request.args.get("path") or "").strip()
+    if not raw:
+        import string
+        drives = [{"name": d + ":" + os.sep, "path": d + ":" + os.sep, "images": 0}
+                  for d in string.ascii_uppercase if os.path.isdir(d + ":" + os.sep)]
+        return jsonify({"ok": True, "path": "", "parent": None, "dirs": drives,
+                        "image_count": 0, "sample": []})
+    p = Path(os.path.abspath(raw))
+    if not p.is_dir():
+        return jsonify({"ok": False, "error": "不是文件夹：%s" % raw})
+    dirs = []
+    try:
+        for name in sorted(os.listdir(p), key=lambda s: s.lower()):
+            sub = p / name
+            if sub.is_dir() and not name.startswith("."):
+                dirs.append({"name": name, "path": str(sub), "images": _count_imgs_in(sub)})
+            if len(dirs) >= 300:          # 大目录别拖垮页面
+                break
+    except OSError as e:
+        return jsonify({"ok": False, "error": "读不了这个文件夹：%s" % e})
+    sample = []
+    try:
+        sample = [f for f in sorted(os.listdir(p)) if f.lower().endswith(IMG_EXT)][:6]
+    except OSError:
+        pass
+    parent = str(p.parent) if p.parent != p else ""
+    return jsonify({"ok": True, "path": str(p), "parent": parent, "dirs": dirs,
+                    "image_count": _count_imgs_in(p), "sample": sample})
+
+
+@bp.post("/api/process/import")
+def api_import():
+    """把任意文件夹里的照片当成"一台相机的单目数据"直接标定。"""
+    from datetime import datetime
+    body = request.get_json(silent=True) or {}
+    raw = (body.get("dir") or "").strip()
+    if not raw:
+        return jsonify({"ok": False, "error": "先选一个文件夹"})
+    d = Path(os.path.abspath(raw))
+    if not d.is_dir():
+        return jsonify({"ok": False, "error": "不是文件夹：%s" % raw})
+    n = _count_imgs_in(d)
+    if n < 3:
+        return jsonify({"ok": False, "error": "这个文件夹里只有 %d 张图片，至少要 3 张（实用上 15 张以上）" % n})
+    try:
+        cols = int(body.get("cols")); rows = int(body.get("rows")); square = float(body.get("square"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "棋盘格参数要填三个数：列、行、边长(mm)"})
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    out = OUT_BASE / ("导入-%s-%s" % (d.name, stamp))
+    argv = ["--single", str(d), "--cols", str(cols), "--rows", str(rows),
+            "--square", str(square), "--out", str(out),
+            "--board-note", body.get("note") or ("界面导入文件夹：%s" % d)]
+    ok, log = run_calibration(argv)
+    IMPORT_ROOTS.add(str(d))
+    result = None
+    if ok:
+        try:
+            result = json.loads((out / "calibration.json").read_text(encoding="utf-8"))
+        except Exception as e:
+            log += "\n[警告] 结果文件读不出来：%s" % e
+    return jsonify({"ok": ok, "error": None if ok else "标定没通过（看下面的日志）",
+                    "log": log, "out": str(out), "dir": str(d),
+                    "result_path": str(out / "calibration.json"),
+                    "image_count": n, "result": result,
+                    "stats": _err_stats((result or {}).get("frames") or [])})
+
+
+@bp.post("/api/process/recalibrate")
+def api_recalibrate():
+    """剔除若干张后重新标定，并给出"前后对照"。
+
+    为什么不重新检测角点：结果文件里已经存着每一张的角点，剔图重算＝用同一批角点去掉几张再解，
+    数学上完全等价，但**从两分钟变一秒**。想重新检测（比如之前有几张没检出）就重跑一次导入/会话标定。
+    """
+    from datetime import datetime
+    body = request.get_json(silent=True) or {}
+    excl = {str(x) for x in (body.get("excluded") or [])}
+
+    sess = (body.get("session") or "").strip()
+    rp = (body.get("result_path") or "").strip()
+    try:
+        src, _sdir = _resolve_source(sess, rp)
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)})
+
+    cal = json.loads(src.read_text(encoding="utf-8"))
+    cols = int(body.get("cols") or cal["board"]["cols"])
+    rows = int(body.get("rows") or cal["board"]["rows"])
+    square = float(body.get("square") or cal["board"]["square_mm"])
+    size = tuple(cal["image_size"])
+    frames = cal.get("frames") or []
+    keep = [f for f in frames if f.get("frame_key") not in excl]
+    if len(keep) < 4:
+        return jsonify({"ok": False, "error": "剔除后只剩 %d 张，至少留 4 张（实用上 12 张以上）" % len(keep)})
+
+    mod = _cli_module()
+    objp = mod.board_object_points(cols, rows, square)
+    new_frames, new_mono, poses = [], {}, {}
+    for side in sorted({f["side"] for f in keep}):
+        fs = [f for f in keep if f["side"] == side]
+        objs = [objp for _ in fs]
+        imgs = [np.array(f["corners"], np.float32) for f in fs]
+        rms, K, D, rvecs, tvecs = mod.calibrate_mono(objs, imgs, size)
+        errs = mod.reproj_errors(objs, imgs, rvecs, tvecs, K, D)
+        cv = mod.fx_crossval(objs, imgs, size)
+        new_mono[side] = {
+            "camera_index": (cal["mono"].get(side) or {}).get("camera_index"),
+            "fx": float(K[0, 0]), "fy": float(K[1, 1]), "cx": float(K[0, 2]), "cy": float(K[1, 2]),
+            "dist": [float(x) for x in D[:5]], "rms_px": float(rms),
+            "used_files": [f.get("pair_key") for f in fs],
+            "per_image_err_px": [float(e) for e in errs],
+            "fx_crossval": cv,
+        }
+        poses[side] = (rvecs, tvecs)
+        for f, rv, tv, e in zip(fs, rvecs, tvecs, errs):
+            g = dict(f)
+            g["pose"] = {"rvec": [float(x) for x in np.asarray(rv).reshape(-1)],
+                         "tvec": [float(x) for x in np.asarray(tv).reshape(-1)]}
+            g["reproj_err_px"] = float(e)
+            new_frames.append(g)
+
+    # 双目这一段以前用了 cv2 却没 import，异常被 except 无声吞掉 → 用户看到"重算成功"却丢了基线。
+    # 现在：失败必须把原因带回去（stereo_error），成功必须带每对误差。
+    stereo, stereo_error = None, None
+    if len(new_mono) == 2:
+        by_side = {}
+        for fr in new_frames:
+            by_side.setdefault(fr["side"], {})[fr.get("pair_key")] = fr
+        keys = [k for k in by_side.get("L", {}) if k in by_side.get("R", {})]
+        if len(keys) < 3:
+            stereo_error = "左右两边都还有照片的只剩 %d 对，双目至少要 3 对（实用上 15 对）" % len(keys)
+        else:
+            try:
+                objs = [objp for _ in keys]
+                imgL = [np.array(by_side["L"][k]["corners"], np.float32) for k in keys]
+                imgR = [np.array(by_side["R"][k]["corners"], np.float32) for k in keys]
+                KL = _K_of(new_mono["L"])
+                KR = _K_of(new_mono["R"])
+                DL = np.array(new_mono["L"]["dist"], float).reshape(1, -1)
+                DR = np.array(new_mono["R"]["dist"], float).reshape(1, -1)
+                s_rms, _, _, _, _, R, T, _, _ = cv2.stereoCalibrate(
+                    objs, imgL, imgR, KL, DL, KR, DR, size,
+                    flags=cv2.CALIB_FIX_INTRINSIC,
+                    criteria=(cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 200, 1e-9))
+                T = T.reshape(3)
+                stereo = {"R": np.asarray(R).tolist(), "T_mm": T.tolist(),
+                          "baseline_mm": float(np.linalg.norm(T)), "rms_px": float(s_rms),
+                          "rel_rotation_deg": float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))),
+                          "used_pairs": keys,
+                          "per_pair_err_px": _pair_errors(keys, objs, imgL, imgR, KL, DL, KR, DR, R, T)}
+            except Exception as e:
+                stereo, stereo_error = None, "双目重算失败：%s: %s" % (type(e).__name__, e)
+
+    payload = dict(cal)
+    payload.update({
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "board": {"cols": cols, "rows": rows, "square_mm": square,
+                  "outer_mm": [round((cols + 1) * square, 3), round((rows + 1) * square, 3)],
+                  "source": "recalibrated",
+                  "given": {"cols": cols, "rows": rows, "square_mm": square,
+                            "how": "剔除重算（沿用原结果里的角点）",
+                            "note": "剔除 %d 张：%s" % (len(excl), "、".join(sorted(excl)) or "无")}},
+        "mono": new_mono,
+        "stereo": stereo,
+        "frames": new_frames,
+        "quality": {"side_mode": ("stereo" if len(new_mono) == 2 else "mono-" + list(new_mono)[0]),
+                    "used_frames": len(new_frames),
+                    "excluded": sorted(excl)},
+    })
+    # 命名：会话结果在 <会话>/calib/calibration.json → 用会话名；导入结果在 产物/导入-x/... → 用导入目录名
+    label = src.parent.name if src.parent.name != "calib" else src.parent.parent.name
+    out = OUT_BASE / ("剔除-%s-%s" % (label, datetime.now().strftime("%Y%m%d-%H%M%S")))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "calibration.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    import csv as _csv
+    with open(out / "per_image.csv", "w", encoding="utf-8-sig", newline="") as fh:
+        w = _csv.DictWriter(fh, fieldnames=["side", "file", "err_px"])
+        w.writeheader()
+        for f in sorted(new_frames, key=lambda x: -x["reproj_err_px"]):
+            w.writerow({"side": f["side"], "file": f.get("pair_key"), "err_px": round(f["reproj_err_px"], 4)})
+
+    def stat(cal_obj, frames_obj):
+        mm = cal_obj.get("mono") or {}
+        return {"frames": len(frames_obj),
+                "rms": {s: mm[s]["rms_px"] for s in mm},
+                "fx": {s: mm[s]["fx"] for s in mm},
+                "jitter": {s: (mm[s].get("fx_crossval") or {}).get("fx_rel_std_pct") for s in mm},
+                "max_err": max((f["reproj_err_px"] for f in frames_obj), default=0)}
+
+    return jsonify({"ok": True, "out": str(out), "result": payload,
+                    "result_path": str(out / "calibration.json"),
+                    "before": stat(cal, frames), "after": stat(payload, new_frames),
+                    "stats": _err_stats(new_frames),
+                    "stereo_error": stereo_error,
+                    "excluded": sorted(excl), "excluded_count": len(excl)})
+
+
+@bp.get("/api/process/raw")
+def api_raw():
+    """把导入目录里的原图发给页面（只允许导入过的那几个目录）。"""
+    raw = (request.args.get("path") or "").strip()
+    if not raw:
+        return jsonify({"ok": False, "error": "缺 path"}), 400
+    p = Path(os.path.abspath(raw))
+    if p.suffix.lower() not in IMG_EXT or not p.is_file():
+        return jsonify({"ok": False, "error": "不是图片：%s" % raw}), 400
+    if not any(str(p).startswith(root + os.sep) for root in IMPORT_ROOTS):
+        return jsonify({"ok": False, "error": "这个目录没有导入过，不给图"}), 403
+    mime = "image/png" if p.suffix.lower() == ".png" else "image/jpeg"
+    return send_file(str(p), mimetype=mime)
+
+
+@bp.get("/favicon.ico")
+def favicon():
+    """浏览器一定会来要这个；不接就每次 404，控制台永远有一条红字。"""
+    return Response(status=204)
+
+
+@bp.get("/process")
+def process_page():
+    page = HERE / "process_page.html"
+    if not page.is_file():
+        return Response("<h1>处理页文件缺失：process_page.html</h1>", mimetype="text/html")
+    return Response(page.read_text(encoding="utf-8"), mimetype="text/html")
+
+
+@bp.get("/api/process/sessions")
+def api_sessions():
+    if not DATA_ROOT.is_dir():
+        return jsonify({"ok": False, "error": "数据目录不存在：%s" % DATA_ROOT, "sessions": []})
+    cards = []
+    for d in sorted(DATA_ROOT.iterdir(), key=lambda p: p.name, reverse=True):
+        if d.is_dir() and (d / "raw").is_dir():
+            cards.append(_session_card(d))
+    return jsonify({"ok": True, "root": str(DATA_ROOT), "sessions": cards})
+
+
+@bp.get("/api/process/result")
+def api_result():
+    try:
+        d = _session_dir(request.args.get("session", ""))
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)})
+    cal = d / "calib" / "calibration.json"
+    if not cal.is_file():
+        return jsonify({"ok": False, "error": "这个会话还没标定过"})
+    try:
+        payload = json.loads(cal.read_text(encoding="utf-8"))
+    except Exception as e:
+        return jsonify({"ok": False, "error": "结果文件坏了：%s" % e})
+    return jsonify({"ok": True, "calibration": payload,
+                    "result_path": str(cal),
+                    "stats": _err_stats(payload.get("frames") or [])})
+
+
+@bp.get("/api/process/image")
+def api_image():
+    try:
+        d = _session_dir(request.args.get("session", ""))
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    rel = (request.args.get("file") or "").replace("\\", "/")
+    if not rel or rel.startswith("/") or ".." in rel:
+        return jsonify({"ok": False, "error": "文件路径不合法"}), 400
+    p = (d / rel).resolve()
+    try:
+        p.relative_to(d)                       # 必须仍在会话目录内
+    except ValueError:
+        return jsonify({"ok": False, "error": "越界访问"}), 400
+    if not p.is_file():
+        return jsonify({"ok": False, "error": "照片不存在：%s" % rel}), 404
+    return send_file(str(p), mimetype="image/png")
+
+
+@bp.get("/api/process/diagnostics")
+def api_diagnostics():
+    """"这张为什么误差高"：只给超过 1 px 的那几张算指标（每张要读 5MP 原图 ~0.15 s）。"""
+    try:
+        src, sdir = _resolve_source((request.args.get("session") or "").strip(),
+                                    (request.args.get("result_path") or "").strip())
+        cal = json.loads(src.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as e:
+        return jsonify({"ok": False, "error": str(e)})
+    items = diagnose_frames(cal.get("frames") or [], sdir, cal)
+    return jsonify({"ok": True, "items": items, "over_px": DIAG_OVER_PX,
+                    "thresholds": {"tilt_deg": DIAG_TILT_DEG, "covmin": DIAG_COVMIN,
+                                   "border_px": DIAG_BORDER_PX, "area_frac": DIAG_AREA}})
+
+
+@bp.get("/api/process/pair_candidates")
+def api_pair_candidates():
+    """哪些会话能当"配对照片来源"：两侧都拍了，而且没标定的那一侧现检出角点的概率还说得过去。
+
+    只做目录检查 + 每侧探 2 张（有缓存，重复点很快）；真正检测放到合成那一步。
+    """
+    out = []
+    if not DATA_ROOT.is_dir():
+        return jsonify({"ok": True, "sessions": []})
+    for d in sorted(DATA_ROOT.iterdir(), key=lambda p: p.name, reverse=True):
+        if not d.is_dir():
+            continue
+        has = {s: bool(_raw_dir(d, s)) for s in ("L", "R")}
+        if not (has["L"] and has["R"]):
+            continue
+        cal = {}
+        try:
+            cal = json.loads((d / "calib" / "calibration.json").read_text(encoding="utf-8"))
+        except Exception:
+            cal = {}
+        mono = cal.get("mono") or {}
+        sides = [s for s in ("L", "R") if s in mono]
+        out.append({"name": d.name, "has_L": has["L"], "has_R": has["R"],
+                    "calibrated_sides": sides,
+                    "missing_side": ("R" if sides == ["L"] else ("L" if sides == ["R"] else None))})
+    return jsonify({"ok": True, "sessions": out})
+
+
+@bp.post("/api/process/stereo-from-mono")
+def api_stereo_from_mono():
+    """把"两次单目标定"的内参借过来，在"同一瞬间拍了左右两侧"的那个会话的照片上解双目外参。
+
+    真实痛点（2026-12 实测）：
+      · 一个会话常常只标了一侧（20261202T152429_L0R2 只标了 R、20261202T152913_L0R2 只标了 L）；
+      · 但**每个会话其实左右两侧照片都有**（同一次快门同时存两张）。
+    所以：左目内参来自 A 会话、右目内参来自 B 会话，配对用两侧照片都在的那个会话，
+    另一边没标过的照片现场检测角点（有缓存），再以 CALIB_FIX_INTRINSIC 解 R、T。
+    两边棋盘格规格不一致 → 直接报错，不硬算。
+    """
+    from datetime import datetime
+    body = request.get_json(silent=True) or {}
+    try:
+        dL = _session_dir((body.get("left_session") or "").strip())
+        dR = _session_dir((body.get("right_session") or "").strip())
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)})
+    if dL == dR:
+        return jsonify({"ok": False, "error": "左右是同一个会话（%s），请选两个不同的会话" % dL.name})
+    try:
+        calL = json.loads((dL / "calib" / "calibration.json").read_text(encoding="utf-8"))
+        calR = json.loads((dR / "calib" / "calibration.json").read_text(encoding="utf-8"))
+    except Exception as e:
+        return jsonify({"ok": False, "error": "有一边的结果文件读不出来（先各自标定过才有参数）：%s" % e})
+    if "L" not in (calL.get("mono") or {}):
+        return jsonify({"ok": False, "error": "左边这个会话（%s）的单目结果里没有左目 L，选错了？" % dL.name})
+    if "R" not in (calR.get("mono") or {}):
+        return jsonify({"ok": False, "error": "右边这个会话（%s）的单目结果里没有右目 R，选错了？" % dR.name})
+
+    bL, bR = calL.get("board") or {}, calR.get("board") or {}
+    specL = (bL.get("cols"), bL.get("rows"), round(float(bL.get("square_mm") or 0), 4))
+    specR = (bR.get("cols"), bR.get("rows"), round(float(bR.get("square_mm") or 0), 4))
+    if None in specL or None in specR or specL != specR:
+        return jsonify({"ok": False, "error": "两边棋盘格规格不一样，不能直接算双目：左 %s×%s @ %s mm，右 %s×%s @ %s mm。"
+                                             "必须是同一块板，请先确认参数。"
+                                             % (specL[0], specL[1], specL[2], specR[0], specR[1], specR[2])})
+    sizeL = tuple(calL.get("image_size") or (0, 0))
+    sizeR = tuple(calR.get("image_size") or (0, 0))
+    if sizeL != sizeR:
+        return jsonify({"ok": False, "error": "两边照片尺寸不一样：左 %dx%d，右 %dx%d。双目要求同一画幅。"
+                                             % (sizeL[0], sizeL[1], sizeR[0], sizeR[1])})
+
+    # ---- 配对照片用哪个会话：两侧都有照片的才算 ----
+    forced = (body.get("pair_session") or "").strip()
+    cands, notes = [], []
+    for d in ([_session_dir(forced)] if forced else [dR, dL]):
+        if any(d == x for x in cands):
+            continue
+        if _raw_dir(d, "L") and _raw_dir(d, "R"):
+            cands.append(d)
+        else:
+            notes.append("%s 只拍了一侧照片，配不了对" % d.name)
+    if not cands:
+        return jsonify({"ok": False, "error": "没有能配对的会话：双目需要「同一瞬间拍了左右两侧」的照片。"
+                                            + ("；".join(notes) or "")
+                                            + "。请在同一个会话里两侧都拍，或直接用「开始标定」选「两侧都标 + 双目」。"})
+
+    pattern = (specL[0], specL[1])
+    stored = {}
+    for side, cal in (("L", calL), ("R", calR)):
+        stored[side] = {fr.get("pair_key"): (np.array(fr["corners"], np.float32).reshape(-1, 2),
+                                             (fr.get("file") or "").replace("\\", "/"))
+                        for fr in (cal.get("frames") or []) if fr.get("side") == side}
+
+    max_detect = int(body.get("max_detect") or 16)
+    mod = _cli_module()
+    objp = mod.board_object_points(specL[0], specL[1], specL[2])
+    mL, mR = calL["mono"]["L"], calR["mono"]["R"]
+    KL, KR = _K_of(mL), _K_of(mR)
+    DL = np.array(mL["dist"], float).reshape(1, -1)
+    DR = np.array(mR["dist"], float).reshape(1, -1)
+
+    # 每个候选都真解一次，取 RMS 最小的那份。RMS 小 = "两侧同一瞬间拍的"这个前提站得住；
+    # 配错的（照片不是同一次快门）会解出几十上百像素的 RMS，那时候宁可换候选或报错，也不给假基线。
+    best, notes2 = None, []
+    for d in cands:
+        miss = "R" if d == dL else "L"
+        folder = _raw_dir(d, miss)
+        # 先探 3 张：这一侧基本检不出角点就先跳过，别为它白等一分钟（结果进缓存，后面还会复用）
+        probe, _, _ = _detect_on(folder, pattern, 3)
+        if len(probe) < 2:
+            notes2.append("%s：%s 侧探 3 张只检出 %d 张，这一侧多半虚焦/没对准，先跳过"
+                          % (d.name, miss, len(probe)))
+            continue
+        got, total, used = _detect_on(folder, pattern, max_detect)
+        # 只借"配对会话里原本标过的那一侧"的角点；另一侧必须用本会话现场检测的，
+        # 绝不能拿另一个会话存着的角点凑数（那是别的照片，配对就废了 —— 实测 RMS 364 px）
+        det = {"L": {}, "R": {}}
+        det["R" if miss == "L" else "L"] = dict(stored["R" if miss == "L" else "L"])
+        det[miss] = dict(got)
+        keys = sorted([k for k in det["L"] if k in det["R"]])
+        if len(keys) < 3:
+            notes2.append("%s：%s 侧检测 %d/%d 张，能配对 %d 对（太少）" % (d.name, miss, len(got), used, len(keys)))
+            continue
+        objs = [objp for _ in keys]
+        imgL = [det["L"][k][0] for k in keys]
+        imgR = [det["R"][k][0] for k in keys]
+        try:
+            s_rms, _, _, _, _, R, T, _, _ = cv2.stereoCalibrate(
+                objs, imgL, imgR, KL, DL, KR, DR, sizeL,
+                flags=cv2.CALIB_FIX_INTRINSIC,
+                criteria=(cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 200, 1e-9))
+        except cv2.error as e:
+            notes2.append("%s：双目求解失败（%s）" % (d.name, str(e).strip().splitlines()[-1]))
+            continue
+        T = np.asarray(T).reshape(3)
+        R = np.asarray(R)
+        rms = float(s_rms)
+        cand = {"d": d, "keys": keys, "det": det, "R": R, "T": T, "rms": rms,
+                "baseline": float(np.linalg.norm(T)),
+                "per_pair": _pair_errors(keys, objs, imgL, imgR, KL, DL, KR, DR, R, T),
+                "note": "%s：%s 侧现场检测 %d/%d 张命中，配对 %d 对，双目 RMS %.3f px"
+                        % (d.name, miss, len(got), used, len(keys), rms)}
+        if best is None or rms < best["rms"]:
+            best = cand
+        if rms <= MAX_STEREO_RMS:
+            break
+    if best is None:
+        return jsonify({"ok": False, "error": "没有能配上的照片：\n" + "\n".join(notes2 + notes)})
+    if best["rms"] > MAX_STEREO_RMS:
+        return jsonify({"ok": False, "error": "解不出合理的双目（最好一次 RMS %.2f px，正常应 ≤ %.1f px）："
+                                             "多半那两侧照片不是同一次快门拍的，或者拍的过程中板子/相机动过。\n%s"
+                                             % (best["rms"], MAX_STEREO_RMS, "\n".join(notes2 + notes))})
+    chosen, keys, det = best["d"], best["keys"], best["det"]
+    R, T, s_rms = best["R"], best["T"], best["rms"]
+    baseline, per_pair, probe_note = best["baseline"], best["per_pair"], best["note"]
+
+    # 帧表：配对的会话里"原来就标过"的那侧沿用原姿态与误差；现场检测的那侧只留角点（没有单目姿态）
+    miss_side = "R" if chosen == dL else "L"
+    frames = []
+    for side in ("L", "R"):
+        if side != miss_side and side in (calL if chosen == dL else calR).get("mono", {}):
+            for fr in ((calL if chosen == dL else calR).get("frames") or []):
+                if fr.get("side") != side or fr.get("pair_key") not in keys:
+                    continue
+                g = dict(fr)
+                g["session"] = chosen.name
+                frames.append(g)
+        else:
+            for k in keys:
+                corners, rel = det[side][k]
+                frames.append({"file": rel, "frame_key": os.path.splitext(os.path.basename(rel))[0],
+                               "pair_key": k, "side": side,
+                               "camera_index": (mL if side == "L" else mR).get("camera_index"),
+                               "pair_seq": _cli_module().frame_seq(k), "used": True,
+                               "detector": "现场检测", "pose": None, "reproj_err_px": None,
+                               "corners": corners.tolist(), "session": chosen.name})
+    frames.sort(key=lambda fr: (fr["side"], fr.get("pair_seq") or 0))
+
+    payload = {
+        "schema": getattr(mod, "SCHEMA", "dic-calibration/2"),
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "source": {
+            "session": str(chosen), "left_session": dL.name, "right_session": dR.name,
+            "left_dir": str(_raw_dir(chosen, "L") or ""), "right_dir": str(_raw_dir(chosen, "R") or ""),
+            "excluded": [], "pairing": "按 pair_key 配对（照片来自 %s，内参分别来自两次单目标定）" % chosen.name,
+            "side_mode": "stereo",
+            "camera_index": {"L": mL.get("camera_index"), "R": mR.get("camera_index")},
+        },
+        "board": {"cols": specL[0], "rows": specL[1], "square_mm": float(specL[2]),
+                  "outer_mm": [round((specL[0] + 1) * float(specL[2]), 3),
+                               round((specL[1] + 1) * float(specL[2]), 3)],
+                  "source": "from-mono",
+                  "given": {"cols": specL[0], "rows": specL[1], "square_mm": float(specL[2]),
+                            "how": "沿用左目会话 %s 的棋盘格参数（与右目 %s 一致）" % (dL.name, dR.name),
+                            "note": body.get("note") or "界面：左右两次单目合成双目"}},
+        "image_size": list(sizeL),
+        "world_frame": {
+            "board": "原点=第 1 个内角点（左上）；X 沿列方向（向右）、Y 沿行方向（向下）、Z 垂直板面向外；单位 mm",
+            "camera": "双目坐标系以左相机光心为原点，X 向右、Y 向下、Z 指向景物（OpenCV 约定）；单位 mm",
+            "stereo_extrinsics": "X_right = R @ X_left + T；基线 = ||T||",
+        },
+        "mono": {"L": mL, "R": mR},
+        "stereo": {"R": R.tolist(), "T_mm": T.tolist(), "baseline_mm": baseline,
+                   "rms_px": float(s_rms),
+                   "rel_rotation_deg": float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))),
+                   "used_pairs": keys, "per_pair_err_px": per_pair},
+        "frames": frames,
+        "quality": {"side_mode": "stereo", "used_frames": len(frames), "used_pairs": len(keys),
+                    "intrinsics_from": {"L": dL.name, "R": dR.name}, "pairs_from": chosen.name},
+    }
+    out = OUT_BASE / ("双目-%s-%s-%s" % (dL.name, dR.name, datetime.now().strftime("%Y%m%d-%H%M%S")))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "calibration.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return jsonify({"ok": True, "out": str(out), "result_path": str(out / "calibration.json"),
+                    "result": payload, "pairs": len(keys),
+                    "baseline_mm": baseline, "rms_px": float(s_rms),
+                    "per_pair_err_px": per_pair, "pair_session": chosen.name,
+                    "log": "左目内参 %s（%d 张）｜右目内参 %s（%d 张）\n%s\n配对 %d 对｜基线 %.3f mm｜双目 RMS %.4f px"
+                           % (dL.name, len(calL.get("frames") or []), dR.name, len(calR.get("frames") or []),
+                              probe_note, len(keys), baseline, float(s_rms))})
+
+
+# ---- 标定：直接在同一个 Python 进程里跑（不再另起子进程）----
+import contextlib
+import importlib.util
+import io
+import threading
+
+_RUN_LOCK = threading.Lock()          # 同一时刻只允许一个标定在跑
+_CLI_MOD = None
+
+
+def _cli_module():
+    """把 标定/calib_cli.py 当模块加载进来（只加载一次）。"""
+    global _CLI_MOD
+    if _CLI_MOD is not None:
+        return _CLI_MOD
+    if not CALIB_CLI.is_file():
+        raise FileNotFoundError("找不到标定程序：%s" % CALIB_CLI)
+    spec = importlib.util.spec_from_file_location("calib_cli_embedded", str(CALIB_CLI))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["calib_cli_embedded"] = mod
+    sys.path.insert(0, str(CALIB_CLI.parent))    # calib_cli 内部会 import 同目录的模块
+    spec.loader.exec_module(mod)
+    _CLI_MOD = mod
+    return mod
+
+
+def run_calibration(argv):
+    """在进程内跑一次标定，返回 (是否成功, 日志文本)。
+
+    注意：calib_cli.main() 失败时用 sys.exit("...") 抛 SystemExit，
+    这里必须接住，否则 Flask 的请求线程会直接断掉。
+    """
+    with _RUN_LOCK:
+        buf = io.StringIO()
+        old_argv = sys.argv
+        sys.argv = ["calib_cli"] + list(argv)
+        ok = False
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                code = _cli_module().main()
+            ok = (code == 0)
+        except SystemExit as e:
+            ok = (e.code == 0)
+            if isinstance(e.code, str):
+                buf.write("\n" + e.code)
+        except Exception as e:                      # 任何异常都要变成页面上的一行字
+            buf.write("\n[异常] %s: %s" % (type(e).__name__, e))
+            ok = False
+        finally:
+            sys.argv = old_argv
+        return ok, buf.getvalue()
+
+
+@bp.get("/api/process/engine")
+def api_engine():
+    """前端用它显示"标定跑在哪个进程/哪个解释器"，确认是同一套 Python。"""
+    try:
+        mod = _cli_module()
+        return jsonify({"ok": True, "inprocess": True, "schema": getattr(mod, "SCHEMA", None),
+                        "page_api": PAGE_API,      # 处理页接口版本：老进程没有这个字段 → 前端提示"重启采集台"
+                        "cli": str(CALIB_CLI), "python": sys.version.split()[0],
+                        "executable": sys.executable})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)})
+
+
+@bp.post("/api/process/calibrate")
+def api_calibrate():
+    body = request.get_json(silent=True) or {}
+    try:
+        d = _session_dir(body.get("session", ""))
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)})
+    try:
+        cols = int(body.get("cols"))
+        rows = int(body.get("rows"))
+        square = float(body.get("square"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "棋盘格参数要填三个数：列、行、边长(mm)"})
+    side = body.get("side") or "auto"
+    if not CALIB_CLI.is_file():
+        return jsonify({"ok": False, "error": "找不到标定程序：%s" % CALIB_CLI})
+    argv = ["--session", str(d), "--cols", str(cols), "--rows", str(rows),
+            "--square", str(square), "--side", side,
+            "--board-note", body.get("note") or "界面手工输入"]
+    ok, log = run_calibration(argv)
+    return jsonify({"ok": ok,
+                    "error": None if ok else "标定没通过（看下面的日志最后几行）",
+                    "log": log})

@@ -53,7 +53,8 @@ class CDP {
         this.requests.push(m.params.request.url);
       } else if (m.method === 'Log.entryAdded') {
         const e = m.params.entry;
-        if (e.level === 'error') this.errors.push('[' + e.source + '] ' + e.text);
+        // 带上出错的 URL：只写一句"Failed to load resource"没法判断是哪个请求、该不该修
+        if (e.level === 'error') this.errors.push('[' + e.source + '] ' + e.text + (e.url ? '  ← ' + e.url : ''));
       }
     });
   }
@@ -106,6 +107,10 @@ class CDP {
         out.push({ op: t, ok: true });
       } else if (t === 'goto') {
         cdp.requests.length = 0;
+        // 换页就清空控制台/错误缓冲：Chrome 会把本标签页**之前**的日志重放给新接上的 CDP 会话，
+        // 不清就会把上一步页面（比如工作台里嵌的拍照页 iframe 轮询 /api/state）的旧报错算到这一步头上。
+        cdp.errors.length = 0;
+        cdp.consoleMsgs.length = 0;
         await cdp.send('Page.navigate', { url: op.url });
         await new Promise((r) => setTimeout(r, op.settle || 1200));
         out.push({ op: t, ok: true, url: op.url });

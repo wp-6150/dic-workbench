@@ -50,7 +50,7 @@ if not exist "%PY%" (
   echo [ok] ÒÀÀµ¾ÍÐ÷¡£
 )
 
-"%PY%" "%~dp0app\server.py" --host 0.0.0.0 %*
+"%PY%" "%~dp0app\server.py" --host 127.0.0.1 %*
 set "RC=%ERRORLEVEL%"
 
 if not "%RC%"=="0" (

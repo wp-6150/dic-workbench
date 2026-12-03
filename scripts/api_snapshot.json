@@ -1,5 +1,5 @@
 {
- "route_count": 36,
+ "route_count": 42,
  "routes": {
   "/api/algebra": [
    200,
@@ -258,7 +258,35 @@
      "mono_R": "bool",
      "stereo": "bool"
     },
-    "items": []
+    "items": [
+     {
+      "payload": {
+       "cameras": [
+        {
+         "index": "string",
+         "side": "string"
+        }
+       ]
+      },
+      "side": "string",
+      "stage": "string",
+      "updated_at": "string"
+     }
+    ]
+   }
+  ],
+  "/api/capture/status": [
+   200,
+   {
+    "already": "bool",
+    "error": "string",
+    "log_tail": [],
+    "ok": "bool",
+    "pid": "null",
+    "port_busy": "bool",
+    "running": "bool",
+    "started": "bool",
+    "url": "string"
    }
   ],
   "/api/export/dossier": [
@@ -413,6 +441,12 @@
     }
    ]
   ],
+  "/api/labs/captures/{cid}/export": [
+   404,
+   {
+    "detail": "string"
+   }
+  ],
   "/api/labs/deleted": [
    200,
    []
@@ -457,26 +491,15 @@
    200,
    []
   ],
+  "/api/labs/{lid}/captures/export": [
+   404,
+   {
+    "detail": "string"
+   }
+  ],
   "/api/labs/{lid}/files": [
    200,
    []
-  ],
-  "/api/lan": [
-   200,
-   {
-    "ifaces": [
-     {
-      "iface": "string",
-      "ip": "string",
-      "recommended": "bool",
-      "virtual": "bool"
-     }
-    ],
-    "ips": [
-     "string"
-    ],
-    "port": "number"
-   }
   ],
   "/api/learn/records": [
    200,

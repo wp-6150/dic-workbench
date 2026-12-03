@@ -46,6 +46,23 @@ def shape(v, depth=0):
     return "string"
 
 
+def same(a, b):
+    """形状是否一致。**空数组视作「列表的通配」**：数组里有没有元素取决于数据库当前有几条记录，
+    那是数据差异、不是接口形状漂移。不加这一条，账本会在「库被清空的那一瞬间」假报红
+    （2026-12-02 真踩过：/api/calib/{lid} 的 items 在自检清库时是 []，之后有 4 条 → 误判）。"""
+    if isinstance(a, list) or isinstance(b, list):
+        if not (isinstance(a, list) and isinstance(b, list)):
+            return False
+        if not a or not b:
+            return True
+        return same(a[0], b[0])
+    if isinstance(a, dict) or isinstance(b, dict):
+        if not (isinstance(a, dict) and isinstance(b, dict)):
+            return False
+        return sorted(a) == sorted(b) and all(same(a[k], b[k]) for k in a)
+    return a == b
+
+
 def http(path):
     url = "http://127.0.0.1:%d%s" % (PORT, path)
     try:
@@ -131,8 +148,10 @@ def main():
         was = (old.get("routes") or {}).get(p)
         if was is None:
             bad.append("新增接口 %s：%s" % (p, nowv[0]))
-        elif was != nowv:
-            bad.append("形状/状态变了 %s：%s → %s" % (p, was[0], nowv[0]))
+        elif was[0] != nowv[0] or not same(was[1], nowv[1]):
+            bad.append("形状/状态变了 %s：%s → %s" % (
+                p, json.dumps(was[1], ensure_ascii=False, sort_keys=True)[:220],
+                json.dumps(nowv[1], ensure_ascii=False, sort_keys=True)[:220]))
     for p in (old.get("routes") or {}):
         if p not in cur["routes"]:
             bad.append("接口没了 %s" % p)

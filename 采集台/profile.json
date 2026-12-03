@@ -1,0 +1,14 @@
+{
+  "model": "RER-USBGS5MP01XCQ8",
+  "backend": "DSHOW",
+  "width": 2592,
+  "height": 1944,
+  "fourcc": "MJPG",
+  "fps_expected_hz": 22.0,
+  "fps_floor_hz": 8.0,
+  "sync_budget_ms": 2.0,
+  "luma_ripple_pct_max": 1.0,
+  "luma_diff_max": 15.0,
+  "pixel_size_um": 2.2,
+  "focal_mm": 25.0
+}

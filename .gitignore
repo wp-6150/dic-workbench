@@ -58,3 +58,31 @@ out/_重构前备份/
 out/_agent_tmp/
 out/_test_tmp/
 .scratch/_probe/
+
+# ---- 2026-12-01 合盘后新增：这些是数据与产物，绝不进 Git ----
+# 采集原始照片（2.6 GB，含别人拍的）：走本机磁盘/备份，进 Git 只会把仓库撑爆
+数据/
+# 跑出来的标定结果、截图、仿真数据：可再生产
+产物/
+# 旧版本归档（含 zip 与旧工具）
+归档/
+# 口令文件（含账号密码）—— 绝不入库
+设置口令.bat
+采集台/auth.json
+auth.json
+# 改写 .bat 时留下的临时备份
+*.bak-utf8
+
+# ---- 2026-12-02 打包 exe ----
+# 中间产物（几百 MB）与成品 exe 都不进 Git：exe 走网盘发，Git 里只留打包脚本
+打包/build/
+打包/dist/
+打包/*.spec
+打包/_*/
+
+# 测试脚本会在这里铺无头浏览器 profile（gettempdir 在本机会退回当前目录）—— 全是缓存，不许入库
+dic_layout_regression/
+dic_probe_prof/
+dic-test-edge-*/
+dic-test-*.log
+undefined/

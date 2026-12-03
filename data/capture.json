@@ -1,5 +1,5 @@
 {
-  "script": "D:\\daxue\\毕设\\05_标定方案\\tools\\pair_capture_v8.py",
+  "script": "D:\\daxue\\毕设\\DIC课设工作台\\采集台\\pair_capture_v8.py",
   "python": "python",
-  "out": "D:\\daxue\\毕设\\05_标定方案\\data\\runs"
+  "out": "D:\\daxue\\毕设\\DIC课设工作台\\数据\\runs"
 }

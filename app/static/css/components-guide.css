@@ -1,0 +1,181 @@
+/* ---------------------------------------------------------------- 毕业设计指导 */
+/* 页头：「dic」是入口标记（不是产品名、不是 dic.db），右边三行章节标题。
+   刻意不做成圆角大色块 —— 它是这一页的锚点，不是主按钮；可读性优先。 */
+/* 左列宽用 --w-mark；标记高度**不写死**，由网格项 stretch 跟随右侧三行章节堆叠的高度。
+   写死 132px 会把每行压到约 39px（实测章节行 51px、堆叠总高 168px），伤可读性。 */
+.guide-head { display: grid; grid-template-columns: var(--w-mark) 1fr; gap: var(--sp-4); align-items: stretch; }
+.dic-btn {
+  display: grid; place-items: center; height: 100%; border: 1px solid var(--accent);
+  border-radius: var(--r-2); color: var(--accent); background: var(--panel-2);
+  font: var(--fw-bold) var(--fs-34)/1 var(--ff-mono); letter-spacing: var(--tr-wide); cursor: pointer;
+  user-select: none; transition: background var(--dur-1), color var(--dur-1);
+}
+.dic-btn:hover { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 700px) { .guide-head { grid-template-columns: 1fr; } .dic-btn { height: var(--h-mark-narrow); } }
+
+/* 章节行：标题 + 状态徽章 + 进度；章节一可展开，章节二/三显示"待发布" */
+.guide-chaps { display: grid; gap: var(--sp-2); }
+.gchap {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2);
+  cursor: pointer; text-align: left;
+}
+.gchap:hover { border-color: var(--accent); }
+.gchap.on { border-color: var(--accent); background: var(--paper); }
+.gchap .t { flex: 1; font-size: var(--fs-15); font-weight: var(--fw-600); }
+.gchap .arw { color: var(--muted); font-size: var(--fs-12); }
+
+/* 尾巴列：行型不同、内容不同，但整列贴在本行右边缘上 —— 徽章自己的宽随文字变，
+   右边缘不动。三种行（章节行 / 章标题行 / 小节行）的右内边距都是 --sp-4，
+   所以各行的尾巴右边缘落在同一条竖线上。 */
+.g-tail { display: flex; align-items: center; gap: var(--sp-2); flex: 0 0 auto; }
+.gchap .g-tail { gap: var(--sp-3); }
+
+/* 进度条：分母是讲义真正解析出的小节数，不是写死的常数。
+   宽度从 JS 内联挪到这里 —— 宽度是设计决定，不该由脚本决定。 */
+.gbar { width: var(--w-bar-inline); height: var(--h-bar); border-radius: var(--r-sm); background: var(--line); overflow: hidden; }
+.gbar > i { display: block; height: 100%; background: var(--accent); }
+
+/* 章 / 节的折叠卡 */
+.gbook { margin-top: var(--sp-3); }
+.gbook-h {
+  display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--r-2) var(--r-2) 0 0;
+  background: var(--panel-2); cursor: pointer;
+}
+.gbook-h .t { flex: 1; font-size: var(--fs-14); font-weight: var(--fw-600); }
+.gbook-b { border: 1px solid var(--line); border-top: none; border-radius: 0 0 var(--r-2) var(--r-2); }
+.gsec { border-top: 1px solid var(--line); }
+.gsec:first-child { border-top: none; }
+.gsec-h {
+  display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4);
+  cursor: pointer; background: var(--paper); 
+}
+.gsec-h:hover { background: var(--panel-2); }
+.gsec-h .t { flex: 1; font-size: var(--fs-13); }
+.gsec-b { padding: var(--sp-3) var(--sp-5) var(--sp-4); background: var(--paper); }
+/* 散文保留受限读宽并在卡片内居中 —— 左对齐时 1130px 的卡片里只占 547px，右边一片空。
+   只用 margin-inline: auto 居中的是**这一列**；图 / 公式矩阵 / 代码块不挂这个类，用满卡片宽。 */
+.gsec-b .doc-b { max-width: var(--w-read); margin-inline: auto; }
+/* 章 intro 那一段没有 .gsec-h，不需要上边框 */
+.gsec-b-flat { border-top: none; }
+/* 小节下的名词解释挂条：复用 figstrip 的紧凑观感，但文字为主 */
+.gterms { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.gterms .gt-t { font-size: var(--fs-11); color: var(--muted); margin-bottom: var(--sp-2); }
+.gterm {
+  padding: var(--sp-2) 0; border-bottom: 1px dotted var(--line);
+}
+.gterm:last-child { border-bottom: none; }
+.gterm .gt-n { font-weight: var(--fw-600); }
+
+/* 代码对照卡：函数 → 作用 → 对应公式 → 对应数据文件（用户 m00663 只选了这一种形态）。
+   刻意不做代码截图、不做逐行高亮、不做动画 —— 那三种都被否掉了。 */
+.gcode { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.gcode .gt-t { font-size: var(--fs-11); color: var(--muted); margin-bottom: var(--sp-2); }
+.cr { border: 1px solid var(--line); border-radius: var(--r-2); margin-bottom: var(--sp-2); background: var(--panel-2); }
+.cr-h {
+  display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line);
+}
+.cr-h .cr-n { font-weight: var(--fw-600); font-size: var(--fs-13); }
+.cr-b { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.cr-w { margin-bottom: var(--sp-2); }
+.cr-fx { margin: var(--sp-2) 0; overflow-x: auto; }
+.cr-file { margin-top: var(--sp-2); }
+.cr-code { margin-top: var(--sp-2); }
+.cr-code pre {
+  margin: var(--sp-1) 0 0; padding: var(--sp-2); overflow-x: auto;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-1);
+  font-size: var(--fs-11); white-space: pre-wrap; word-break: break-all;
+}
+.cr-f { font-size: var(--fs-11); }
+
+/* 三种阅读状态：未读 / 在读 / 已懂 —— 就是这把尺子的全部刻度。
+   段间不留缝：相邻段共用同一条 1px 边框（首段保留完整边框、其后各段去左边框，
+   见 .gstat button + button）。留 2px gap 会让中/右段看起来缺一条左边框。
+   选中/悬停不改 padding 或边框宽，所以尺子不会因为选中而抖动。 */
+.gstat { display: inline-flex; }
+.gstat button {
+  border: 1px solid var(--line); background: var(--paper); color: var(--muted);
+  font: var(--fw-med) var(--fs-11)/1 var(--ff-sans); padding: var(--sp-1) var(--sp-2); cursor: pointer;
+}
+.gstat button:first-child { border-radius: var(--r-1) 0 0 var(--r-1); }
+.gstat button:last-child { border-radius: 0 var(--r-1) var(--r-1) 0; }
+.gstat button + button { border-left: none; }
+.gstat button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: var(--fw-600); }
+.gstat button:hover:not(.on) { background: var(--panel-2); }
+
+/* ---------------------------------------------------------------- 讲课台（老师） */
+/* 费曼卡 / 草稿卡底部的来源行：内容能回溯到讲义哪一句 —— 可追溯是硬要求 */
+.term-f {
+  padding: var(--nav-i-pad-y) var(--sp-5);
+  border-top: 1px solid var(--line);
+  background: var(--panel-2);
+  line-height: var(--lh-175);
+}
+/* 五段变成编辑框时，别把行高撑得太夸张 */
+.term-b .feyn .val .textarea { font-size: var(--fs-12); line-height: var(--lh-body); }
+/* 讲义正文编辑框：偏代码 / 公式，走等宽 */
+.textarea.mono { font-family: var(--ff-mono); font-size: var(--fs-12); line-height: var(--lh-17); }
+
+/* ---------------------------------------------------------------- 空状态 */
+.empty {
+  padding: var(--sp-12) var(--sp-6);
+  text-align: center; color: var(--muted);
+  border: 1px dashed var(--line-strong); border-radius: var(--r-3);
+  background: var(--panel-2);
+}
+.empty .big { font-size: var(--fs-17); color: var(--ink-2); font-weight: var(--fw-600); margin-bottom: var(--gap-inline2); }
+.empty .sm { font-size: var(--fs-13); margin-bottom: var(--sp-4); }
+/* 同一个元素的写法（class="empty sm"）—— 总览卡墙的「读取中… / 读不到实时状态」
+   和实验板的空态用的都是这种，只写后代选择器 .empty .sm 是**匹配不上**的。
+   两种写法都收进来，尺寸一致；顺带把一整块空态的内边距收小，不然占掉小半屏。 */
+.empty.sm { font-size: var(--fs-13); padding: var(--sp-5) var(--sp-4); }
+.empty .box {
+  display: inline-block; text-align: left; margin-top: var(--sp-4);
+  font: var(--fw-med) var(--fs-12)/var(--lh-19) var(--ff-mono); color: var(--ink-2);
+  background: var(--bg-soft); border: 1px solid var(--line);
+  border-radius: var(--r-2); padding: var(--sp-3) var(--sp-4);
+}
+
+/* ---------------------------------------------------------------- 弹层 */
+.mask {
+  position: fixed; inset: 0; z-index: var(--z-mask);
+  background: var(--scrim);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: var(--off-mask-y) var(--sp-4); overflow-y: auto;
+}
+.mask.on { display: flex; }
+.modal {
+  width: 100%; max-width: var(--w-modal);
+  background: var(--paper); border: 1px solid var(--line-strong);
+  border-radius: var(--r-3); box-shadow: var(--shadow-md);
+  animation: pop var(--dur-2) ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(var(--sp-25)) scale(.99); } to { opacity: 1; transform: none; } }
+.modal-h {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--paper); border-radius: var(--r-3) var(--r-3) 0 0; z-index: var(--z-base);
+}
+.modal-h h2 { font-size: var(--fs-17); }
+.modal-b { padding: var(--sp-5); }
+.modal-f {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--line);
+  position: sticky; bottom: 0; background: var(--paper);
+  border-radius: 0 0 var(--r-3) var(--r-3);
+}
+
+/* ---------------------------------------------------------------- toast */
+.toast-wrap { position: fixed; right: var(--off-toast); bottom: var(--off-toast); z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--sp-2); }
+.toast {
+  padding: var(--sp-25) var(--sp-4); border-radius: var(--r-2);
+  background: var(--paper); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md); font-size: var(--fs-13);
+  animation: pop var(--dur-2) ease-out;
+  max-width: var(--w-toast);
+}
+.toast.ok { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.toast.err { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+

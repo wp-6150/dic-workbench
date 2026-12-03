@@ -1,0 +1,39 @@
+%YAML 1.2
+---
+image_width: 2592
+image_height: 1944
+K1: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ 11364., 0., 1296., 0., 11364., 972., 0., 0., 1. ]
+D1: !!opencv-matrix
+   rows: 1
+   cols: 5
+   dt: d
+   data: [ 0., 0., 0., 0., 0. ]
+K2: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ 11364., 0., 1296., 0., 11364., 972., 0., 0., 1. ]
+D2: !!opencv-matrix
+   rows: 1
+   cols: 5
+   dt: d
+   data: [ 0., 0., 0., 0., 0. ]
+R: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ 1., 0., 0., 0., 1., 0., 0., 0., 1. ]
+T: !!opencv-matrix
+   rows: 3
+   cols: 1
+   dt: d
+   data: [ -0.089999999999999997, 0., 0. ]
+baseline_mm: 90.
+rms: 0.
+calib_kind: synthetic
+T_direction: cam1_to_cam2
+calib_date: synthetic-selftest

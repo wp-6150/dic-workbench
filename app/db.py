@@ -20,10 +20,12 @@ import threading
 import time
 from contextlib import contextmanager
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import paths as _paths
+
+ROOT = _paths.APP_ROOT                      # 可写数据所在目录（打包后 = exe 旁边）
 # 记录库路径。默认就是项目根的 dic.db；`scripts/smoke_api.py` 用 DIC_DB_PATH
 # 指向临时文件，好处是**跑端到端自检不会往真库里留下测试数据**。
-DB_PATH = os.environ.get("DIC_DB_PATH") or os.path.join(ROOT, "dic.db")
+DB_PATH = os.environ.get("DIC_DB_PATH") or _paths.DB_PATH
 
 _local = threading.local()
 
@@ -37,6 +39,11 @@ CREATE TABLE IF NOT EXISTS lab_capture (
     dir_l      TEXT NOT NULL DEFAULT '',
     dir_r      TEXT NOT NULL DEFAULT '',
     note       TEXT NOT NULL DEFAULT '',
+    -- 棋盘格规格（2026-12-01）：建组时三样必填，采集台与标定程序靠它把像素换算成毫米。
+    -- 默认 0 = 老库升级上来的那一批，当时还没有这一栏；页面按「没写规格」显示。
+    board_cols INTEGER NOT NULL DEFAULT 0,     -- 列方向内角点个数
+    board_rows INTEGER NOT NULL DEFAULT 0,     -- 行方向内角点个数
+    square_mm  REAL    NOT NULL DEFAULT 0,     -- 方格边长（毫米）
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_cap_lab ON lab_capture(lab_id);
@@ -372,6 +379,11 @@ ADDED_COLUMNS = (
     ("term_draft", "def", "TEXT NOT NULL DEFAULT ''"),
     # 2026-11-29：实验删除改成「归档」——打时间戳而不是 DELETE，页面能恢复。
     ("lab", "deleted_at", "TEXT"),
+    # 2026-12-01：照片分组要记棋盘格规格。老库的 lab_capture 没有这三列，
+    # CREATE TABLE IF NOT EXISTS 不会补列 —— 靠这三行升级（列已在就跳过）。
+    ("lab_capture", "board_cols", "INTEGER NOT NULL DEFAULT 0"),
+    ("lab_capture", "board_rows", "INTEGER NOT NULL DEFAULT 0"),
+    ("lab_capture", "square_mm", "REAL NOT NULL DEFAULT 0"),
 )
 
 
@@ -403,8 +415,8 @@ def init_db() -> None:
             except sqlite3.OperationalError:
                 pass
     conn.execute(
-        "INSERT INTO app_meta(key, value) VALUES('schema_version', '6') "
-        "ON CONFLICT(key) DO UPDATE SET value='6'"
+        "INSERT INTO app_meta(key, value) VALUES('schema_version', '7') "
+        "ON CONFLICT(key) DO UPDATE SET value='7'"
     )
 
 
@@ -412,7 +424,7 @@ def health() -> dict:
     """服务与记录库的体检。
 
     `latency_ms` 是**这一次体检本身**的耗时（连接 + 全部计数查询）——
-    它同时是"记录库还活着吗"的指标：校园网多人共用时，如果这个数突然从个位数
+    它同时是"记录库还活着吗"的指标：多人共用同一个数据目录时，如果这个数突然从个位数
     涨到几百毫秒，说明有别的进程在长时间占着写锁（WAL 下读不受影响，
     但 `busy_timeout` 兜不住的极端情况会先在这里露头）。
     """

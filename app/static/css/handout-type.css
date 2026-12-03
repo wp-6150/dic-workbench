@@ -1,0 +1,178 @@
+/* ==========================================================================
+   2026-11-28 排版收敛（参考 GitHub 上三个公开案例的共通做法）
+     · LuckyKuang/orca-guide 的 DESIGN.md：字号阶梯 ~1.25 模数、正文行宽 --measure: 68ch、
+       对比度 AA、层级靠字重/颜色/间距；
+     · hiQianFan/helloahao096.github.io 的 DESIGN.md：正文 16px / 1.7 行高、
+       长文行宽 65–75 字符、说明文字不低于 13px、标题不用装饰性眉题；
+     · github/docs 的 content-style-guide.md：表格前不写复述性的「下表展示了…」、
+       链接文字要能独立表意、每步写动作。
+   只做减法：把原先 10 种字号收成 4 级；不加渐变、不加图标、不加装饰。
+   ========================================================================== */
+:root {
+  /* 4 级字号：讲义与实验页共用，放在 :root 才不会被 .lab-wrap 漏掉 */
+  --hd-fs-h2: 19px;
+  --hd-fs-h3: 16px;
+  --hd-fs-body: 15px;
+  --hd-fs-meta: 13px;
+  --hd-measure: 72ch;
+}
+
+/* 长行可读性：只约束文字块，表格 / 公式 / 代码仍可横向滚动，不被挤窄 */
+.hd-body > p, .hd-body > ul, .hd-body > ol,
+/* 2026-11-30（第二版）：正文栏一律 1120px 居中，段落/卡片不再各套 72ch。
+   第一版只在 ≥1600px 生效，窄一点的窗口里段落仍被 72ch 卡住、右边空一大片
+   （用户第二次截图指出）。现在所有宽度同一套规则，行为可预期。 */
+.hd-body { max-width: 1120px; margin-inline: auto; }
+.hd-body > .why, .hd-body > .note, .hd-body > .term, .hd-body p, .hd-body li, .hd-body table { max-width: none; }
+.hd-crumb, .hd-subnav, .hd-start, .hd-ret, .hd-end { max-width: 1120px; margin-inline: auto; }
+.hd-terms, .hd-part > .term { max-width: 1120px; margin-inline: auto; }
+.hd-body h2 { font-weight: 700; letter-spacing: .01em; }
+.hd-body h3 { font-weight: 600; }
+.hd-crumb { font-size: var(--hd-fs-meta); }
+
+/* 节首 / 节尾的翻节按钮：写动作、可键盘聚焦；按钮不再只是灰色说明小字 */
+.hd-end { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+/* 节首那条只放「上一节」，右对齐会与正文首行抢视线，所以靠左、贴得紧一些 */
+.hd-start {
+  display: flex; gap: 10px; align-items: center;
+  margin: 0 0 14px;
+}
+.hd-start-hint { font-size: var(--hd-fs-meta); color: var(--n-600); }
+.hd-next, .hd-prev {
+  font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
+  color: var(--n-900); background: var(--n-000);
+  border: 1px solid var(--n-400); border-radius: var(--r-pill, 999px);
+  padding: 6px 14px; cursor: pointer; transition: border-color var(--dur-1, 150ms);
+}
+.hd-next:hover:not(:disabled), .hd-prev:hover:not(:disabled) { border-color: var(--accent); }
+.hd-next:disabled, .hd-prev:disabled { opacity: .55; cursor: default; }
+.hd-next:focus-visible, .hd-prev:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 独立成章的跳转入口：一句话说清去哪，不用「点此」这类无信息量链接文字 */
+.hd-jump {
+  display: block; margin: 14px 0; padding: 12px 16px;
+  border: 1px solid var(--n-400); border-radius: 8px; background: var(--n-150);
+  color: var(--n-900); font-size: var(--hd-fs-body); text-decoration: none;
+}
+.hd-jump:hover { border-color: var(--accent); }
+.hd-jump b { font-weight: 700; }
+/* 2026-11-29：入口文字与去向原来会黏成一行再折行，加间距并禁止「附录 G · G3.1 →」被拆开 */
+.hd-jump .go { color: var(--accent); font-weight: 600; margin-left: 10px; white-space: nowrap; }
+
+/* archify 交互图（懒加载 iframe）*/
+.archify-embed { position: relative; width: 100%; min-height: 90px; margin: 6px 0; }
+.archify-embed iframe { display: block; width: 100%; height: 480px; border: 1px solid var(--n-400); border-radius: 8px; background: var(--n-000); }
+.archify-fallback {
+  border: 1px dashed var(--n-400); border-radius: 8px; padding: 18px 16px;
+  font-size: var(--hd-fs-meta); color: var(--n-700); background: var(--n-150); text-align: center;
+}
+.archify-fallback a { color: var(--accent); }
+.archify-embed.failed .archify-fallback { border-color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-next, .hd-prev { transition: none; }
+}
+
+/* ============================================================
+   按《重庆交通大学本科毕业论文（设计）模板》的排版规格对齐正文区
+   （2026-11-30，用户提供模板要求「参考它的格式」）
+   规格原文摘录：
+     · 章标题：黑体，小三相（15pt），1.5 倍行距，段后 1 行，居中
+     · 节标题：黑体，四号（14pt），1.5 倍行距，段前 0.5 行，居左
+     · 三级标题：黑体，小四（12pt），1.5 倍行距，段前 0.5 行
+     · 正文：中文宋体小四（12pt），英文 Times New Roman 12，行距固定值 22 磅，
+             段前段后 0，首行缩进 2 个汉字
+     · 图名/表名：宋体五号（10.5pt），居中；图名在图下、表名在表上，分章编号
+     · 参考文献：宋体五号，固定 22 磅
+   ============================================================ */
+:root {
+  --sem-body: 12pt;        /* 小四 */
+  --sem-line: 22pt;        /* 固定行距 22 磅 */
+  --sem-h1: 15pt;          /* 小三 */
+  --sem-h2: 14pt;          /* 四号 */
+  --sem-h3: 12pt;          /* 小四 */
+  --sem-cap: 10.5pt;       /* 五号 */
+  --sem-song: "SimSun", "宋体", "Songti SC", serif;
+  --sem-hei: "SimHei", "黑体", "Heiti SC", "Microsoft YaHei", sans-serif;
+  --sem-rom: "Times New Roman", "SimSun", serif;
+}
+
+.hd-body {
+  font-family: var(--sem-song);
+  font-size: var(--sem-body);
+  line-height: var(--sem-line);
+  color: var(--n-900);
+}
+/* 正文段落：首行缩进两个汉字，段前后 0 */
+.hd-body p { text-indent: 2em; margin: 0; font-family: var(--sem-rom); }
+.hd-body p.no-indent, .hd-body .math + p { text-indent: 2em; }
+/* 列表不缩进首行（缩了反而错位） */
+.hd-body ul, .hd-body ol, .hd-body li { text-indent: 0; }
+/* 节标题（1.1 / 1.2 …）：黑体四号，居左，段前 0.5 行 */
+.hd-ptitle {
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h2);
+  line-height: 1.5;
+  margin: 12pt 0 6pt;      /* 段前 0.5 行 ≈ 12pt */
+  padding-bottom: 0;
+  border-bottom: 0;
+  text-align: left;
+}
+/* 小节标题（1.1.1 …）：黑体小四 */
+.hd-body h3 {
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h3);
+  line-height: 1.5;
+  margin: 12pt 0 6pt;
+  color: var(--n-900);
+}
+/* 图名 / 表名：宋体五号，居中 */
+.hd-body figcaption, .hd-body .tabcap {
+  font-family: var(--sem-song);
+  font-size: var(--sem-cap);
+  line-height: 1.5;
+  text-align: center;
+  text-indent: 0;
+  margin: 6pt 0;
+  color: var(--n-800);
+}
+/* 公式：整行居中（模板要求），字距放宽一点更好读 */
+.hd-body .math {
+  font-family: var(--sem-rom);
+  font-size: var(--sem-body);
+  line-height: 1.6;
+  margin: 8pt 0;
+  text-indent: 0;
+}
+/* 说明 / 提示 / 名词卡：跟正文同字号，不缩进首行 */
+.hd-body .why, .hd-body .note, .hd-body .term, .hd-body .term dd, .hd-body .term dt {
+  font-family: var(--sem-song);
+  font-size: var(--sem-cap);
+  text-indent: 0;
+}
+.hd-body .term .name { font-family: var(--sem-hei); }
+/* 表格正文：宋体五号，与图名同档 */
+.hd-body table { font-family: var(--sem-song); font-size: var(--sem-cap); }
+
+/* 章标题（第 N 章 …）：黑体小三，居中，段后 1 行（模板：章标题规格） */
+.hd-crumb { text-align: center; margin: 0 0 18pt; }
+.hd-crumb b {
+  display: block;
+  font-family: var(--sem-hei);
+  font-size: var(--sem-h1);
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--n-900);
+}
+
+/* 实验页的三块真 Tab（2026-11-30 评审 P1-6） */
+.lab-tabs { display: flex; gap: 4px; margin: 10px 0 14px; border-bottom: 1px solid var(--n-300); }
+.lab-tab {
+  font: inherit; font-size: var(--hd-fs-meta); font-weight: 600;
+  color: var(--n-700); background: transparent; border: 0;
+  padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent;
+}
+.lab-tab:hover { color: var(--n-900); }
+.lab-tab.on { color: var(--n-900); border-bottom-color: var(--accent); }
+.lab-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab-pane.hide { display: none; }

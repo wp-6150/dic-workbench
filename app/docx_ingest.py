@@ -24,7 +24,9 @@ import sys
 import zipfile
 import xml.etree.ElementTree as ET
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import paths as _paths
+
+ROOT = _paths.APP_ROOT                      # 可写数据所在目录（打包后 = exe 旁边）
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"

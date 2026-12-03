@@ -27,51 +27,13 @@ from fastapi.responses import FileResponse
 
 import db
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "data")
-UPLOADS = os.path.join(ROOT, "uploads")
-FILE_ROOT = os.path.join(UPLOADS, "lab-files")
+import paths as _paths
 
-MAX_BYTES = 50 * 1024 * 1024
-ALLOW_EXT = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-             ".png", ".jpg", ".jpeg", ".webp", ".md", ".txt"}
-PHOTO_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
-
-
-def _now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-
-def _err(status: int, what: str, todo: str) -> HTTPException:
-    return HTTPException(status_code=status, detail={"error": what, "todo": todo})
-
-
-def _capture_root() -> str:
-    """照片根目录：沿用 data/capture.json 里已经配好的 out，没配就落到 uploads/runs。"""
-    p = os.path.join(DATA, "capture.json")
-    try:
-        with open(p, encoding="utf-8") as f:
-            out = (json.load(f) or {}).get("out") or ""
-    except Exception:
-        out = ""
-    return out or os.path.join(UPLOADS, "runs")
-
-
-def _count_photos(d: str) -> int:
-    if not d or not os.path.isdir(d):
-        return 0
-    n = 0
-    for name in os.listdir(d):
-        if os.path.splitext(name)[1].lower() in PHOTO_EXT:
-            n += 1
-    return n
-
-
-def _need_lab(conn, lid: str):
-    row = conn.execute("SELECT * FROM lab WHERE id=? AND deleted_at IS NULL", (lid,)).fetchone()
-    if not row:
-        raise _err(404, "实验不存在或已归档", "刷新页面后重试；已归档的实验先恢复再操作")
-    return row
+# 兼容搬运：这些名字住在 lab_files.py，老的 import 之后照旧可用。
+from lab_files import (  # noqa: F401 对外名字必须留在本模块
+    ALLOW_EXT, DATA, FILE_ROOT, MAX_BYTES, PHOTO_EXT, ROOT, UPLOADS, _board_spec,
+    _capture_root, _count_photos, _err, _need_lab, _now, _side_dir, _write_board,
+)
 
 
 def install(app) -> None:
@@ -103,8 +65,9 @@ def install(app) -> None:
         out = []
         for r in rows:
             d = dict(r)
-            d["shots_l"] = _count_photos(d.get("dir_l") or "")
-            d["shots_r"] = _count_photos(d.get("dir_r") or "")
+            # 张数每次现数（不写死）：递归数到 raw\left / raw\right 这一层
+            d["shots_l"] = _count_photos(d.get("dir_l") or "", "L")
+            d["shots_r"] = _count_photos(d.get("dir_r") or "", "R")
             out.append(d)
         return out
 
@@ -112,6 +75,7 @@ def install(app) -> None:
     def api_capture_new(lid: str, payload: Optional[dict] = None):
         conn = db.connect()
         _need_lab(conn, lid)
+        board = _board_spec(payload)          # 缺一格就在这里被拦住，一个文件夹都不建
         root = _capture_root()
         stamp = datetime.now().strftime("%Y%m%d_%H%M")
         session = stamp
@@ -132,24 +96,55 @@ def install(app) -> None:
         note = ((payload or {}).get("note") or "").strip()
         with db.tx() as c:
             c.execute(
-                "INSERT INTO lab_capture(id,lab_id,session,dir_l,dir_r,note,created_at) "
-                "VALUES(?,?,?,?,?,?,?)", (cid, lid, session, dir_l, dir_r, note, _now()))
-        return {"ok": True, "id": cid, "session": session, "dir_l": dir_l, "dir_r": dir_r}
+                "INSERT INTO lab_capture(id,lab_id,session,dir_l,dir_r,note,"
+                "board_cols,board_rows,square_mm,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (cid, lid, session, dir_l, dir_r, note,
+                 board["board_cols"], board["board_rows"], board["square_mm"], _now()))
+        # 规格同时落一份到两个文件夹里：采集台与标定程序读 board.json，不必回查数据库
+        _write_board([dir_l, dir_r], board["board_cols"], board["board_rows"],
+                     board["square_mm"], lid, session)
+        return {"ok": True, "id": cid, "session": session, "dir_l": dir_l, "dir_r": dir_r,
+                "board_cols": board["board_cols"], "board_rows": board["board_rows"],
+                "square_mm": board["square_mm"]}
+
+    @app.delete("/api/labs/captures/{cid}")
+    def api_capture_delete(cid: str):
+        """删掉一组照片的**记录**。磁盘上的文件夹与照片一张不动（用户可能还要用）。"""
+        with db.tx() as c:
+            row = c.execute("SELECT * FROM lab_capture WHERE id=?", (cid,)).fetchone()
+            if not row:
+                raise _err(404, "这一组照片不存在", "刷新页面后重试")
+            c.execute("DELETE FROM lab_capture WHERE id=?", (cid,))
+        return {"ok": True, "id": cid, "kept": [row["dir_l"], row["dir_r"]]}
 
     @app.post("/api/labs/captures/{cid}/open")
-    def api_capture_open(cid: str):
-        """在资源管理器里打开这一组的左相机文件夹（用户自己把照片放进去）。"""
+    def api_capture_open(cid: str, side: str = "L"):
+        """在资源管理器里打开这一组的左（side=L）或右（side=R）相机文件夹。"""
         conn = db.connect()
         row = conn.execute("SELECT * FROM lab_capture WHERE id=?", (cid,)).fetchone()
         if not row:
             raise _err(404, "这组照片不存在", "刷新页面后重试")
-        d = row["dir_l"] if os.path.isdir(row["dir_l"]) else row["dir_r"]
+        want = (row["dir_r"] or "") if str(side).upper() == "R" else (row["dir_l"] or "")
+        d = want if os.path.isdir(want) else row["dir_l"] if os.path.isdir(row["dir_l"]) else row["dir_r"]
         if not d or not os.path.isdir(d):
             raise _err(404, "文件夹不在了", "可能被你自己挪走或删了：%s" % d)
+        # 2026-12-01：原来只用 os.startfile，服务端在别的桌面会话/被拦截时会静默不弹窗，
+        # 页面上照样显示"已打开"。改成显式拉起 explorer.exe，再退回 startfile；
+        # 两条都不行就把原因返回给页面，不再假装成功。
+        err = ""
         try:
-            os.startfile(d)  # noqa: S606 —— 本机工具，故意打开资源管理器
-        except Exception as e:
-            raise _err(500, "打不开资源管理器", str(e))
+            import subprocess
+            subprocess.Popen(["explorer", os.path.normpath(d)])
+        except Exception as e1:
+            err = "explorer 启动失败：%s" % e1
+            try:
+                os.startfile(d)  # noqa: S606
+                err = ""
+            except Exception as e2:
+                err = "%s；startfile 也失败：%s" % (err, e2)
+        if err:
+            raise _err(500, "打不开资源管理器", "%s。路径：%s" % (err, d))
         return {"ok": True, "opened": d}
 
 
@@ -157,10 +152,6 @@ def install(app) -> None:
     # 用户决策 11：三段各一个接口，页面按向导走，每步记一次结果。
     # 顺序是硬的：没确认相机不能做单目标定，两台没都单目标定完不能做双目标定。
     STAGES = ("cameras", "mono", "stereo")
-
-    def _stage_rows(conn, lid):
-        return {r["id"]: dict(r) for r in conn.execute(
-            "SELECT * FROM calib_stage WHERE lab_id=?", (lid,))}
 
     def _stage_state(conn, lid):
         rows = conn.execute("SELECT stage, side, payload FROM calib_stage WHERE lab_id=?",
@@ -232,6 +223,9 @@ def install(app) -> None:
         conn = db.connect()
         _need_lab(conn, lid)
         st = _stage_state(conn, lid)
+        if not st["cameras"]:
+            raise _err(409, "先做第 1 段：获取相机",
+                       "清掉「获取相机」以后，单目和双目都失去依据了 —— 先确认哪两台相机再往下做")
         if not (st["mono_L"] and st["mono_R"]):
             raise _err(409, "两台相机还没各做完单目标定",
                        "双目标定解的是两台相机之间的 R、t，它假设各自内参已经准了；先把 L、R 都标完")
@@ -239,6 +233,28 @@ def install(app) -> None:
         with db.tx() as c:
             _upsert(c, lid, "stereo", "", body)
         return {"ok": True, "stage": "stereo"}
+
+    # 撤销一段：DELETE /api/calib/<lid>/stage/<stage>（mono 要 side=L/R）。
+    # 只删被点的那一段，不连带清别的段 —— 清掉 cameras 之后 mono/stereo 的记录仍在，
+    # 页面把它们显示成黄色「已失效」（参数被改过），要不要重做由人决定。
+    @app.delete("/api/calib/{lid}/stage/{stage}")
+    def api_calib_clear(lid: str, stage: str, side: str = ""):
+        conn = db.connect()
+        _need_lab(conn, lid)
+        st = (stage or "").strip().lower()
+        if st not in STAGES:
+            raise _err(404, "没这一段标定",
+                       "只有 cameras / mono / stereo 三段 —— 页面上「清除本步」按钮会自己带上")
+        sd = ""
+        if st == "mono":
+            sd = (side or "L").strip().upper()
+            if sd not in ("L", "R"):
+                raise _err(400, "要说明清左相机还是右相机", "side 只能是 L 或 R")
+        with db.tx() as c:
+            c.execute("DELETE FROM calib_stage WHERE lab_id=? AND stage=? AND side=?",
+                      (lid, st, sd))
+        return {"ok": True, "stage": st, "side": sd,
+                "done": _stage_state(db.connect(), lid)}
     # ---------------- 方案上传 ----------------
     @app.get("/api/labs/{lid}/files")
     def api_lab_files(lid: str):

@@ -33,7 +33,7 @@ CONTENT = os.path.join(ROOT, "content")
 DATA = os.path.join(ROOT, "data")
 
 from handout_text import (  # noqa: E402  纯文本处理放在旁边，主脚本只留装配流程
-    ALG_TERMS, fix_images, figures_in, linkify, split_sections, strip_tags,
+    ALG_TERMS, fix_images, figures_in, italic_vars, linkify, split_sections, strip_tags,
 )
 
 
@@ -80,6 +80,7 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
             # （实测：第0章与第4章的导语各有一张图是裂的）。
             intro_html = linkify(intro, all_sec_ids, fig_ids, alg_ids, all_sub_ids)[0]
             intro_html, intro_miss = fix_images(intro_html, static_figs)
+            intro_html = italic_vars(intro_html)
             missing_imgs.extend(intro_miss)
             sec_out.append({
                 "id": "intro-" + (it.get("id") or "ch"),
@@ -92,10 +93,12 @@ def build_book(dirpath: str, meta_key: str, alg_ids: set, fig_ids: set, static_f
             used = set()          # 一节之内每个线代术语只链第一次
             body, hits = linkify(s["html"], all_sec_ids, fig_ids, alg_ids, all_sub_ids, used)
             body, miss = fix_images(body, static_figs)
+            body = italic_vars(body)
             missing_imgs.extend(miss)
             subs = []
             for sub in s["subs"]:
                 sub_body, sub_hits = linkify(sub["html"], all_sec_ids, fig_ids, alg_ids, all_sub_ids, used)
+                sub_body = italic_vars(sub_body)
                 for k in hits_sum:
                     hits_sum[k] += sub_hits[k]
                 dangling["sec"].update(sub_hits["dangling_sec"])

@@ -114,6 +114,13 @@
   text-align: center;
 }
 .hd-body .math-rich { white-space: normal; }
+/* 手写公式块里的上下标：默认 0.83em + sub 会把行高顶开，也比正文字大，看起来「标不对」。
+   统一压到 0.72em、行高归零、按数学排版抬降。 */
+.hd-body .math sub, .hd-body .math sup { font-size: .72em; line-height: 0; }
+.hd-body .math sub { vertical-align: -.25em; }
+.hd-body .math sup { vertical-align: .55em; }
+/* 手写层也会用 <span class="sqrt">（与 LTX 同一套画法），所以 .sqrt 的规则不再限定在 .fx-wrap 里 */
+
 .hd-body .fr {
   display: inline-flex; flex-direction: column; align-items: center;
   vertical-align: middle; margin: 0 .2em; line-height: 1.3; text-align: center;
@@ -146,6 +153,9 @@
 }
 .hd-body code { background: var(--n-200); padding: 1px 5px; border-radius: 3px; font-size: .92em; }
 .hd-body pre code { background: none; padding: 0; }
+/* 教学代码：注释在行尾，长行必须折行才看得全（2026-12-07）。数据表、ASCII 图仍走 pre 的横向滚动。 */
+.hd-body pre.code-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 
 /* 图：缺图时渲染占位（32 张图的实体文件不在本机，见 docs/讲义缺图清单.md） */
 .hd-body figure { margin: 18px 0; text-align: center; }

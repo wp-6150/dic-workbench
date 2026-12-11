@@ -1,0 +1,39 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=recal",
+      "settle": 3000
+    },
+    {
+      "op": "eval",
+      "label": "pick",
+      "await": true,
+      "js": "(async()=>{const s=document.getElementById('sess');s.value='20261201T160953_5_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length>3)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));return document.querySelectorAll('#frames .frame').length;})()"
+    },
+    {
+      "op": "eval",
+      "label": "exclude-one",
+      "js": "(()=>{const rows=[...document.querySelectorAll('#frames .frame')];rows[0].click();document.getElementById('btnExclude').click();return {sel:document.getElementById('frameInfo').textContent.slice(0,40),excluded:state.excluded.size,btn:document.getElementById('btnExclude').textContent};})()"
+    },
+    {
+      "op": "eval",
+      "label": "recalibrate",
+      "await": true,
+      "js": "(async()=>{const before={frames:state.frames.length,rms:state.stats?state.stats.mean:null};document.getElementById('btnRecal').click();const end=Date.now()+180000;while(Date.now()<end){if(!document.getElementById('cmpCard').hidden && !state.busy)break;await new Promise(r=>setTimeout(r,500));}await new Promise(r=>setTimeout(r,3000));const st=state.cal&&state.cal.stereo;return {cmpShown:!document.getElementById('cmpCard').hidden,beforeFrames:before.frames,afterFrames:state.frames.length,phase:document.getElementById('stPhase').textContent,resultPath:state.resultPath,stereo: st?{baseline_mm:Math.round(st.baseline_mm*100)/100,rms_px:Math.round(st.rms_px*10000)/10000,pairs:st.used_pairs.length}:null,nums:document.getElementById('chartNums').textContent,cmpText:document.getElementById('cmpBody').textContent.slice(0,120),highRows:document.querySelectorAll('#highTable tr').length};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-after-recalibrate.png"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

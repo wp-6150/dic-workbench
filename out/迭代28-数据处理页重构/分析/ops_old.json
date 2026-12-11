@@ -1,0 +1,23 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8321/process?probe=old",
+      "settle": 3000
+    },
+    {
+      "op": "eval",
+      "label": "old-backend",
+      "js": "(()=>({engine:document.getElementById('engine').textContent,high:document.getElementById('highTable').textContent.slice(0,80),phase:document.getElementById('stPhase').textContent,frames:document.querySelectorAll('#frames .frame').length}))()"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

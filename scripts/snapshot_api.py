@@ -95,7 +95,9 @@ def boot():
     src = os.path.join(ROOT, "dic.db")
     if os.path.isfile(src):
         shutil.copy2(src, TMPDB)
-    env = dict(os.environ, DIC_DB_PATH=TMPDB)
+    # 更新检查会连外网：账本只关心形状，把它指到本地死端口（立刻失败、不联网、不拖慢）
+    env = dict(os.environ, DIC_DB_PATH=TMPDB, DIC_UPDATE_TIMEOUT="0.3",
+               DIC_UPDATE_MANIFEST="http://127.0.0.1:9/version.json")
     py = os.path.join(ROOT, ".venv", "Scripts", "python.exe")
     if not os.path.isfile(py):
         py = sys.executable

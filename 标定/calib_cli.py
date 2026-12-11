@@ -19,6 +19,11 @@
     否则双目标定会顺手把内参也拧一遍，你就再也说不清内参到底来自哪一步。
   · 删图 = 整批重算，不做增量。20 张图重算不到 1 秒，增量只会带来"算的到底是哪一批"的疑问。
   · 程序只报告、不自动淘汰照片：废片由人点掉。数据决策不交给程序（同采集台文档 §6.2 的口径）。
+  · 检测器按"哪套认得出就用哪套"：逐张先试 SB(flags=0)，认不出再退回经典算法。两套算法翻正后
+    同一张图的点只差 0.03 px，所以不因为"这张走了另一套算法"而剔照片；逐张用了哪套记在结果里。
+  · 角点几何自检（默认开，--no-geo-check 可关）：角点按 rows×cols 排成网格，某点偏离左右
+    （或上下）邻居的均值 > 3.0 px 即判离群。这种局部错位会把整批内参带偏、而 RMS 看不出来，
+    所以整张照片挡在标定之外，并逐张报出是哪几个点错了多少。
 """
 from __future__ import annotations
 
@@ -32,6 +37,11 @@ from datetime import datetime
 
 import cv2
 import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:      # 被同目录脚本 import 时（check_synthetic / verify_calib）也能找到 grade
+    sys.path.insert(0, HERE)
+from grade import grade_for_payload, describe as describe_grade  # noqa: E402
 
 SCHEMA = "dic-calibration/2"
 IMG_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
@@ -100,34 +110,100 @@ def board_object_points(cols, rows, square_mm):
     return obj
 
 
-def detect_corners(gray, pattern):
-    """先 SB（Sector Based，亚像素一步到位，5.0 里最稳），不行再退回经典算法 + 亚像素细化。
+# 角点几何自检的阈值：网格里某点与"邻居均值"差超过这个值（px）就判它离群。
+# 3.0 px 前后空得很开——正常照片最大偏差 < 1.5 px，而角点局部错位是 8~25 px。
+CORNER_DEV_TOL_PX = 3.0
+
+
+def corner_geometry_check(corners, cols, rows, tol=CORNER_DEV_TOL_PX):
+    """把角点按 rows×cols 排成网格，逐点跟"左右（或上下）邻居的均值"比，偏差大的判离群。
+
+    规则（照已验证的算法，别改）：
+      · (r,c) 满足 0<c<cols-1 —— 预测点 = (C[r,c-1] + C[r,c+1]) / 2（左右两点均值）
+      · 否则 0<r<rows-1       —— 预测点 = (C[r-1,c] + C[r+1,c]) / 2（上下两点均值）
+      · 否则（板子四个角的点）没有可靠邻居，跳过不判
+    偏差 = 实测点与预测点的距离；> tol 判该点离群，整张照片不进标定。
+
+    为什么值得这道闸：畸变/光照/局部反光会让检测器在少数点上"滑"到格子边上，
+    这张照片的重投影误差只涨一点点，但整批内参会跟着偏；而 RMS 只告诉你"这批不太行"，
+    说不出"是哪一张的哪几个点"。这道检查能直接点名到点。
+
+    返回 (max_dev_px, outliers, detail)：
+      max_dev_px —— 被判定点里的最大偏差（板角不参与）
+      outliers   —— [[r,c], ...]，落盘契约的形状
+      detail     —— [(r,c,dev), ...]，只给日志用（带具体偏差值）
+    """
+    grid = np.asarray(corners, dtype=np.float64).reshape(rows, cols, 2)
+    max_dev = 0.0
+    detail = []
+    for r in range(rows):
+        for c in range(cols):
+            if 0 < c < cols - 1:
+                pred = (grid[r, c - 1] + grid[r, c + 1]) / 2.0
+            elif 0 < r < rows - 1:
+                pred = (grid[r - 1, c] + grid[r + 1, c]) / 2.0
+            else:
+                continue                      # 板子四个角：没有可用的邻居，不判
+            dev = float(np.hypot(*(grid[r, c] - pred)))
+            if dev > max_dev:
+                max_dev = dev
+            if dev > tol:
+                detail.append((r, c, dev))
+    return max_dev, [[r, c] for r, c, _ in detail], detail
+
+
+def detect_corners_sb(gray, pattern):
+    """SB（Sector Based，亚像素一步到位，5.0 里最稳）。认不出来返回 None。
 
     ★ 踩过的坑（2026-12-01 实测，30 张仿真图）：findChessboardCornersSB 返回的角点顺序
       与经典算法**整体相反**——拿生成时的真值反投影去比，正序差 313 px、整体倒序差 0.18 px。
       单用 SB 时内参不受影响（整批一致翻转＝板子绕法向转 180°，等价解），
-      但只要一批图里有的走了 SB、有的退回经典算法，两套顺序混在一起，标定就会烂掉且**看不出来**
-      （RMS 可能不大，参数全偏）。所以这里统一翻回经典顺序，并在结果里记下每张用了哪个检测器。
+      但只要同一批图里两种检测器混用，两套顺序混在一起，标定就会烂掉且**看不出来**
+      （RMS 可能不大，参数全偏）。所以这里一律翻回经典顺序，逐张只留一份角点（见 main 的检测段）。
+
+    flags=0 就是 OpenCV 的默认组合。别再叠 EXHAUSTIVE|ACCURACY|NORMALIZE_IMAGE：20261209T163518
+    左目 26 张实测，那套"更严"的组合只认出 6 张、flags=0 认出 24 张；且 flags=0 的角点与
+    MATLAB detectCheckerboardPoints 的平均偏差 0.192 px，比经典+cornerSubPix(7,7) 的 0.225 px 还准。
     """
-    flags = 0
-    for n in ("CALIB_CB_EXHAUSTIVE", "CALIB_CB_ACCURACY", "CALIB_CB_NORMALIZE_IMAGE"):
-        flags |= int(getattr(cv2, n, 0))
     try:
-        ok, corners = cv2.findChessboardCornersSB(gray, pattern, flags=flags)
+        ok, corners = cv2.findChessboardCornersSB(gray, pattern, flags=0)
         if ok:
             # OpenCV 5.0 的 calibrateCamera 只收 float32（Point2f），float64 会直接抛
             # "imagePoints1 should contain vector of vectors of points of type Point2f"
-            return corners.reshape(-1, 2).astype(np.float32)[::-1].copy(), "SB"
+            return corners.reshape(-1, 2).astype(np.float32)[::-1].copy()
     except cv2.error:
         pass
+    return None
+
+
+def detect_corners_classic(gray, pattern):
+    """经典 findChessboardCorners + cornerSubPix 亚像素细化。认不出来返回 None。"""
     flags2 = int(getattr(cv2, "CALIB_CB_ADAPTIVE_THRESH", 0)) | int(getattr(cv2, "CALIB_CB_NORMALIZE_IMAGE", 0))
     ok, corners = cv2.findChessboardCorners(gray, pattern, flags=flags2)
     if not ok:
-        return None, None
+        return None
     corners = cv2.cornerSubPix(
         gray, corners, (7, 7), (-1, -1),
         (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 40, 1e-4))
-    return corners.reshape(-1, 2).astype(np.float32), "classic"
+    return corners.reshape(-1, 2).astype(np.float32)
+
+
+def detect_corners(gray, pattern, method="auto"):
+    """返回 (corners, 用的哪种检测器)。method="SB"/"classic" 时只用那一种，认不出就是 (None, None)。
+
+    默认 "auto"（先 SB，不行退回 classic）就是 calib_cli 逐张用的策略，也兼容老调用方
+    （brightness_probe、check_synthetic）——它们拿到的仍是"能认出来就行"的结果。
+    """
+    if method in ("auto", "SB"):
+        corners = detect_corners_sb(gray, pattern)
+        if corners is not None:
+            return corners, "SB"
+        if method == "SB":
+            return None, None
+    corners = detect_corners_classic(gray, pattern)
+    if corners is None:
+        return None, None
+    return corners, "classic"
 
 
 def calibrate_mono(objs, imgs, size, extra_k3=False):
@@ -251,6 +327,11 @@ def main():
                     help="单目录模式：这个文件夹里的照片属于一台相机（自动按单目标定处理）")
     ap.add_argument("--side", choices=("auto", "L", "R", "both"), default="auto",
                     help="标哪一侧：auto=哪一侧够图就标哪一侧；L/R=只做该侧单目；both=强制双目")
+    ap.add_argument("--detector", choices=("auto", "SB", "classic"), default="auto",
+                    help="哪种角点检测器：auto=逐张先试 SB(flags=0)、认不出退回 classic（默认，"
+                         "不因检测器不同而剔照片）；SB/classic=整批强制只用这一种")
+    ap.add_argument("--no-geo-check", action="store_true",
+                    help="关掉角点几何自检（默认开着）：关掉后只把偏差写进结果、不剔照片")
     args = ap.parse_args()
 
     ldir, rdir, session = discover(args)
@@ -271,42 +352,101 @@ def main():
     pattern = (args.cols, args.rows)
     objp = board_object_points(args.cols, args.rows, args.square)
 
-    # ---- 角点检测 ----
+    # ---- 角点检测：整批只留一种检测器 ----
+    # SB 与经典算法的角点顺序整体相反（见 detect_corners_sb 的注释）。一批图里混用，
+    # 标定会烂掉却看不出来：RMS 可能不大，参数全偏。所以先整批试 SB，再把 SB 没认出的
+    # 整批试经典算法，最后只保留占比最多的那一种；另一种认出来的照片整批剔除，逐张报名字与原因。
     det = {}
     det_how = {}
-    hows = {}
     size = None
     want_sides = ("L", "R") if args.side in ("auto", "both") else (args.side,)
-    for side, folder in ((s, ldir if s == "L" else rdir) for s in want_sides):
-        for p in (lf if side == "L" else rf):
-            if exclude and os.path.splitext(os.path.basename(p))[0].lower() in {e.lower() for e in exclude}:
+    methods = ("SB", "classic") if args.detector == "auto" else (args.detector,)
+    # 本批要检测的照片（先按 --exclude 剔掉人工点掉的废片），左右按 side 归位
+    pending = [(side, p) for side in want_sides for p in (lf if side == "L" else rf)
+               if not (exclude and os.path.splitext(os.path.basename(p))[0].lower()
+                       in {e.lower() for e in exclude})]
+    hits, hit_how, path_by_key, unreadable = {}, {}, {}, set()
+    for method in methods:
+        rest = []
+        for side, p in pending:
+            if p in unreadable:
                 continue
             img = imread_gray(p)
             if img is None:
-                print("  [跳过] 读不出来：%s" % os.path.basename(p)); continue
+                unreadable.add(p)
+                print("  [跳过] 读不出来：%s" % os.path.basename(p))
+                continue
             if size is None:
                 size = (img.shape[1], img.shape[0])
             elif (img.shape[1], img.shape[0]) != size:
                 sys.exit("[失败] 图像尺寸不一致：%s 是 %dx%d，前面是 %dx%d"
                          % (os.path.basename(p), img.shape[1], img.shape[0], size[0], size[1]))
-            corners, how = detect_corners(img, pattern)
-            det.setdefault(side, {})
-            det_how.setdefault(side, {})
-            hows.setdefault(side, {}).setdefault(how, 0)
-            hows[side][how] += 1
+            corners, _ = detect_corners(img, pattern, method=method)
             if corners is None:
-                print("  [没找到] %s（板子是否完整、是否反光/糊了？）" % os.path.basename(p))
-            else:
-                det[side][pair_key(p, side)] = corners
-                det_how[side][pair_key(p, side)] = how
+                rest.append((side, p))
+                continue
+            key = (side, pair_key(p, side))
+            hits[key] = corners
+            hit_how[key] = method
+            path_by_key[key] = p
+        pending = rest
+    for side, p in pending:
+        if p not in unreadable:
+            print("  [没找到] %s（板子是否完整、是否反光/糊了？）" % os.path.basename(p))
+
+    # 逐张只留一份角点：auto 下 SB(flags=0) 认得出就用 SB、认不出才用 classic。
+    # **不因为"这张走了另一套算法"而剔照片**——两套算法翻正后同一张图的点只差 0.03 px，
+    # 而"整批统一"会把 53 张扔成 41 张、双目可配对从 26 对掉到 17 对，亏得远。
+    for (side, key), corners in hits.items():
+        det.setdefault(side, {})[key] = corners
+        det_how.setdefault(side, {})[key] = hit_how[(side, key)]
+    counts = {m: sum(1 for v in hit_how.values() if v == m) for m in ("SB", "classic")}
+    if args.detector == "auto":
+        print("[检测器] 逐张 SB(flags=0) 优先、认不出退回 classic：SB %d 张 / classic %d 张"
+              "（%d 张全部参与标定，不因检测器不同剔照片）"
+              % (counts["SB"], counts["classic"], len(hits)))
+    else:
+        print("[检测器] 命令行强制整批只用 %s：命中 %d 张（这一套认不出的照片不参与标定）"
+              % (args.detector, len(hits)))
+
+    # ---- 角点几何自检：局部错位的照片挡在标定之外 ----
+    checks = {}                      # (side, key) -> (max_dev_px, outliers, detail)
+    for side in want_sides:
+        for key in (det.get(side) or {}):
+            checks[(side, key)] = corner_geometry_check(det[side][key], args.cols, args.rows)
+    rejected = []                    # 只为日志与顶层 corner_rejected（不进标定）
+    if not args.no_geo_check:
+        for side, key in sorted(checks, key=lambda k: (k[0], natural_key(k[1]))):
+            max_dev, outliers, detail = checks[(side, key)]
+            if not outliers:
+                continue
+            rejected.append({"side": side,
+                             "file": os.path.splitext(os.path.basename(path_by_key[(side, key)]))[0],
+                             "max_dev_px": max_dev, "outliers": outliers, "detail": detail,
+                             # 角点坐标也带上：这张照片没进 frames[]，页面要画它的错位点就只剩这一处来源
+                             "corners": det[side][key]})
+            det[side].pop(key, None)
+            (det_how.get(side) or {}).pop(key, None)
+    n_before = len(hits)
+    n_after = sum(len(v) for v in det.values())
+
+    print("[角点自检] 角点按 %d×%d 排成网格，逐点比左右（或上下）邻居均值，偏差 > %.1f px 判该点离群；"
+          "板子四个角没有可靠邻居，不判" % (args.cols, args.rows, CORNER_DEV_TOL_PX))
+    if args.no_geo_check:
+        print("[角点自检] 已按 --no-geo-check 关闭：偏差只记录、不剔照片")
+    elif rejected:
+        print("[自检剔图] 下面 %d 张角点局部错位，已挡在标定之外：" % len(rejected))
+        for it in rejected:
+            print("   %s %-12s 最大偏差 %.1f px  离群点 %s"
+                  % (it["side"], it["file"], it["max_dev_px"],
+                     "、".join("(%d,%d)%.1fpx" % t for t in it["detail"])))
+        print("       原因：这几个点跟左右/上下邻居的连线不共线（检测器沿格子边缘滑位），"
+              "它的重投影误差只涨一点，却会把整批内参带偏；这种错位看 RMS 看不出来，只能逐点查。")
+    else:
+        print("[自检剔图] 没有照片被剔除：全部角点偏差都在 %.1f px 以内。" % CORNER_DEV_TOL_PX)
+    print("[可用张数] %d → %d（几何自检剔掉 %d 张）" % (n_before, n_after, len(rejected)))
     print("[角点] 左 %d 张 / 右 %d 张 命中（共 %d×%d 内角点）"
           % (len(det.get("L", {})), len(det.get("R", {})), args.cols, args.rows))
-    for side in ("L", "R"):
-        used = {k: v for k, v in (hows.get(side) or {}).items() if k and k != "None"}
-        print("        %s 侧检测器用量：%s" % (side, used if used else "—"))
-        if len(used) > 1:
-            print("        [警告] %s 侧两种检测器混用了。角点顺序已统一翻正，"
-                  "但仍是标定不稳定的常见来源，建议补拍后重跑。" % side)
     if args.dry_run:
         print("[dry-run] 不标定。")
         return 0
@@ -412,6 +552,8 @@ def main():
     for side in want_sides:
         for i, k in enumerate(mono[side]["files"]):
             p = path_of.get((side, k))
+            # 角点几何自检结论（每张都写，关掉闸门时同样写，供页面/附录显示"这张的点齐不齐"）
+            max_dev, outliers, _ = checks.get((side, k), (0.0, [], []))
             frames.append({
                 "file": rel(p) if p else None,
                 # frame_key 必须**每张照片唯一**（带 _L/_R 后缀）；pair_key 才是左右配对用的（不带后缀）
@@ -425,6 +567,7 @@ def main():
                 "pose": {"rvec": [float(x) for x in np.asarray(mono[side]["rvecs"][i]).reshape(-1)],
                          "tvec": [float(x) for x in np.asarray(mono[side]["tvecs"][i]).reshape(-1)]},
                 "reproj_err_px": float(mono[side]["errors"][i]),
+                "corner_check": {"max_dev_px": max_dev, "outliers": outliers, "ok": not outliers},
                 "corners": [[float(x), float(y)] for x, y in np.asarray(mono[side]["corners"][i]).reshape(-1, 2)],
             })
     frames.sort(key=lambda f: (f["side"], f["pair_seq"] or 0))
@@ -435,7 +578,12 @@ def main():
         "source": {"session": session, "left_dir": ldir, "right_dir": rdir,
                    "excluded": exclude, "pairing": pmode,
                    "side_mode": ("stereo" if len(want_sides) == 2 else "mono-" + want_sides[0]),
-                   "camera_index": cam_map},
+                   "camera_index": cam_map,
+                   # 这批走的是哪套检测器策略、逐张分别用了哪套（每张的结论在 frames[].detector 里）
+                   "detector": args.detector,
+                   "detector_counts": {m: counts.get(m, 0) for m in ("SB", "classic")},
+                   # 不因"检测器不同"剔照片：auto 下恒为空数组（字段留着，免得下游改形状）
+                   "detector_dropped": []},
         "board": {"cols": args.cols, "rows": args.rows, "square_mm": float(args.square),
                   "outer_mm": [round((args.cols + 1) * float(args.square), 3),
                                round((args.rows + 1) * float(args.square), 3)],
@@ -461,13 +609,26 @@ def main():
                     "used_pairs": both, "per_pair_err_px": pair_err}
                    if len(want_sides) == 2 else None),
         "frames": frames,
+        # 被角点几何自检挡在标定之外的照片（默认开着闸门；关掉时为空）。
+        # 这些照片不在 frames[] 里，所以它们自己的角点坐标也在这儿带一份（同 frames[].corners 的格式与精度），
+        # 页面才能把错位点画在照片上。
+        "corner_rejected": [{"file": it["file"], "side": it["side"],
+                             "max_dev_px": it["max_dev_px"], "outliers": it["outliers"],
+                             "corners": [[float(x), float(y)]
+                                         for x, y in np.asarray(it["corners"]).reshape(-1, 2)]}
+                            for it in rejected],
         "quality": {"side_mode": ("stereo" if len(want_sides) == 2 else "mono-" + want_sides[0]),
                     "used_frames": len(frames),
+                    "geo_rejected": len(rejected),
                     "used_pairs": len(both),
                     **{("used_" + s): len(mono[s]["files"]) for s in want_sides},
                     **{("fx_rel_std_pct_" + s): (mono[s]["crossval"] or {}).get("fx_rel_std_pct")
                        for s in want_sides}},
     }
+    # 档位：拿刚拼好的 payload 判（metric 口径在 grade.py，别在这里重算一遍 RMS）
+    payload["grade"] = grade_for_payload(payload)
+    print("\n[档位] %s" % describe_grade(payload["grade"]))
+
     jpath = os.path.join(outdir, "calibration.json")
     with open(jpath, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

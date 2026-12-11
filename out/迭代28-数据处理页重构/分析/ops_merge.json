@@ -1,0 +1,72 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=m3",
+      "settle": 3000
+    },
+    {
+      "op": "eval",
+      "label": "open-merge",
+      "js": "(()=>{document.getElementById('btnMergeToggle').click();const L=document.getElementById('mgLeft'),R=document.getElementById('mgRight'),P=document.getElementById('mgPair');L.value='20261202T152913_L0R2';R.value='20261202T152429_L0R2';if(P.querySelector('option[value=\"20261202T152913_L0R2\"]'))P.value='20261202T152913_L0R2';document.getElementById('btnMerge').click();return document.getElementById('mgMsg').textContent;})()"
+    },
+    {
+      "op": "wait",
+      "ms": 30000
+    },
+    {
+      "op": "eval",
+      "label": "s1",
+      "js": "(()=>{const st=state.cal&&state.cal.stereo;return {mode:state.mode,busy:state.busy,msg:document.getElementById('mgMsg').textContent,phase:document.getElementById('stPhase').textContent,baseline:st?Math.round(st.baseline_mm*100)/100:null,rms:st?Math.round(st.rms_px*10000)/10000:null,pairs:st?st.used_pairs.length:null,resultPath:state.resultPath,frames:state.frames.length,nums:document.getElementById('chartNums').textContent};})()"
+    },
+    {
+      "op": "wait",
+      "ms": 30000
+    },
+    {
+      "op": "eval",
+      "label": "s2",
+      "js": "(()=>{const st=state.cal&&state.cal.stereo;return {mode:state.mode,busy:state.busy,msg:document.getElementById('mgMsg').textContent,phase:document.getElementById('stPhase').textContent,baseline:st?Math.round(st.baseline_mm*100)/100:null,rms:st?Math.round(st.rms_px*10000)/10000:null,pairs:st?st.used_pairs.length:null,resultPath:state.resultPath,frames:state.frames.length,nums:document.getElementById('chartNums').textContent};})()"
+    },
+    {
+      "op": "wait",
+      "ms": 30000
+    },
+    {
+      "op": "eval",
+      "label": "s3",
+      "js": "(()=>{const st=state.cal&&state.cal.stereo;return {mode:state.mode,busy:state.busy,msg:document.getElementById('mgMsg').textContent,phase:document.getElementById('stPhase').textContent,baseline:st?Math.round(st.baseline_mm*100)/100:null,rms:st?Math.round(st.rms_px*10000)/10000:null,pairs:st?st.used_pairs.length:null,resultPath:state.resultPath,frames:state.frames.length,nums:document.getElementById('chartNums').textContent};})()"
+    },
+    {
+      "op": "wait",
+      "ms": 30000
+    },
+    {
+      "op": "eval",
+      "label": "s4",
+      "js": "(()=>{const st=state.cal&&state.cal.stereo;return {mode:state.mode,busy:state.busy,msg:document.getElementById('mgMsg').textContent,phase:document.getElementById('stPhase').textContent,baseline:st?Math.round(st.baseline_mm*100)/100:null,rms:st?Math.round(st.rms_px*10000)/10000:null,pairs:st?st.used_pairs.length:null,resultPath:state.resultPath,frames:state.frames.length,nums:document.getElementById('chartNums').textContent};})()"
+    },
+    {
+      "op": "eval",
+      "label": "open-frame",
+      "js": "(()=>{const rows=[...document.querySelectorAll('#frames .frame')];if(!rows.length)return 'noframes';const i=rows.findIndex(x=>x.textContent.indexOf('_R')>0);rows[i>=0?i:0].click();return document.getElementById('frameInfo').textContent.slice(0,70);})()"
+    },
+    {
+      "op": "wait",
+      "ms": 1200
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-merged-stereo.png"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

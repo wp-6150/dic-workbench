@@ -1,0 +1,53 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "eval",
+      "label": "stage-after-recal",
+      "js": "(()=>({out:document.getElementById('stOutput').textContent,err:document.getElementById('stErr').textContent,phase:document.getElementById('stPhase').textContent}))()"
+    },
+    {
+      "op": "viewport",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=final",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "label": "pick2560",
+      "await": true,
+      "js": "(async()=>{const s=document.getElementById('sess');s.value='20261201T160953_5_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];return {frames:document.querySelectorAll('#frames .frame').length,leftOver:L.scrollHeight-L.clientHeight,rightOver:R.scrollHeight-R.clientHeight,pageScroll:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-2560x1440.png"
+    },
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=final2",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "label": "pick1280",
+      "await": true,
+      "js": "(async()=>{const s=document.getElementById('sess');s.value='20261201T163418_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));return {n:document.querySelectorAll('#frames .frame').length,high:document.querySelectorAll('#highTable tr').length,page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-mono-r.png"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

@@ -1,246 +1,298 @@
-<div class="lead">正文里 22 段「选读」代码集中放在这一附录：正文只保留流程与推导，需要照着敲或跑一遍时从这条附录取。每一段都注明它在流程里的位置，末尾有回到正文的链接。</div>
+<div class="lead">正文里标「选读」的代码集中放在这一附录。每一段都先说明<b>这段在做什么、吃什么、吐什么</b>，再给可直接运行的代码；代码每一行末尾都有注释，写的是「这一行在算什么」。不是代码的流程与文件清单，改用列表和表格，不再塞进代码块。</div>
+
 <h2 id="sec-G1" data-num="G1">G1 第 1 章的代码：相机与图像基础</h2>
-<p>第 1 章 相机与图像基础里标着「选读」的代码都在这里，正文只留流程。要跑哪一段，照小节号（例如 3.1.6）在下面找。</p>
+<p>第 1 章只碰相机参数，没有算法。这里的三段分别是：从标定会话里取内参 K、取畸变系数、认清标定数据文件长什么样。</p>
+
 <h3 id="sub-G1-1" data-num="G1.1">G1.1　1.6.1 内参矩阵 K（Intrinsic Matrix）</h3>
-<div class="why"><b>在流程中的位置 · </b>读取 DuoDIC 保存的标定会话，取出左相机内参矩阵 K —— 这是第 2 章 §2.3 那个上三角阵在代码里的样子。</div>
-<pre><code>load(&#x27;calibrationSession_P1.mat&#x27;);
-sp = calibrationSession.CameraParameters;    % stereoParameters
-K1 = sp.CameraParameters1.Intrinsics.K;      % 左相机；右相机换成 CameraParameters2
-fx = K1(1,1); fy = K1(2,2);
-cx = K1(1,3); cy = K1(2,3);                  % 主点在第 1、2 行的第 3 列</code></pre>
+<div class="why"><b>这段在做什么 · </b>从保存的标定会话里取左相机的内参 K。<b>吃进</b>：<code>calibrationSession_P1.mat</code>。<b>吐出</b>：3×3 的 K，以及 fx、fy、cx、cy 四个数。<b>核对</b>：主点在第 1、2 行的第 3 列；旧版 <code>IntrinsicMatrix</code> 是 K 的转置，别混用（§3.6.3 有自检办法）。</div>
+<pre class="code-wrap"><code>load('calibrationSession_P1.mat');           % 读入标定会话（MATLAB 的 .mat 文件）
+sp = calibrationSession.CameraParameters;    % 取出 stereoParameters 对象
+K1 = sp.CameraParameters1.Intrinsics.K;      % 左相机的 3×3 内参；右相机把 1 换成 2
+fx = K1(1,1);  fy = K1(2,2);                 % 两个方向的焦距，单位像素（§2.3）
+cx = K1(1,3);  cy = K1(2,3);                 % 主点：在第 1、2 行的第 3 列，不是 (3,1)
+</code></pre>
 <p><a class="xref" href="#sub-1.6.1">← 回到正文 1.6.1</a></p>
+
 <h3 id="sub-G1-2" data-num="G1.2">G1.2　1.6.2 畸变参数</h3>
-<div class="why"><b>在流程中的位置 · </b>从标定结果里取畸变系数 k₁、k₂、p₁、p₂ —— 对应 §2.5 的畸变模型。</div>
-<pre><code>径向畸变 k1,k2： sp.CameraParameters1.RadialDistortion
-切向畸变 p1,p2： sp.CameraParameters1.TangentialDistortion
-去畸变在 STEP3 中使用：
-PointsL_ud = undistortPoints(PointsL_raw, sp.CameraParameters1);</code></pre>
+<div class="why"><b>这段在做什么 · </b>认清 MATLAB 把畸变分成两组：<b>径向</b> k1,k2(,k3) 管「离中心越远偏得越多」，<b>切向</b> p1,p2 管「镜头与像面不平行」。<b>注意</b>：OpenCV 是 5 个数一个向量 <code>[k1,k2,p1,p2,k3]</code>，MATLAB 是两组分开，顺序不能照抄（坑 2）。</div>
+<ul>
+<li><b>径向畸变</b>：<code>sp.CameraParameters1.RadialDistortion</code> —— 长度 2 或 3（k1,k2 或 k1,k2,k3）。</li>
+<li><b>切向畸变</b>：<code>sp.CameraParameters1.TangentialDistortion</code> —— 长度 2（p1,p2）。</li>
+<li><b>用在哪</b>：重建前必须先去畸变；去畸变的对象是<b>像素点</b>，输出仍是像素点。</li>
+</ul>
+<pre class="code-wrap"><code>PointsL_ud = undistortPoints(PointsL_raw, sp.CameraParameters1);
+                                        % 左：输入原始像素，输出「去畸变后的像素」
+PointsR_ud = undistortPoints(PointsR_raw, sp.CameraParameters2);
+                                        % 右：用右相机自己那组参数，不能混用
+</code></pre>
 <p><a class="xref" href="#sub-1.6.2">← 回到正文 1.6.2</a></p>
+
 <h3 id="sub-G1-3" data-num="G1.3">G1.3　1.6.3 标定数据文件</h3>
-<div class="why"><b>在流程中的位置 · </b>标定数据文件的清单：立体会话与单目会话各存了什么。</div>
-<pre><code>Checkerboard_3mm\calibrationSession_P1.mat：立体标定结果（含 stereoParams）
-Checkerboard_3mm\CameraParams_P1.mat：单目标定结果（cameraParameters 对象）
-（对照数据来源于实际拍摄的 3mm 棋盘格标定图像，共 4 组相机位置 P1~P4）</code></pre>
+<div class="why"><b>这段在做什么 · </b>认清两个 .mat 各装什么，别把「单目标定结果」当成「双目标定结果」用。</div>
+<table><thead><tr><th>文件</th><th>里面是什么</th><th>什么时候用</th></tr></thead><tbody>
+<tr><td><code>Checkerboard_3mm\calibrationSession_P1.mat</code></td><td>立体标定结果（含 stereoParameters）</td><td>双目标定之后、三角化之前</td></tr>
+<tr><td><code>Checkerboard_3mm\CameraParams_P1.mat</code></td><td>单目标定结果（cameraParameters）</td><td>只查一台相机的内参与畸变</td></tr>
+</tbody></table>
+<p class="tiny muted">这批数据是 4 组相机位置 P1–P4、3 mm 方格棋盘格；采集方式是「标定板不动、相机动」，§3.3.9 把它当作错误采集的讨论案例。</p>
 <p><a class="xref" href="#sub-1.6.3">← 回到正文 1.6.3</a></p>
 
 <h2 id="sec-G2" data-num="G2">G2 第 2 章的代码：单目相机成像模型</h2>
-<p>第 2 章 单目相机成像模型里标着「选读」的代码都在这里，正文只留流程。要跑哪一段，照小节号（例如 3.1.6）在下面找。</p>
+<p>第 2 章把硬件写成矩阵。这里的四段：读会话、取外参、构造投影矩阵 P、调去畸变。</p>
+
 <h3 id="sub-G2-1" data-num="G2.1">G2.1　2.7 DuoDIC 代码对照</h3>
-<div class="why"><b>在流程中的位置 · </b>载入标定会话对象，后续所有取值都从这里出发。</div>
-<pre><code>load(&#x27;calibrationSession.mat&#x27;);
-sp = calibrationSession.CameraParameters;</code></pre>
+<div class="why"><b>这段在做什么 · </b>所有后续取参数的入口：先把立体标定会话读进来。</div>
+<pre class="code-wrap"><code>load('calibrationSession.mat');              % 读入 DuoDIC 保存的双目标定会话
+sp = calibrationSession.CameraParameters;    % 取 stereoParameters（后面都用它）
+</code></pre>
 <p><a class="xref" href="#sec-2.7">← 回到正文 2.7</a></p>
+
 <h3 id="sub-G2-2" data-num="G2.2">G2.2　2.7.1 外参：旋转矩阵 R 和平移向量 t</h3>
-<div class="why"><b>在流程中的位置 · </b>从会话中取外参 R、t —— 对应 §2.3 的位姿描述。</div>
-<pre><code>R = sp.RotationOfCamera2; % 3x3, Cam2 相对 Cam1 的旋转
-t = sp.TranslationOfCamera2&#x27;; % 3x1, Cam2 原点在 Cam1 坐标系中的位置
-验证 R 的正交性：
-&gt;&gt; norm(R&#x27;*R - eye(3)) % 应接近 0
-&gt;&gt; det(R) % 应为 +1</code></pre>
+<div class="why"><b>这段在做什么 · </b>取两台相机的相对位姿。<b>吃进</b>：<code>sp</code>。<b>吐出</b>：R（3×3）与 t（3×1）。<b>核对</b>：RᵀR 应接近单位阵、det(R) 应为 +1；t 的方向约定要看清（这里取的是右光心在左系中的位置）。</div>
+<pre class="code-wrap"><code>R = sp.RotationOfCamera2;        % 3×3：右相机相对左相机的旋转（把右系转到左系）
+t = sp.TranslationOfCamera2';    % 3×1：右光心在左系中的位置；转置成列向量
+norm(R'*R - eye(3))              % 自检 1：正交性，结果应接近 0（1e-15 量级）
+det(R)                           % 自检 2：行列式应为 +1；是 -1 说明混进了镜像
+</code></pre>
+<p class="tiny muted">两条自检命令直接在命令行敲即可；若 <code>det(R)</code> 为 −1，说明点的顺序或坐标系手性弄反了，先别往下算。</p>
 <p><a class="xref" href="#sub-2.7.1">← 回到正文 2.7.1</a></p>
+
 <h3 id="sub-G2-3" data-num="G2.3">G2.3　2.7.2 投影矩阵 P 的构造（§2.4 对应）</h3>
-<div class="why"><b>在流程中的位置 · </b>用 K 与 [R | t] 拼出 3×4 投影矩阵 P —— 对应 §2.4 的连乘。</div>
-<pre><code>P1 = K1 * [eye(3), zeros(3,1)]; % Cam1 投影矩阵 (3x4)
-P2 = K2 * [R, t]; % Cam2 投影矩阵 (3x4)
-给定 3D 点 X（在 Cam1 坐标系中），投影到两个相机：
-% 后缀 _h 表示齐次坐标（3 个分量）；括号是取值，不是函数调用
-x1_h = P1 * [X; 1]; x1 = x1_h(1:2) / x1_h(3); % 取前 2 个÷第 3 个 → 像素坐标
-x2_h = P2 * [X; 1]; x2 = x2_h(1:2) / x2_h(3); % 同上，右相机
-闭环验证：投影 -&gt; 三角化 -&gt; 对比原始坐标
-X_true = [200; -30; 600]; % 测试点 (mm)
-[X_recon, err] = triangulate(x1, x2, sp);
-无噪声时 norm(X_true - X_recon&#x27;) 应接近 0</code></pre>
+<div class="why"><b>这段在做什么 · </b>把内参与外参乘成 3×4 的 P，再用它把一个三维点投到左右两个像素。<b>吃进</b>：K1、K2、R、t、一个三维点 X。<b>吐出</b>：两个像素。<b>核对</b>：无噪声时「投影 → 三角化 → 对比原坐标」应回到原点，误差接近 0。</div>
+<pre class="code-wrap"><code>P1 = K1 * [eye(3), zeros(3,1)];    % 左相机：R=I、t=0 → P1 = [K1 | 0]
+P2 = K2 * [R, t];                 % 右相机：P2 = K2·[R | t]
+X_true = [200; -30; 600];         % 任取一个测试点，单位 mm（与格距一致）
+x1_h = P1 * [X_true; 1];          % 左：齐次投影，得到 3×1 的 λ·(u,v,1)
+x1 = x1_h(1:2) / x1_h(3);         % 除以第 3 个分量：得到像素坐标（§2.4）
+x2_h = P2 * [X_true; 1];          % 右：同一个点、换一个 P
+x2 = x2_h(1:2) / x2_h(3);         % 同样做齐次除法
+[X_recon, err] = triangulate(x1', x2', sp);   % 反过来：两个像素 → 三维点（§4.6）
+norm(X_true - X_recon')           % 闭环误差：无噪声时应接近 0（mm）
+</code></pre>
+<p class="tiny muted">注意 <code>triangulate</code> 要的是 <code>stereoParameters</code> 对象（<code>sp</code>），不是两个 P；它内部按自己的参数约定算，别把 P 直接塞进去。</p>
 <p><a class="xref" href="#sub-2.7.2">← 回到正文 2.7.2</a></p>
+
 <h3 id="sub-G2-4" data-num="G2.4">G2.4　2.7.3 畸变对应（§2.5 对应）</h3>
-<div class="why"><b>在流程中的位置 · </b>去畸变调用链：在三角化之前把角点先校正回理想位置。</div>
-<pre><code>去畸变调用链（STEP3 第 89–93 行）：
-PointsL_ud = undistortPoints(PointsL_raw, sp.CameraParameters1);
-PointsR_ud = undistortPoints(PointsR_raw, sp.CameraParameters2);
-分批策略：step = min([40, size(pts,1)])，每批不超过 40 点
-手动牛顿迭代去畸变的完整代码见 §3.4.2。</code></pre>
+<div class="why"><b>这段在做什么 · </b>第 2 章只讲「畸变是什么」，真正去畸变在重建前做（STEP3）。这里只认调用链与分批策略。</div>
+<ul>
+<li><b>调用</b>：<code>undistortPoints(原始像素, 那台相机的参数)</code>；左右各调一次，参数不能混。</li>
+<li><b>为什么分批</b>：一次塞太多点内存吃紧；代码按 <code>step = min(40, size(pts,1))</code> 每批 ≤ 40 点。</li>
+<li><b>想看内部怎么迭代</b>：§3.4.2 的手动牛顿迭代（G3.2 / G3.3）把每一步摊开了。</li>
+</ul>
 <p><a class="xref" href="#sub-2.7.3">← 回到正文 2.7.3</a></p>
 
 <h2 id="sec-G3" data-num="G3">G3 第 3 章的代码：单目标定方法</h2>
-<p>第 3 章 单目标定方法里标着「选读」的代码都在这里，正文只留流程。要跑哪一段，照小节号（例如 3.1.6）在下面找。</p>
+<p>第 3 章是标定主场。这里按「DLT → 去畸变 → 单目标定调用链 → 评估 → 三角化」排。</p>
+
 <h3 id="sub-G3-1" data-num="G3.1">G3.1　3.1.8 可直接运行的代码与验收</h3>
-<div class="why"><b>在流程中的位置 · </b>DLT 的最小二乘实现：对 A 做 SVD 取最小右奇异向量得 p —— 对应 §3.1.7。</div>
-<pre><code>% DLT：用最小奇异向量解 Ap = 0，再还原成 3x4 的 P
-% 输入：Xw 为 n×3 世界坐标，uv 为 n×2 像素坐标
-n = size(Xw,1);
-if n &lt; 6
- error(&#x27;至少需要 6 个点；点数不足时 svd 返回的 V 不足 12 列&#x27;);
+<div class="why"><b>这段在做什么 · </b>DLT：把 n 组「世界点 ↔ 像素」堆成 A，解 A·p = 0 得到 P。<b>吃进</b>：<code>Xw</code>（n×3，mm）、<code>uv</code>（n×2，像素）。<b>吐出</b>：3×4 的 P。<b>核对</b>：把点按 P 投回去，最大重投影误差应接近 0。</div>
+<pre class="code-wrap"><code>% 先准备好 Xw（n×3，世界坐标 mm）与 uv（n×2，像素坐标），再运行本段
+n = size(Xw,1);                        % 点数：每点给 2 条方程
+if n &lt; 6                              % P 有 12 个数、去掉 1 个尺度 → 11 个自由度
+    error('至少需要 6 个点；点数不足时 svd 返回的 V 不足 12 列');
 end
-A = zeros(2*n, 12);
+A = zeros(2*n, 12);                    % 预分配 A：2n 行、12 列（P 的 12 个数）
 for i = 1:n
- X = Xw(i,:); u = uv(i,1); v = uv(i,2);
- A(2*i-1,:) = [ X, 1, 0,0,0,0, -u*X, -u ]; % 前 4 列配第 1 行
- A(2*i, :) = [ 0,0,0,0, X, 1, -v*X, -v ]; % 中 4 列配第 2 行
+    X = Xw(i,:); u = uv(i,1); v = uv(i,2);          % 第 i 个点的世界坐标与像素
+    A(2*i-1,:) = [ X, 1, 0,0,0,0, -u*X, -u ];       % u·(P3·X̃) − P1·X̃ = 0 展开
+    A(2*i,  :) = [ 0,0,0,0, X, 1, -v*X, -v ];       % v·(P3·X̃) − P2·X̃ = 0 展开
 end
-[~, ~, V] = svd(A, &#x27;econ&#x27;);
-p = V(:, end); % 最小奇异值对应的右奇异向量
-P = reshape(p, 4, 3)&#x27;; % 按行还原成 3x4
-if abs(P(3,4)) &gt; 1e-12
- P = P / P(3,4); % 归一化使 P(3,4) = 1
+[~, ~, V] = svd(A, 'econ');            % 只取右奇异向量；econ 省内存
+p = V(:, end);                         % 最小奇异值方向 = A·p≈0 的解
+P = reshape(p, 4, 3)';                 % 12 个数按列排 → 转置成 3×4
+if abs(P(3,4)) &gt; 1e-12                 % 尺度不定：用 P(3,4)=1 钉死（§2.4）
+    P = P / P(3,4);                    % 归一化，使 P(3,4)=1
 else
- warning(&#x27;P(3,4) ≈ 0，改按 Frobenius 范数归一&#x27;);
- P = P / norm(P, &#x27;fro&#x27;);
+    warning('P(3,4) ≈ 0，改按 Frobenius 范数归一');
+    P = P / norm(P, 'fro');            % P(3,4) 接近 0 时改用整体长度归一
 end
-uvH = (P * [Xw, ones(n,1)]&#x27;)&#x27;;
-uvHat = uvH(:,1:2) ./ uvH(:,3); % 齐次坐标 → 像素坐标
-fprintf(&#x27;最大重投影误差 = %.3e\n&#x27;, max(vecnorm(uvHat - uv, 2, 2)));</code></pre>
+uvH = (P * [Xw, ones(n,1)]')';         % 把全部点按当前 P 投一遍（齐次）
+uvHat = uvH(:,1:2) ./ uvH(:,3);        % 齐次除法 → 像素
+fprintf('最大重投影误差 = %.3e\n', max(vecnorm(uvHat - uv, 2, 2)));  % 验收：应接近 0
+</code></pre>
 <p><a class="xref" href="#sub-3.1.8">← 回到正文 3.1.8</a></p>
+
 <h3 id="sub-G3-2" data-num="G3.2">G3.2　3.4.2 去畸变：正向有公式，反向只能迭代</h3>
-<div class="why"><b>在流程中的位置 · </b>去畸变的不动点迭代（5 次版）—— 对应 §3.4.2 的迭代公式。</div>
-<pre><code>iter = 5;
-xd = (uL_obs2 - cx)/fx; yd = (vL_obs2 - cy)/fy; % 像素 → 归一化平面（观测值，全程固定）
-xL = xd; yL = yd; % 迭代初值取观测值
+<div class="why"><b>这段在做什么 · </b>已知畸变像素，反求理想像素。<b>为什么 5 次就够</b>：本组数据 k3 = 0、畸变不强，5 次迭代误差已降到 1e-8 像素级；G3.3 的 10 次版是给强畸变的保险，公式完全一样。</div>
+<pre class="code-wrap"><code>iter = 5;                              % 迭代次数：本组畸变下 5 次够（G3.3 用 10 次）
+xd = (uL_obs2 - cx)/fx;                % 观测值 → 归一化 x；这个值全程固定
+yd = (vL_obs2 - cy)/fy;                % 观测值 → 归一化 y
+xL = xd;  yL = yd;                     % 初值：直接把观测当理想（畸变小，够接近）
 for i = 1:iter
- r2 = xL.^2 + yL.^2;
- radial = 1 + k1*r2 + k2*r2.^2 + k3*r2.^3; % 三系数；两系数时 k3 = 0
- dx = 2*p1*xL.*yL + p2*(r2 + 2*xL.^2);
- dy = p1*(r2 + 2*yL.^2) + 2*p2*xL.*yL;
- xL = (xd - dx) ./ radial; % 分子必须是固定的观测值 xd
- yL = (yd - dy) ./ radial;
+    r2 = xL.^2 + yL.^2;                % 当前猜测的半径平方
+    radial = 1 + k1*r2 + k2*r2.^2 + k3*r2.^3;   % 径向缩放；两系数时 k3=0
+    dx = 2*p1*xL.*yL + p2*(r2 + 2*xL.^2);        % 切向项 x 分量（§3.4）
+    dy = p1*(r2 + 2*yL.^2) + 2*p2*xL.*yL;        % 切向项 y 分量
+    xL = (xd - dx) ./ radial;          % 分子必须是固定的观测值 xd，不能改成 xL
+    yL = (yd - dy) ./ radial;          % 同理
 end
-uL_corr = fx * xL + cx; vL_corr = fy * yL + cy; % 归一化理想坐标 → 像素</code></pre>
+uL_corr = fx * xL + cx;  vL_corr = fy * yL + cy;  % 归一化理想坐标 → 像素
+</code></pre>
 <p><a class="xref" href="#sub-3.4.2">← 回到正文 3.4.2</a></p>
+
 <h3 id="sub-G3-3" data-num="G3.3">G3.3　3.4.2 去畸变：正向有公式，反向只能迭代</h3>
-<div class="why"><b>在流程中的位置 · </b>同一条不动点迭代，把次数放大到 10 次。</div>
-<pre><code>% 6.2 去畸变校正（迭代10次 —— 与上面 5 次版是同一个公式）
-iter = 10;
-% 观测值（畸变后的归一化坐标）：全程固定，绝不能被迭代结果覆盖
-xd = (uL_obs2 - cx)/fx;   % ① 像素 → 归一化平面
-yd = (vL_obs2 - cy)/fy;
-xL = xd; yL = yd;         % ② 迭代初值取观测值
+<div class="why"><b>这段在做什么 · </b>与 G3.2 同一个公式，迭代 10 次，并把每一步标成 ①–⑥。<b>什么时候用它</b>：畸变强（|k1| 大、点靠近边角）时，5 次可能不够；10 次是保险。别同时跑两段改同一组变量。</div>
+<pre class="code-wrap"><code>iter = 10;                             % ① 迭代次数（G3.2 用 5 次，公式相同）
+xd = (uL_obs2 - cx)/fx;                % ② 观测值 → 归一化 x；全程固定
+yd = (vL_obs2 - cy)/fy;                %    观测值 → 归一化 y
+xL = xd;  yL = yd;                     % ③ 初值取观测值
 for i = 1:iter
- r2 = xL.^2 + yL.^2;                        % ③ 当前近似点的半径平方
- radial = 1 + k1*r2 + k2*r2.^2 + k3*r2.^3;  % ④ 径向缩放（两系数时 k3 = 0）
- dx = 2*p1*xL.*yL + p2*(r2 + 2*xL.^2);      % ⑤ 切向补偿项
- dy = p1*(r2 + 2*yL.^2) + 2*p2*xL.*yL;
- xL = (xd - dx) ./ radial;                  % ⑥ 分子必须是固定的观测值 xd
- yL = (yd - dy) ./ radial;
+    r2 = xL.^2 + yL.^2;                % ④ 当前近似点的半径平方
+    radial = 1 + k1*r2 + k2*r2.^2 + k3*r2.^3;   % ⑤ 径向缩放（两系数时 k3=0）
+    dx = 2*p1*xL.*yL + p2*(r2 + 2*xL.^2);        % ⑥ 切向补偿 x
+    dy = p1*(r2 + 2*yL.^2) + 2*p2*xL.*yL;        %    切向补偿 y
+    xL = (xd - dx) ./ radial;          % 修正：分子是固定的 xd，不是上一轮的 xL
+    yL = (yd - dy) ./ radial;          % 同理
 end
-% ⑦ 归一化理想坐标 → 像素
-uL_corr = fx * xL + cx;
-vL_corr = fy * yL + cy;</code></pre>
+uL_corr = fx * xL + cx;                % 收敛后归一化坐标 → 像素 x
+vL_corr = fy * yL + cy;                % 像素 y
+</code></pre>
+<p class="tiny muted">误差大约每轮降到 1/72：3.3e-4 → 4.6e-6 → 6.4e-8（附录 E 的表逐轮列了数）。</p>
 <p><a class="xref" href="#sub-3.4.2">← 回到正文 3.4.2</a></p>
+
 <h3 id="sub-G3-4" data-num="G3.4">G3.4　3.6.1 单目标定完整调用链</h3>
-<div class="why"><b>在流程中的位置 · </b>单目标定的完整调用链：角点检测 → worldPoints → 估计算法。</div>
-<pre><code>棋盘格图像 -&gt; detectPatternPoints() -&gt; imagePoints
-worldPoints (3mm 间距)
-|
-estimateCameraParameters(imagePoints, worldPoints, ...
- &#x27;EstimateSkew&#x27;, true,
- &#x27;EstimateTangentialDistortion&#x27;, true,
- &#x27;NumRadialDistortionCoefficients&#x27;, 2)
-|
-cameraParams（含 IntrinsicMatrix, RadialDistortion,
-TangentialDistortion, RotationMatrices,
-TranslationVectors, MeanReprojectionError）</code></pre>
+<div class="why"><b>这段在做什么 · </b>先看流程：图像 → 角点 → 世界坐标 → 估参数 → 得到 cameraParams。下一节 G3.5 是可以直接跑的完整代码。</div>
+<ol>
+<li><b>收集图像</b>：<code>detectPatternPoints()</code> 或 <code>detectCheckerboardPoints</code> 把每张图的角点找出来。</li>
+<li><b>生成世界坐标</b>：按格距 3 mm 与棋盘格尺寸，算出每个角点的世界坐标。</li>
+<li><b>估参数</b>：<code>estimateCameraParameters(imagePoints, worldPoints, ...)</code>，可选是否估切向畸变、径向系数个数。</li>
+<li><b>拿到 cameraParams</b>：含 IntrinsicMatrix、RadialDistortion、TangentialDistortion、RotationMatrices、TranslationVectors、MeanReprojectionError。</li>
+</ol>
 <p><a class="xref" href="#sub-3.6.1">← 回到正文 3.6.1</a></p>
+
 <h3 id="sub-G3-5" data-num="G3.5">G3.5　3.6.1 单目标定完整调用链</h3>
-<div class="why"><b>在流程中的位置 · </b>单目标定主流程代码，对应上一条的调用链。</div>
-<pre><code>% ① 收集棋盘格图像
-imageFiles = dir(fullfile(folder, &#x27;*.png&#x27;));
-imageFileNames = fullfile(folder, {imageFiles.name});
-% ② 检测角点（MATLAB 公开接口；不要写 detectPatternPoints，那是对象方法）
+<div class="why"><b>这段在做什么 · </b>把 G3.4 的四步写成可运行代码。<b>吃进</b>：一个文件夹的棋盘格图。<b>吐出</b>：<code>cameraParams</code>。<b>核对</b>：<code>MeanReprojectionError</code> 应在亚像素级；否则回 §3.7 按症状排错。</div>
+<pre class="code-wrap"><code>% ① 收集棋盘格图像
+imageFiles = dir(fullfile(folder, '*.png'));              % 列出文件夹里所有 png
+imageFileNames = fullfile(folder, {imageFiles.name});     % 拼成完整路径的 cell 数组
+
+% ② 检测角点（用公开函数，不是对象方法）
 [imagePoints, boardSize] = detectCheckerboardPoints(imageFileNames);
+                                        % imagePoints：每张图的角点像素；boardSize：内角点行列数
+
 % ③ 由格号推出世界坐标（格距 3 mm，精确已知）
-squareSize = 3;
+squareSize = 3;                                            % 方格边长，mm：标定唯一的尺子
 worldPoints = generateCheckerboardPoints(boardSize, squareSize);
+                                        % 每个角点的世界坐标，Z=0 的平面
+
 % ④ 估计内参：必须给 ImageSize，否则返回的 Intrinsics 是空的
 cameraParams = estimateCameraParameters(imagePoints, worldPoints, ...
- &#x27;ImageSize&#x27;, size(imread(imageFileNames{1}), [1 2]), ...
- &#x27;EstimateSkew&#x27;, true, ...
- &#x27;EstimateTangentialDistortion&#x27;, true, ...
- &#x27;NumRadialDistortionCoefficients&#x27;, 2);
-% cameraParams 内含 Intrinsics.K / RadialDistortion / TangentialDistortion
-% / PatternExtrinsics / MeanReprojectionError</code></pre>
+    'ImageSize', size(imread(imageFileNames{1})), ...      % 图像尺寸：主点初值要靠它
+    'EstimateSkew', true, ...                              % 是否估斜切（一般 true 更稳）
+    'EstimateTangentialDistortion', true, ...              % 是否估切向畸变
+    'NumRadialDistortionCoefficients', 2);                 % 径向系数个数：2 或 3
+</code></pre>
 <p><a class="xref" href="#sub-3.6.1">← 回到正文 3.6.1</a></p>
-<h3 id="sub-G3-6" data-num="G3.6">G3.6　3.6.2 立体标定入口（STEP1 第 52 行）</h3>
-<div class="why"><b>在流程中的位置 · </b>双目标定的入口函数 —— 由左右两组图像一次解出 R、t 与各自内参。</div>
-<pre><code>stereoCameraCalibrator(folder1, folder2, squareSize);
--&gt; MATLAB GUI，用户交互完成标定
--&gt; 保存 calibrationSession.mat
-标定板数据：Checkerboard_3mm/ 目录，3mm 方格，4 组相机位置
-备注：本组数据为&quot;标定板不动/相机动&quot;采集，可作为错误标定讨论案例。</code></pre>
-<p><a class="xref" href="#sub-3.6.2">← 回到正文 3.6.2</a></p>
-<h3 id="sub-G3-7" data-num="G3.7">G3.7　3.6.3 标定评估与内参矩阵取值</h3>
-<div class="why"><b>在流程中的位置 · </b>标定结果的评估：看重投影误差与内参是否落在合理范围。</div>
-<pre><code>% 单目标定评估（对象是 3.6.1 得到的 cameraParams）
-showReprojectionErrors(cameraParams); % 柱状图：每图平均重投影误差
-showExtrinsics(cameraParams, &#x27;CameraCentric&#x27;); % 外参可视化
-K1 = cameraParams.Intrinsics.K; % R2022b+；旧版用 cameraParams.IntrinsicMatrix&#x27;
-fx = K1(1,1); fy = K1(2,2);
-cx = K1(1,3); cy = K1(2,3); % 主点在第 1、2 行的第 3 列
 
-% 重建阶段评估（STEP3）
-[P3D, reprojErrors] = triangulate(ptsL_ud, ptsR_ud, sp);
-% reprojErrors 逐点存储，用于面片着色过滤</code></pre>
+<h3 id="sub-G3-6" data-num="G3.6">G3.6　3.6.2 立体标定入口（STEP1 第 52 行）</h3>
+<div class="why"><b>这段在做什么 · </b>DuoDIC 的 STEP1 用 MATLAB 的图形界面完成立体标定，再保存会话。这里不是算法，是操作入口。</div>
+<ul>
+<li><b>入口</b>：<code>stereoCameraCalibrator(folder1, folder2, squareSize)</code>。</li>
+<li><b>做什么</b>：在界面里逐张确认角点、剔除坏图、点 Calibrate，最后导出 <code>calibrationSession.mat</code>。</li>
+<li><b>数据</b>：<code>Checkerboard_3mm/</code>，3 mm 方格，4 组相机位置。</li>
+<li><b>注意</b>：这批是「板不动、相机动」，属错误采集案例，别拿它当标准流程模仿。</li>
+</ul>
+<p><a class="xref" href="#sub-3.6.2">← 回到正文 3.6.2</a></p>
+
+<h3 id="sub-G3-7" data-num="G3.7">G3.7　3.6.3 标定评估与内参矩阵取值</h3>
+<div class="why"><b>这段在做什么 · </b>标定完先看两张图：每张图的重投影误差、相机与标定板的相对位置；再从 <code>cameraParams</code> 里取 K。</div>
+<pre class="code-wrap"><code>showReprojectionErrors(cameraParams);          % 柱状图：每张图的平均重投影误差
+showExtrinsics(cameraParams, 'CameraCentric'); % 外参可视化：看姿态覆盖够不够
+K1 = cameraParams.Intrinsics.K;                % R2022b+ 的取法；旧版是 IntrinsicMatrix'
+fx = K1(1,1);  fy = K1(2,2);                   % 焦距（像素）
+cx = K1(1,3);  cy = K1(2,3);                   % 主点：第 1、2 行的第 3 列
+</code></pre>
+<p class="tiny muted">重建阶段还要再看一次重投影：<code>[P3D, reprojErrors] = triangulate(ptsL_ud, ptsR_ud, sp)</code>，<code>reprojErrors</code> 逐点保存，可用于面片着色过滤。</p>
 <p><a class="xref" href="#sub-3.6.3">← 回到正文 3.6.3</a></p>
+
 <h3 id="sub-G3-8" data-num="G3.8">G3.8　3.6.3 标定评估与内参矩阵取值</h3>
-<div class="why"><b>在流程中的位置 · </b>从双目会话中取参数并检查 K 的布局（主点在哪个下标）。</div>
-<pre><code>load(&#x27;calibrationSession.mat&#x27;); % DuoDIC STEP1 保存的双目会话
-stereoParams = calibrationSession.CameraParameters; % 这是 stereoParameters
-K1 = stereoParams.CameraParameters1.Intrinsics.K; % 左相机；右相机把 1 换成 2
-fx = K1(1,1); fy = K1(2,2); cx = K1(1,3); cy = K1(2,3);</code></pre>
+<div class="why"><b>这段在做什么 · </b>复查场景：会话已经存过，只想从里面把左相机 K 取出来核对，不必重跑标定。</div>
+<pre class="code-wrap"><code>load('calibrationSession.mat');                        % 读入 STEP1 保存的会话
+stereoParams = calibrationSession.CameraParameters;    % 取出 stereoParameters
+K1 = stereoParams.CameraParameters1.Intrinsics.K;      % 左相机 K；右相机把 1 换成 2
+fx = K1(1,1); fy = K1(2,2); cx = K1(1,3); cy = K1(2,3);% 四个数：焦距与主点
+</code></pre>
 <p><a class="xref" href="#sub-3.6.3">← 回到正文 3.6.3</a></p>
+
 <h3 id="sub-G3-9" data-num="G3.9">G3.9　3.6.4 重建阶段的评估（STEP3）</h3>
-<div class="why"><b>在流程中的位置 · </b>重建阶段（STEP3）的评估：三角化后回投，看重投影误差是否可接受。</div>
-<pre><code>load(&#x27;calibrationSession.mat&#x27;);
-stereoParams = calibrationSession.CameraParameters; % 三角化必须用 stereoParameters
+<div class="why"><b>这段在做什么 · </b>三角化必须用<b>去畸变后</b>的像素与 <code>stereoParameters</code>；误差逐帧存起来，供后面过滤。</div>
+<pre class="code-wrap"><code>load('calibrationSession.mat');                        % 读入双目会话
+stereoParams = calibrationSession.CameraParameters;    % 三角化必须用它，不能只给两个 P
 [P3D, reprojErrors] = triangulate(ptsL_ud, ptsR_ud, stereoParams);
-% reprojErrors 按帧存入 DIC3D.reprojectionErrors{1,ii}</code></pre>
+                                        % 输入：左右去畸变像素；输出：三维点与逐点误差
+DIC3D.reprojectionErrors{1,ii} = reprojErrors;         % 按帧存：后面按误差过滤坏点
+</code></pre>
 <p><a class="xref" href="#sub-3.6.4">← 回到正文 3.6.4</a></p>
 
 <h2 id="sec-G4" data-num="G4">G4 第 4 章的代码：双目立体视觉</h2>
-<p>第 4 章 双目立体视觉里标着「选读」的代码都在这里，正文只留流程。要跑哪一段，照小节号（例如 3.1.6）在下面找。</p>
+<p>第 4 章从「两台相机怎么配成一对」到「怎么把点云变成应变」。这里按流水线顺序排。</p>
+
 <h3 id="sub-G4-1" data-num="G4.1">G4.1　4.4.3 与代码的对应</h3>
-<div class="why"><b>在流程中的位置 · </b>把本节的三步落到 OpenCV 的实际调用上：stereoCalibrate 求 R、t、E、F，stereoRectify 做极线校正。</div>
-<pre><code>% MATLAB 2023a / OpenCV 对照（函数名与参数以本机版本为准，运行前请核对）
-% ① 双目标定：输入左右内参与各自角点，输出 R、t、E、F
+<div class="why"><b>这段在做什么 · </b>用 MATLAB 估双目外参。<b>吃进</b>：左右角点、世界坐标。<b>吐出</b>：<code>stereoParams</code>（含 R、t、E、F）。<b>核对</b>：<code>pairsUsed</code> 看有多少对图被用上，太少说明姿态覆盖不足。</div>
+<pre class="code-wrap"><code>% ① 双目标定：内参与角点都给，输出 R、t、E、F
 [stereoParams, pairsUsed, estimationErrors] = estimateStereoCameraParameters(...
-    imagePoints1, imagePoints2, worldPoints, ...
-    &#x27;EstimateSkew&#x27;, false, &#x27;EstimateTangentialDistortion&#x27;, true);
+    imagePoints1, imagePoints2, worldPoints, ...       % 左右角点 + 世界坐标
+    'EstimateSkew', false, ...                          % 双目阶段一般不再估斜切
+    'EstimateTangentialDistortion', true);              % 切向畸变仍估
 
 % ② 取结果
-R  = stereoParams.RotationOfCamera2;      % 右相机相对左相机的旋转
-t  = stereoParams.TranslationOfCamera2';  % 右光心在左系中的位置（3×1，单位与格距一致）
-E  = stereoParams.EssentialMatrix;
-F  = stereoParams.FundamentalMatrix;
-
-% ③ 极线校正
-[rectifiedL, rectifiedR] = rectifyStereoImages(I1, I2, stereoParams);</code></pre>
+R = stereoParams.RotationOfCamera2;       % 右相对左的旋转（3×3）
+t = stereoParams.TranslationOfCamera2';   % 右光心在左系中的位置（3×1，单位与格距一致）
+E = stereoParams.EssentialMatrix;         % 本质矩阵（§4.2）
+F = stereoParams.FundamentalMatrix;       % 基础矩阵（§4.2）
+</code></pre>
 <p><a class="xref" href="#sub-4.4.3">← 回到正文 4.4.3</a></p>
+
 <h3 id="sub-G4-2" data-num="G4.2">G4.2　4.8.1 完整立体视觉流水线</h3>
-<div class="why"><b>在流程中的位置 · </b>DuoDIC 四步流水线的总览：标定 → 匹配 → 三角化 → 后处理。</div>
-<pre><code>STEP1 标定 → STEP2 DIC匹配 → STEP3 三角化 → STEP4 后处理
-stereoCameraCalibrator -&gt; Ncorr 2D-DIC -&gt; triangulate() -&gt; rigidTransformation()
-K1,K2,R,t x1,x2 匹配对 X_3D, e_reproj Fmat, E, lambda1/2</code></pre>
+<div class="why"><b>这段在做什么 · </b>四步流水线：标定 → 2D 匹配 → 三角化 → 后处理。每一步的产物就是下一步的输入。</div>
+<ol>
+<li><b>STEP1 标定</b>：<code>stereoCameraCalibrator</code> → K1、K2、R、t。</li>
+<li><b>STEP2 2D-DIC 匹配</b>：Ncorr 等 → 左右匹配点 x1、x2。</li>
+<li><b>STEP3 三角化</b>：<code>triangulate()</code> → 三维点 X_3D 与重投影误差 e_reproj。</li>
+<li><b>STEP4 后处理</b>：<code>rigidTransformation()</code> / <code>triSurfaceDeformation()</code> → 位移、变形梯度、应变。</li>
+</ol>
 <p><a class="xref" href="#sub-4.8.1">← 回到正文 4.8.1</a></p>
+
 <h3 id="sub-G4-3" data-num="G4.3">G4.3　4.8.2 立体三角化（§4.6 对应，STEP3 第 96 行）</h3>
-<div class="why"><b>在流程中的位置 · </b>立体三角化的实际调用 —— 对应 §4.6 的最小二乘解法。</div>
-<pre><code>[P3D, reprojectionErrors] = triangulate(...
- DIC2DPointsL_ud, DIC2DPointsR_ud, stereoParams);
-前提：输入必须是通过 undistortPoints() 去畸变后的归一化坐标
-算法：DLT（Hartley &amp; Zisserman §12.2），内部含 Bundle Adjustment 优化</code></pre>
+<div class="why"><b>这段在做什么 · </b>一次调用把匹配点变成三维点。<b>前提</b>：输入必须是 <code>undistortPoints()</code> 去畸变后的坐标；否则误差会被畸变带偏。</div>
+<pre class="code-wrap"><code>[P3D, reprojectionErrors] = triangulate(...
+    DIC2DPointsL_ud, DIC2DPointsR_ud, stereoParams);
+                                        % 左、右去畸变点 + 双目标定参数 → 三维点与逐点误差
+</code></pre>
+<ul>
+<li><b>算法</b>：DLT 线性三角化（Hartley &amp; Zisserman 书第 12.2 节），内部再做 Bundle Adjustment 精化。</li>
+<li><b>单位</b>：与标定时的格距一致（mm）；换单位要在标定阶段统一，不能到这一步再乘。</li>
+</ul>
 <p><a class="xref" href="#sub-4.8.2">← 回到正文 4.8.2</a></p>
+
 <h3 id="sub-G4-4" data-num="G4.4">G4.4　4.8.3 刚体运动消除（STEP4 第 56 行）</h3>
-<div class="why"><b>在流程中的位置 · </b>刚体运动消除：先用 SVD 求两组点之间的旋转，再减去质心只比较方向。</div>
-<pre><code>[RotMat, TransVec, Points3D_ARBM] = rigidTransformation(Pfrom, Pto);
-算法：SVD 最小二乘 -&gt; R = U*S*V&#x27; -&gt; t = centroid_to - R*centroid_from</code></pre>
+<div class="why"><b>这段在做什么 · </b>从两组三维点里估计「整体刚体运动」，把它去掉，剩下的才是变形。</div>
+<pre class="code-wrap"><code>[RotMat, TransVec, Points3D_ARBM] = rigidTransformation(Pfrom, Pto);
+                                        % Pfrom/Pto：变形前/后的点集；输出 R、t 与去刚体后的点
+</code></pre>
+<ol>
+<li>先求两组点的质心，各自平移到原点。</li>
+<li>对协方差做 SVD，<code>R = U·S·V'</code>（必要时修正镜像）。</li>
+<li><code>t = centroid_to − R·centroid_from</code>。</li>
+<li>把 R、t 作用回点集，得到 <code>Points3D_ARBM</code>（已去刚体）。</li>
+</ol>
 <p><a class="xref" href="#sub-4.8.3">← 回到正文 4.8.3</a></p>
+
 <h3 id="sub-G4-5" data-num="G4.5">G4.5　4.8.4 变形与应变计算（STEP4 第 75 行）</h3>
-<div class="why"><b>在流程中的位置 · </b>由三角化得到的位移场计算变形梯度与应变（TCPE 理论）。</div>
-<pre><code>deformationStruct = triSurfaceDeformation(F, Vref, Vdef);
-理论基础：TCPE（三角 Cosserat 点元理论）
-输出：变形梯度 Fmat、Cauchy-Green Cmat、主拉伸 lambda1/lambda2、
-Lagrangian/Euler 应变张量、主应变方向等 20+ 字段</code></pre>
+<div class="why"><b>这段在做什么 · </b>用三角面片上的变形梯度算应变。这里不是一行代码能说清的，只列接口与输出。</div>
+<ul>
+<li><b>入口</b>：<code>deformationStruct = triSurfaceDeformation(F, Vref, Vdef)</code>。</li>
+<li><b>理论</b>：TCPE（三角 Cosserat 点元）——每个三角形拟合一个变形梯度 F。</li>
+<li><b>输出</b>：变形梯度 Fmat、Cauchy-Green Cmat、主拉伸 λ1/λ2、Lagrangian/Euler 应变张量、主应变方向等 20+ 字段。</li>
+<li><b>核对</b>：刚体运动下 λ1≈λ2≈1、应变为 0；若不为 0，先查 G4.4 有没有做对。</li>
+</ul>
 <p><a class="xref" href="#sub-4.8.4">← 回到正文 4.8.4</a></p>
+
 <h3 id="sub-G4-6" data-num="G4.6">G4.6　4.8.5 数据流与文件格式</h3>
-<div class="why"><b>在流程中的位置 · </b>各步骤之间的数据流与文件格式。</div>
-<pre><code>STEP1 -&gt; calibrationSession.mat (立体相机参数)
-STEP2 -&gt; DIC2DpairResults.mat (2D相关点/面/相关系数)
-STEP3 -&gt; DIC3Dstereo.mat (3D点云/重投影误差)
-STEP4 -&gt; DIC3DPPresults.mat (位移/变形/应变/刚体运动)</code></pre>
+<div class="why"><b>这段在做什么 · </b>认清四个 .mat 各是哪一步的产物，别拿错文件。</div>
+<table><thead><tr><th>步骤</th><th>产物文件</th><th>里面是什么</th></tr></thead><tbody>
+<tr><td>STEP1</td><td><code>calibrationSession.mat</code></td><td>立体相机参数（K1、K2、R、t、畸变）</td></tr>
+<tr><td>STEP2</td><td><code>DIC2DpairResults.mat</code></td><td>2D 相关点 / 面 / 相关系数</td></tr>
+<tr><td>STEP3</td><td><code>DIC3Dstereo.mat</code></td><td>三维点云与重投影误差</td></tr>
+<tr><td>STEP4</td><td><code>DIC3DPPresults.mat</code></td><td>位移、变形、应变、刚体运动</td></tr>
+</tbody></table>
 <p><a class="xref" href="#sub-4.8.5">← 回到正文 4.8.5</a></p>

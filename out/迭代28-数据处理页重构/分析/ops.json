@@ -1,0 +1,87 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process",
+      "settle": 3000
+    },
+    {
+      "op": "eval",
+      "label": "pick-session",
+      "await": true,
+      "js": "(async()=>{const s=document.getElementById('sess');if(!s)return 'nosel';s.value='20261201T160953_5_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));return document.querySelectorAll('#frames .frame').length;})()"
+    },
+    {
+      "op": "eval",
+      "label": "m1280",
+      "js": "(()=>{const se=document.scrollingElement;const fr=document.getElementById('frames');const hist=document.getElementById('hist'),sc=document.getElementById('sc');return {pageScroll:{sh:se.scrollHeight,ch:se.clientHeight,ok:se.scrollHeight<=se.clientHeight+1},impHidden:document.getElementById('impCard').hidden,btnImport:document.getElementById('btnImport').textContent,phase:document.getElementById('stPhase').textContent,input:document.getElementById('stInput').textContent,output:document.getElementById('stOutput').textContent,err:document.getElementById('stErr').textContent,boardHidden:document.getElementById('boardBody').hidden,boardSummary:document.getElementById('boardSummary').textContent,frames:{n:fr.querySelectorAll('.frame').length,sh:fr.scrollHeight,ch:fr.clientHeight,scrollable:fr.scrollHeight>fr.clientHeight},highRows:document.querySelectorAll('#highTable tr').length,highOne:((document.querySelector('#highTable tr')||{}).textContent||'').slice(0,120),hist:hist.width+'x'+hist.height,sc:sc.width+'x'+sc.height,nums:document.getElementById('chartNums').textContent};})()"
+    },
+    {
+      "op": "eval",
+      "label": "cols",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],Rt=document.querySelectorAll('.col')[1];const fr=document.getElementById('frames');return {left:{sh:L.scrollHeight,ch:L.clientHeight},right:{sh:Rt.scrollHeight,ch:Rt.clientHeight,overflow:Rt.scrollHeight-Rt.clientHeight},frames:{sh:fr.scrollHeight,ch:fr.clientHeight},boardHidden:document.getElementById('boardBody').hidden};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-default.png"
+    },
+    {
+      "op": "eval",
+      "label": "toggle-import",
+      "js": "(()=>{const b=document.getElementById('btnImport');b.click();const a=document.getElementById('impCard').hidden;return {opened:!a,label:b.textContent};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-import-open.png"
+    },
+    {
+      "op": "eval",
+      "label": "close-import",
+      "js": "(()=>{const b=document.getElementById('btnImport');b.click();return {hiddenAgain:document.getElementById('impCard').hidden,label:b.textContent};})()"
+    },
+    {
+      "op": "eval",
+      "label": "board-panel",
+      "js": "(()=>{const bd=document.getElementById('boardBody');const before=bd.hidden;document.getElementById('btnBoardEdit').click();const a=bd.hidden;document.getElementById('btnBoardEdit').click();return {defaultHidden:before,expanded:!a,closedAgain:bd.hidden,btn:document.getElementById('btnBoardEdit').textContent,summary:document.getElementById('boardSummary').textContent};})()"
+    },
+    {
+      "op": "eval",
+      "label": "scatter-click",
+      "js": "(()=>{const c=document.getElementById('sc');const r=c.getBoundingClientRect();const before=document.getElementById('frameInfo').textContent;c.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width*0.55,clientY:r.top+r.height*0.5,bubbles:true}));return {before:before.slice(0,30),after:document.getElementById('frameInfo').textContent.slice(0,70)};})()"
+    },
+    {
+      "op": "viewport",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "op": "wait",
+      "ms": 1000
+    },
+    {
+      "op": "eval",
+      "label": "cols2560",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],Rt=document.querySelectorAll('.col')[1];const fr=document.getElementById('frames');return {left:{sh:L.scrollHeight,ch:L.clientHeight},right:{sh:Rt.scrollHeight,ch:Rt.clientHeight,overflow:Rt.scrollHeight-Rt.clientHeight},frames:{sh:fr.scrollHeight,ch:fr.clientHeight},boardHidden:document.getElementById('boardBody').hidden};})()"
+    },
+    {
+      "op": "wait",
+      "ms": 1200
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-2560x1440.png"
+    },
+    {
+      "op": "net"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

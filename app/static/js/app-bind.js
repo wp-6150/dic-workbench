@@ -45,6 +45,26 @@ function bind() {
 
   /* 讲义配图（迭代11）：任何带 data-fig 的地方都走同一套放大层；
      列表传**全量**，所以从名词卡点开也能一路 ← → 翻到别的章节 */
+  /* 讲义正文自己带的插图（<figure><img>）点开也走同一个放大层。
+     这批图是讲义 assets/img/ 里的 webp，不在 data/figures.json 里，所以列表就地取
+     「同一篇正文里的所有图」—— 左右翻就是从这张翻到这篇的下一张。 */
+  document.addEventListener('click', e => {
+    const im = e.target.closest('#hd-main img, #alg-main img');
+    if (!im) return;
+    const host = im.closest('article') || $('#hd-main');
+    const figs = host ? [...host.querySelectorAll('img')].filter(x => x.getAttribute('src'))
+      .map(x => ({
+        src: x.getAttribute('src'),
+        caption: ((x.closest('figure') || {}).querySelector
+          ? (x.closest('figure').querySelector('figcaption') || {}).textContent || x.alt || ''
+          : x.alt || '').trim(),
+      })) : [];
+    if (!figs.length) return;
+    e.preventDefault();
+    const i = figs.findIndex(f => f.src === im.getAttribute('src'));
+    LIGHT.open(figs, i < 0 ? 0 : i);
+  });
+
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-fig]');
     if (!b) return;

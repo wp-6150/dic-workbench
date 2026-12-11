@@ -24,7 +24,7 @@ SECRET_RE = re.compile(r'(^|/)(\.env(\..*)?|[^/]*(secret|credential|private[_-]?
 SECRET_EXT = {'.pem', '.key', '.pfx', '.p12'}
 # 只管「手写源」的体积：data/ 是生成层（handout.json 本来就 800 KB 级），out/ 是证据与备份。
 # 对生成物设体积上限只会逼人绕闸门，不会让代码变短。
-SIZE_DIRS = ('app/', 'scripts/', 'content/', 'docs/', '.scratch/')
+SIZE_DIRS = ('app/', 'scripts/', 'content/', 'docs/', '.scratch/', '采集台/', '标定/')
 # 已经超标的单文件用「只准变小」的棘轮，而不是逼着立刻拆（拆它是一次独立任务）。
 # 新增文件不得援引这份名单 —— 它只记录历史欠账。
 # 2026-12-02 大扫除后：app.js（93 KB）、handout.js（70 KB）等都已拆到 20 KB 以下，
@@ -34,11 +34,20 @@ SIZE_BASELINE = {
     # 建表语句、ADDED_COLUMNS 增量迁移与 schema_version 必须待在同一份文件里（顺序即升级逻辑），
     # 另外 smoke_static 直接读这份源码数表数与版本号，搬走会让两条自检变成空表对比空表。
     'app/db.py': 24552,   # 2026-12-03 因改一行注释长了几个字节，按实际重记（仍只准变小）
+    # 2026-12-09 补洞：采集台/ 与 标定/ 原本不在 SIZE_DIRS 里，这两个目录的超标文件一直没人管。
+    # 加进闸门后，已有三个文件先按实际大小登记成棘轮，只准变小、不准再长；拆分是独立任务。
+    '采集台/process_page.html': 90670,   # 2026-12-09 de-slop + 阈值收敛后按实际重记（仍只准变小）
+    '采集台/process_api.py': 67644,
+    '标定/calib_cli.py': 35673,
 }
 
 
 def staged_files():
-    out = subprocess.run(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACM'],
+    # core.quotepath=false 必须带：默认情况下 git 会把含中文的路径输出成 "\346\240..." 这种
+    # 加引号的转义串，os.path.isfile() 一律返回 False，于是中文目录下的文件被静默跳过。
+    # 2026-12-09 实测：采集台/标定/content 等中文目录此前从未被这道闸门检查过。
+    out = subprocess.run(['git', '-c', 'core.quotepath=false', 'diff', '--cached',
+                          '--name-only', '--diff-filter=ACM'],
                          capture_output=True, text=True, encoding='utf-8')
     return [p.strip() for p in (out.stdout or '').splitlines() if p.strip()]
 

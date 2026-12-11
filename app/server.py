@@ -54,6 +54,7 @@ import api_export  # noqa: E402
 import api_labs  # noqa: E402
 import api_learn  # noqa: E402
 import api_sync  # noqa: E402
+import api_update  # noqa: E402
 import api_tasks  # noqa: E402  （任务/台账的处理函数，拆分前就没有挂路由，这里照样不挂）
 import api_export_photos  # noqa: E402
 import pages  # noqa: E402
@@ -103,6 +104,7 @@ api_export.register(app)
 api_export_photos.register(app)
 api_drafts.register(app)
 api_learn.register(app)
+api_update.register(app)
 pages.register(app)
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

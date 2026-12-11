@@ -1,0 +1,68 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=fin1",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "label": "pick",
+      "await": true,
+      "js": "(async()=>{const s=document.getElementById('sess');s.value='20261201T163418_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));const rows=[...document.querySelectorAll('#frames .frame')];rows[2].click();await new Promise(r=>setTimeout(r,1200));return document.getElementById('frameInfo').textContent;})()"
+    },
+    {
+      "op": "eval",
+      "label": "m1280",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];return {page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,leftOver:L.scrollHeight-L.clientHeight,rightOver:R.scrollHeight-R.clientHeight,frames:(()=>{const e=document.getElementById('frames');return e.scrollHeight+'>'+e.clientHeight;})(),stage:[document.getElementById('stPhase').textContent,document.getElementById('stInput').textContent,document.getElementById('stErr').textContent],high:document.querySelectorAll('#highTable tr').length,engine:document.getElementById('engine').textContent};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-default.png"
+    },
+    {
+      "op": "eval",
+      "label": "import-open",
+      "js": "(()=>{document.getElementById('btnImport').click();return document.getElementById('impCard').hidden;})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-import-open.png"
+    },
+    {
+      "op": "eval",
+      "label": "import-close",
+      "js": "(()=>{document.getElementById('btnImport').click();return document.getElementById('impCard').hidden;})()"
+    },
+    {
+      "op": "viewport",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "op": "wait",
+      "ms": 1200
+    },
+    {
+      "op": "eval",
+      "label": "m2560",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];return {page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,leftOver:L.scrollHeight-L.clientHeight,rightOver:R.scrollHeight-R.clientHeight,frames:(()=>{const e=document.getElementById('frames');return e.scrollHeight+'>'+e.clientHeight;})(),stage:[document.getElementById('stPhase').textContent,document.getElementById('stInput').textContent,document.getElementById('stErr').textContent],high:document.querySelectorAll('#highTable tr').length,engine:document.getElementById('engine').textContent};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-2560x1440.png"
+    },
+    {
+      "op": "net"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

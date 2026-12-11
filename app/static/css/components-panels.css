@@ -261,6 +261,8 @@
   display: block; max-width: 100%; height: auto; margin: var(--sp-3) 0;
   border: var(--bw-1) solid var(--line); border-radius: var(--r-2); background: var(--panel-2);
 }
+/* 正文里的图点开是放大层（app-bind.js 的委托点击）：光标要给个提示，否则没人知道能点 */
+#hd-main img, #alg-main img { cursor: zoom-in; }
 
 /* ==========================================================================
    迭代10 · 视觉打磨（UX-10-09）
@@ -348,7 +350,19 @@ body.lb-on { overflow: hidden; }
 .lb-arrow { top: 50%; transform: translateY(-50%); width: 46px; height: 46px; font-size: var(--fs-21); line-height: 1; }
 .lb-prev { left: 2vw; }
 .lb-next { right: 2vw; }
+/* 只有一张图时 JS 会给翻页键加 hidden —— 它自己的 display:grid 会盖掉 hidden，
+   结果单张图上还挂着两个点了没反应的箭头（和容器那条同一个坑） */
+.lb-arrow[hidden], .lb-x[hidden] { display: none !important; }
 .lb-x:hover, .lb-arrow:hover { border-color: var(--line-strong); }
+/* ------------------------------------------------------------ 检测更新弹层 */
+/* 新版说明（version.json 的 notes）可能有十几行：限高滚动，别把弹层撑出一屏 */
+.up-notes {
+  margin-top: var(--sp-3); padding: var(--sp-3);
+  max-height: 8.5em; overflow-y: auto;
+  border-radius: var(--r-2); background: var(--panel-2); color: var(--ink-2);
+  font-size: var(--fs-12); line-height: var(--lh-15); white-space: pre-wrap;
+}
+
 @media (max-width: 700px) {
   .figgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .figthumb { width: 140px; }

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -53,6 +54,175 @@ def _count_images(d: Path, side: str) -> int:
     return len([f for f in os.listdir(folder) if f.lower().endswith((".png", ".jpg", ".jpeg"))])
 
 
+# ------------------------------------------------- 档位（A / B / C / X）
+# 阈值与判档口径只有 标定/grade.py 一个出处（契约：value<=0.10 A / <=0.35 B / <=0.50 C / 否则 X）。
+# 这里只把那个模块加载进来用，不重抄一遍阈值——否则改一处、漏一处，页面和落盘就会说两套话。
+_GRADE_MOD = None
+_GRADE_LEVELS = ("A", "B", "C", "X")
+
+
+def _grade_module():
+    """把 标定/grade.py 当模块加载进来（只加载一次）；文件缺失返回 None，不能让卡片整页挂掉。"""
+    global _GRADE_MOD
+    if _GRADE_MOD is not None:
+        return _GRADE_MOD
+    p = (CALIB_DIR / "grade.py").resolve()
+    if not p.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("grade_embedded", str(p))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["grade_embedded"] = mod
+    spec.loader.exec_module(mod)
+    _GRADE_MOD = mod
+    return mod
+
+
+def _grade_of(cal: dict):
+    """calibration.json 的内容 -> 卡片上的 grade {level,metric,value}；判不出来是 None。
+
+    落盘的 grade 优先（新结果文件都带它）；老结果文件没落过，就用同一套口径现算一遍，
+    这样「还没重新标定的会话」也能显示档位，而不是一片空白。
+    """
+    if not isinstance(cal, dict):
+        return None
+    g = cal.get("grade")
+    if isinstance(g, dict):
+        lv = str(g.get("level") or "").upper()
+        if lv in _GRADE_LEVELS:
+            v = g.get("value")
+            return {"level": lv, "metric": g.get("metric"),
+                    "value": float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None}
+    mod = _grade_module()
+    if mod is None:
+        return None
+    try:
+        g = mod.grade_for_payload(cal)
+    except Exception:
+        return None
+    if not g:
+        return None
+    return {"level": g["level"], "metric": g["metric"], "value": g["value"]}
+
+
+def _entries_of(grade) -> dict:
+    """X 档挡住后续入口：导出成品 / 重建（拿已有结果出东西）/ 轨迹估计。
+
+    重新标定与重算**永远开着** —— 那是把 X 救回来的唯一一条路，挡住它等于把会话锁死。
+    grade 判不出来（None）时不算 X，入口照开；页面按这四个位禁用按钮，接口这边如实发。
+    """
+    ok = not (isinstance(grade, dict) and str(grade.get("level") or "").upper() == "X")
+    return {"export": ok, "rebuild": ok, "trajectory": ok}
+
+
+def _gate_of(grade):
+    """X 档的放行闸：只给页面弹窗用的字段，后端不设开关、也不写死拒绝。
+
+    requires_ack=true 的意思是「需要用户明确确认后才放行导出/重建/轨迹」；
+    entries 仍是"能不能直接放行"的现有语义（X 档 false），两者分工不同：
+    entries 说不可直接放行，gate 说"确认后仍可放行"以及为什么拦。
+    """
+    if not (isinstance(grade, dict) and str(grade.get("level") or "").upper() == "X"):
+        return None
+    value, metric = grade.get("value"), grade.get("metric")
+    numeric = isinstance(value, (int, float)) and not isinstance(value, bool)
+    mod = _grade_module()                       # 阈值仍只有 grade.py 一个出处
+    limit = ((getattr(mod, "THRESHOLDS", None) or {}).get("C") if mod else None)
+    if numeric:
+        what = "重投影 RMS %.3f px（%s）" % (value, metric or "口径不明")
+        if isinstance(limit, (int, float)):
+            what += "超过 C 档上限 %.2f px" % limit
+    else:
+        what = "重投影误差没读出来（%s）" % (metric or "口径不明")
+    return {"level": "X", "value": value if numeric else None, "metric": metric,
+            "requires_ack": True,
+            "hint": what + "：这个标定结果不能直接用，确认要带着这个误差继续导出/重建/轨迹吗？"}
+
+
+def _display_name(d: Path, sj: dict) -> str:
+    """卡片显示名：session.json 的 session_name.current 优先，没记过就用目录名。
+
+    改名端点会把两者写一致；真出现不一致（目录被人在外面改了名），接口的 key 仍是目录名
+    （card["name"]），显示名只影响文案，不影响任何一次调用。
+    """
+    sn = sj.get("session_name") if isinstance(sj, dict) else None
+    cur = str((sn or {}).get("current") or "").strip() if isinstance(sn, dict) else ""
+    return cur or d.name
+
+
+def _load_json(p: Path):
+    """读一个 json 文件。不存在返回 (None, None)，读坏了返回 (None, 错误说明)——改名时宁可不动手。"""
+    if not p.is_file():
+        return None, None
+    try:
+        j = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as e:
+        return None, "%s 读不出来（%s）" % (p.name, e)
+    if not isinstance(j, dict):
+        return None, "%s 不是个对象" % p.name
+    return j, None
+
+
+def _write_json(p: Path, obj: dict) -> None:
+    """先写 .tmp 再替换：半截文件比没有文件更糟。"""
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _ts_of(text) -> tuple:
+    """从目录名（或 session.json 的 created_at）里取出 (年月日, 时分)。
+
+    只认数字：20261209T163518_R0L2 / 2026-12-09T16:35:18 / 20261209-1635-11x8-8mm-C
+    三种写法都能落到 20261209 + 1635。取不到返回 (None, None)。
+    """
+    digits = re.sub(r"\D", "", str(text or ""))
+    m = re.match(r"(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})", digits)
+    if not m:
+        return None, None
+    y, mo, dy, hh, mi = m.groups()
+    return "%s%s%s" % (y, mo, dy), "%s%s" % (hh, mi)
+
+
+def _grade_rename_blocker(d: Path, sj: dict, cal: dict):
+    """算新目录名（契约：年月日-时间-板列x行-边长mm-档位，例 20261209-1635-11x8-8mm-C）。
+
+    返回 (新名, 错误说明)。没有 grade 或板参数不全就不改名——宁可报一句人话，也不猜一个名字出来。
+    """
+    grade = _grade_of(cal)
+    if not grade:
+        return None, "这个会话还没有档位（grade），先标定一次再来改名"
+    date, hhmm = _ts_of(d.name)
+    if not date:
+        date, hhmm = _ts_of((sj or {}).get("created_at"))
+    if not date:
+        return None, "目录名与 session.json 里都读不出日期/时分，改不了名"
+    board = (cal or {}).get("board")
+    if not isinstance(board, dict):
+        board = {}
+    if not board.get("cols") or not board.get("rows") or board.get("square_mm") in (None, ""):
+        board = (sj or {}).get("board") if isinstance((sj or {}).get("board"), dict) else {}
+    try:
+        cols = int(round(float(board["cols"])))
+        rows = int(round(float(board["rows"])))
+        square = int(round(float(board["square_mm"])))
+    except (KeyError, TypeError, ValueError):
+        return None, "读不出棋盘格参数（board.cols / rows / square_mm），改不了名"
+    return "%s-%s-%dx%d-%dmm-%s" % (date, hhmm, cols, rows, square, grade["level"]), None
+
+
+def _swap_session_name(value: str, old: str, to: str) -> str:
+    """把 calibration.json 的 source.session 改成新名。
+
+    那个字段平时存的是**全路径**（calib_cli 收到什么写什么），所以只换最后一段；
+    认不出来（存的就是个名字、或者根本对不上）就整个换成新名，反正它得指向改名后的会话。
+    """
+    v = str(value or "").strip()
+    n = len(old)
+    if n and len(v) > n and v[-n:].lower() == old.lower() and v[-n - 1] in "\\/":
+        return v[: -n] + to
+    return to
+
+
 def _session_card(d: Path) -> dict:
     cal = d / "calib" / "calibration.json"
     # 拍照页手填的棋盘格参数记在 session.json 里（board 字段）。没标定过也要能读出来，
@@ -73,6 +243,10 @@ def _session_card(d: Path) -> dict:
         "board": None,
         "board_source": None,          # "session.json" / "标定结果" / None —— 阶段条要说清参数是哪来的
         "rms": None,
+        "grade": None,                 # {"level","metric","value"}；没标定或判不出来是 null
+        "name_display": _display_name(d, sj),   # 卡片上给人看的名字（目录名长了不好读）
+        "entries": _entries_of(None),  # 后续入口（导出/重建/轨迹）开不开；X 档关
+        "gate": None,                  # X 档给页面弹窗用：requires_ack=true = 确认后仍可放行
     }
     if cal.is_file():
         try:
@@ -86,11 +260,14 @@ def _session_card(d: Path) -> dict:
             st = j.get("stereo") or {}
             card["baseline_mm"] = st.get("baseline_mm")
             card["stereo_rms"] = st.get("rms_px")
+            card["grade"] = _grade_of(j)
         except Exception as e:                       # 坏文件不能把整页拖垮
             card["error"] = "结果文件读不出来：%s" % e
     if sj.get("board"):                          # 拍照页手填的那组最权威（标定就是照它算的）
         card["board"] = sj["board"]
         card["board_source"] = "session.json"
+    card["entries"] = _entries_of(card["grade"])  # 档位定下来之后才谈得上挡不挡入口
+    card["gate"] = _gate_of(card["grade"])        # 挡归挡，页面确认一次仍然能放行
     return card
 
 
@@ -108,7 +285,13 @@ def _session_card(d: Path) -> dict:
 # 面积 0.086 vs 0.072（大误差反而更大 → "板子太小"不是主因，只当兜底）。
 # 在 42 张 >1 px 的图上复核：倾角≥35° 命中 12 张、covmin<0.30 命中 13 张、
 # 贴边<150px 命中 8 张，三者合计覆盖 26/42（62%），误差最大 10% 那批覆盖 67%。
-DIAG_OVER_PX = 1.0        # 罚：误差超过 1 px 才算"过高"，也只给这几张算指标（每张要读 5MP 原图）
+#: 「误差过高」的判定线（px）。页面的图例与禁用逻辑都跟着这个字段走，改这里等于改全站口径。
+#: 0.5 px 是按用户要求收紧后的线；它同时决定 diagnose_frames 只给哪几张算指标（每张要读 5MP 原图）。
+DIAG_OVER_PX = 0.5
+#: 逐张细算的上限：只给误差最大的前这么多张读 5MP 原图算指标（每张约 0.38 s，12 张 ≈ 4.5 s）。
+#: 阈值收紧到 0.5 px 后，最坏一批的超标照片从 14 张涨到 39 张；不设上限要干等 15 s。
+#: 接口把这个数原样发出去（detail_limit），页面和测试都从返回值取，别再抄一份。
+DIAG_DETAIL_LIMIT = 12
 DIAG_TILT_DEG = 35.0
 DIAG_COVMIN = 0.30
 DIAG_BORDER_PX = 150.0
@@ -320,15 +503,33 @@ def _frame_image_path(f: dict, session_dir, cal: dict) -> Path | None:
     return cands[0].resolve() if cands else None
 
 
-def diagnose_frames(frames, session_dir, cal, only_over=True) -> list:
-    """给"误差过高"的每张算指标 + 中文原因。only_over=True 时只算超阈值的（省读图时间）。"""
+def diagnose_frames(frames, session_dir, cal, only_over=True, detail_limit=None) -> list:
+    """给"误差过高"的每张算指标 + 中文原因。
+
+    only_over=True 时只算超阈值的（省读图时间）；detail_limit 再把范围收到**误差最大的前 N 张**——
+    每张要读 5MP 原图算角点局部对比度（实测 ~0.38 s），阈值收到 0.5 px 后最坏一批超标照片从
+    14 张涨到 39 张，不封顶就是 15 s 的干等。超限的那些**不许凭空消失**：照样进 items（带文件名与
+    误差），只是没有指标与原因，并用 omitted=True 标出来，页面据此提示"另有 X 张未细算"。
+    """
     size = cal.get("image_size") or [0, 0]
+    frames = list(frames or [])
+    cand = [i for i, f in enumerate(frames)
+            if isinstance(f.get("reproj_err_px"), (int, float))
+            and not (only_over and float(f["reproj_err_px"]) <= DIAG_OVER_PX)]
+    detail = set(cand)
+    if detail_limit is not None and len(cand) > detail_limit:
+        detail = set(sorted(cand, key=lambda i: -float(frames[i]["reproj_err_px"]))[:detail_limit])
     items = []
-    for f in frames or []:
+    for i, f in enumerate(frames):
         err = f.get("reproj_err_px")
         if not isinstance(err, (int, float)):
             continue
         if only_over and float(err) <= DIAG_OVER_PX:
+            continue
+        if i not in detail:                      # 超标但排在细算上限之外：只标不细算
+            items.append({"frame_key": f.get("frame_key"), "side": f.get("side"),
+                          "file": f.get("file"), "err_px": float(err),
+                          "indicators": None, "reason": None, "omitted": True})
             continue
         p = _frame_image_path(f, session_dir, cal)
         ind, reason = None, None
@@ -350,7 +551,7 @@ def diagnose_frames(frames, session_dir, cal, only_over=True) -> list:
             ind, reason = hit
         items.append({"frame_key": f.get("frame_key"), "side": f.get("side"),
                       "file": f.get("file"), "err_px": float(err),
-                      "indicators": ind, "reason": reason})
+                      "indicators": ind, "reason": reason, "omitted": False})
     items.sort(key=lambda x: -x["err_px"])
     return items
 
@@ -615,6 +816,82 @@ def api_sessions():
     return jsonify({"ok": True, "root": str(DATA_ROOT), "sessions": cards})
 
 
+@bp.post("/api/process/rename-session")
+def api_rename_session():
+    """把会话目录改成规范名：年月日-时间-板列x行-边长mm-档位（例 20261209-1635-11x8-8mm-C）。
+
+    默认**只预览**：body {"session": "<旧名>", "apply": false} 只把新旧名算给你看，
+    磁盘一个字节都不动（页面可以先弹一次确认再真改）。apply=true 才动手。
+
+    真改的时候三处必须一起改，否则下一次会话就"半个人"了：
+      · 目录本身（_session_dir 只认 DATA_ROOT 的直接子目录，所以改完名仍能被所有接口认出来）
+      · session.json 的 session_name.current / previous（这张卡以后叫什么、以前叫什么）
+      · calibration.json 的 source.session / renamed_from（结果文件也得说清新名字）
+    目标名已经存在就报错，绝不覆盖别人的会话；没有档位就不改名（规范名里那一位填不出来）。
+    """
+    body = request.get_json(silent=True) or {}
+    try:
+        d = _session_dir(body.get("session", ""))
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)})
+    old = d.name
+    sj_path = d / "session.json"
+    cal_path = d / "calib" / "calibration.json"
+    sj, err = _load_json(sj_path)
+    if err:
+        return jsonify({"ok": False, "error": err + "，先别改名"})
+    cal, err = _load_json(cal_path)
+    if err:
+        return jsonify({"ok": False, "error": err + "，先别改名"})
+    sj = sj if sj is not None else {}
+    cal = cal if cal is not None else {}
+    new_name, err = _grade_rename_blocker(d, sj, cal)
+    if err:
+        return jsonify({"ok": False, "error": err})
+    if new_name == old:                     # 已经叫这个名字了：预览和执行都不动手
+        return jsonify({"ok": True, "from": old, "to": new_name,
+                        "preview": not body.get("apply"), "unchanged": True})
+    target = d.parent / new_name
+    if target.exists():                     # 已经有同名会话：报错，不覆盖
+        return jsonify({"ok": False, "from": old, "to": new_name,
+                        "error": "目标目录已存在，不覆盖：%s" % new_name})
+    if not body.get("apply"):
+        return jsonify({"ok": True, "from": old, "to": new_name, "preview": True})
+
+    # ---------------- 从这里开始真改 ----------------
+    sn = sj.get("session_name") if isinstance(sj.get("session_name"), dict) else {}
+    history = []
+    for x in list(sn.get("previous") or []) + [sn.get("current"), old]:
+        x = str(x or "").strip()
+        if x and x != new_name and x not in history:   # 旧名按先后顺序留着，去掉新名与重复
+            history.append(x)
+    sj["session_name"] = {"current": new_name, "previous": history}
+    src = cal.get("source")
+    if isinstance(src, dict):
+        src["session"] = _swap_session_name(src.get("session"), old, new_name)
+    else:
+        cal["source"] = {"session": new_name}
+    cal["renamed_from"] = old               # 上一次的名字；完整历史在 session.json 的 previous 里
+    # 原文留一份：目录挪不动的时候按原样写回去，免得留下"名字没变、内容变了一半"的会话
+    sj_text = sj_path.read_text(encoding="utf-8") if sj_path.is_file() else None
+    cal_text = cal_path.read_text(encoding="utf-8") if cal_path.is_file() else None
+    try:
+        _write_json(sj_path, sj)            # 导入来的会话可能没有 session.json，这一步会补一份最小记录
+        if cal_text is not None:
+            _write_json(cal_path, cal)
+        d.rename(target)
+    except OSError as e:
+        for path, text in ((sj_path, sj_text), (cal_path, cal_text)):
+            if text is not None:
+                try:
+                    path.write_text(text, encoding="utf-8")
+                except OSError:
+                    pass                        # 复原也失败就先把错误说清楚，别掩盖真正的原因
+        return jsonify({"ok": False, "from": old, "to": new_name,
+                        "error": "改名失败（有文件正被占用？）：%s" % e})
+    return jsonify({"ok": True, "from": old, "to": new_name, "preview": False})
+
+
 @bp.get("/api/process/result")
 def api_result():
     try:
@@ -630,6 +907,7 @@ def api_result():
         return jsonify({"ok": False, "error": "结果文件坏了：%s" % e})
     return jsonify({"ok": True, "calibration": payload,
                     "result_path": str(cal),
+                    "grade": _grade_of(payload),     # 与卡片同一套口径（老结果文件也现算）
                     "stats": _err_stats(payload.get("frames") or [])})
 
 
@@ -654,15 +932,21 @@ def api_image():
 
 @bp.get("/api/process/diagnostics")
 def api_diagnostics():
-    """"这张为什么误差高"：只给超过 1 px 的那几张算指标（每张要读 5MP 原图 ~0.15 s）。"""
+    """"这张为什么误差高"：超过 DIAG_OVER_PX（0.5 px）的都列出来，但只给误差最大的前
+    DIAG_DETAIL_LIMIT 张读 5MP 原图算指标（每张 ~0.38 s）；其余只带文件名与误差，用 omitted 标出。"""
     try:
         src, sdir = _resolve_source((request.args.get("session") or "").strip(),
                                     (request.args.get("result_path") or "").strip())
         cal = json.loads(src.read_text(encoding="utf-8"))
     except (ValueError, OSError) as e:
         return jsonify({"ok": False, "error": str(e)})
-    items = diagnose_frames(cal.get("frames") or [], sdir, cal)
+    items = diagnose_frames(cal.get("frames") or [], sdir, cal, detail_limit=DIAG_DETAIL_LIMIT)
+    omitted = sum(1 for it in items if it.get("omitted"))
     return jsonify({"ok": True, "items": items, "over_px": DIAG_OVER_PX,
+                    # 超标总数没缩水；detail_limit 是"这次只细算了前几张"的上限，
+                    # omitted_over 是"另有多少张只标了误差没细算"——页面照着提示，别自己再抄一份数。
+                    "over_count": len(items), "detail_limit": DIAG_DETAIL_LIMIT,
+                    "omitted_over": omitted,
                     "thresholds": {"tilt_deg": DIAG_TILT_DEG, "covmin": DIAG_COVMIN,
                                    "border_px": DIAG_BORDER_PX, "area_frac": DIAG_AREA}})
 
@@ -955,6 +1239,79 @@ def api_engine():
         return jsonify({"ok": False, "error": str(e)})
 
 
+def _board_params(body):
+    """从请求里取棋盘格三件套：返回 (列, 行, 边长, 错误)。
+
+    缺一个、不是数、不是整数、小于等于 0 —— 一律给明确错误返回，**不拿默认值往下跑**：
+    页面输入框沿用的 11/8/6 一旦被当成真参数，用户会得到一次"必然 0 内角点"的失败。
+    """
+    raw = [body.get("cols"), body.get("rows"), body.get("square")]
+    if any(v is None or (isinstance(v, str) and not v.strip()) for v in raw):
+        return None, None, None, "棋盘格参数没给全：列 / 行 / 边长(mm) 三个都得填"
+    try:
+        cf, rf, sq = float(raw[0]), float(raw[1]), float(raw[2])
+    except (TypeError, ValueError):
+        return None, None, None, "棋盘格参数不是数字：列 %r / 行 %r / 边长 %r" % tuple(raw)
+    if cf != int(cf) or rf != int(rf):
+        return None, None, None, "棋盘格列/行要整数（收到 %r × %r）" % (raw[0], raw[1])
+    cols, rows = int(cf), int(rf)
+    if cols < 2 or rows < 2:
+        return None, None, None, "棋盘格列/行至少各 2 个内角点（收到 %d × %d）" % (cols, rows)
+    if not (sq > 0) or sq != sq or sq == float("inf"):
+        return None, None, None, "棋盘格边长要大于 0 mm（收到 %r）" % (raw[2],)
+    return cols, rows, sq, None
+
+
+def _board_hint(d: Path):
+    """这个会话自己记着的板参数（口径与卡片同一处，别在这里再抄一遍谁优先）。
+
+    记过返回 {"cols","rows","square_mm"}，没记过返回 None —— 用它把"该填什么"直接说给用户。
+    """
+    b = _session_card(d).get("board") or {}
+    try:
+        return {"cols": int(round(float(b["cols"]))), "rows": int(round(float(b["rows"]))),
+                "square_mm": float(b["square_mm"])}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _board_mismatch(d: Path, cols: int, rows: int, square: float):
+    """填的和会话记的不一致时，说清楚会怎么错（角点检不到 / 尺寸算错，是两种不同的错）。"""
+    hint = _board_hint(d)
+    if not hint:
+        return None
+    bad_cells = hint["cols"] != cols or hint["rows"] != rows
+    bad_square = abs(hint["square_mm"] - square) >= 1e-6
+    if not (bad_cells or bad_square):
+        return None
+    why = []
+    if bad_cells:
+        why.append("列/行对不上会直接检不到内角点")
+    if bad_square:
+        why.append("边长对不上，角点照样能检出，但标出来的尺寸会跟着错")
+    return ("你填的 %d×%d @ %g mm 和这个会话记的 %d×%d @ %g mm 不一致（%s）"
+            % (cols, rows, square, hint["cols"], hint["rows"], hint["square_mm"], "；".join(why)))
+
+
+def _fail_conclusion(log):
+    """从标定日志里揪出最后一条结论行（[失败] / [异常] 开头）；没有就返回 None。
+
+    calib_cli 每次失败都会 sys.exit("[失败] …")，那句才是用户真正要看的；
+    页面把日志折叠起来的时候，这句话必须直接出现在 error 里，否则只剩一句泛泛的"没通过"。
+    """
+    hit = None
+    for raw in (log or "").splitlines():
+        line = raw.strip()
+        if line.startswith("[失败]") or line.startswith("[异常]"):
+            hit = line
+    if not hit:
+        return None
+    for tag in ("[失败]", "[异常]"):
+        if hit.startswith(tag):
+            hit = hit[len(tag):].strip()
+    return hit or None
+
+
 @bp.post("/api/process/calibrate")
 def api_calibrate():
     body = request.get_json(silent=True) or {}
@@ -962,19 +1319,30 @@ def api_calibrate():
         d = _session_dir(body.get("session", ""))
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)})
-    try:
-        cols = int(body.get("cols"))
-        rows = int(body.get("rows"))
-        square = float(body.get("square"))
-    except (TypeError, ValueError):
-        return jsonify({"ok": False, "error": "棋盘格参数要填三个数：列、行、边长(mm)"})
+    cols, rows, square, err = _board_params(body)
+    if err:                                    # 缺参数就当场说清楚，绝不带着默认值往下跑
+        hint = _board_hint(d)
+        if hint:
+            err += "；这个会话记的是 %d×%d @ %g mm，按它填" % (hint["cols"], hint["rows"], hint["square_mm"])
+        else:
+            err += "；这个会话没有记录棋盘格参数，只能手工填"
+        return jsonify({"ok": False, "error": err, "reason": err,
+                        "board": hint, "board_warning": None})
     side = body.get("side") or "auto"
     if not CALIB_CLI.is_file():
         return jsonify({"ok": False, "error": "找不到标定程序：%s" % CALIB_CLI})
+    board_warning = _board_mismatch(d, cols, rows, square)
     argv = ["--session", str(d), "--cols", str(cols), "--rows", str(rows),
             "--square", str(square), "--side", side,
             "--board-note", body.get("note") or "界面手工输入"]
     ok, log = run_calibration(argv)
-    return jsonify({"ok": ok,
-                    "error": None if ok else "标定没通过（看下面的日志最后几行）",
-                    "log": log})
+    if ok:                                     # 成功路径的字段一个不少（ok/error/log），只往后加
+        return jsonify({"ok": True, "error": None, "log": log,
+                        "reason": None, "board_warning": board_warning})
+    # 失败：把 calib_cli 那句真结论端上来，别让页面只剩一句"没通过"
+    reason = _fail_conclusion(log) or "标定没通过（看下面的日志最后几行）"
+    error = "标定没通过：%s" % reason
+    if board_warning and reason != board_warning:
+        error += "；另外：%s" % board_warning
+    return jsonify({"ok": False, "error": error, "log": log,
+                    "reason": reason, "board_warning": board_warning})

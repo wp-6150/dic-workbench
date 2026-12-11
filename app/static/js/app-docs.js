@@ -94,10 +94,11 @@ const LIGHT = {
     const f = this.list[this.idx];
     if (!f) return;
     const img = $('#lb-img');
-    img.src = '/static/figures/' + f.file;
-    img.alt = f.label + ' ' + f.caption;
+    /* f.src 是讲义正文自己的插图（assets/img/*.webp）；没有 src 的才是 data/figures.json 里那批 */
+    img.src = f.src || ('/static/figures/' + f.file);
+    img.alt = (f.label ? f.label + ' ' : '') + (f.caption || '');
     $('#lb-cap').textContent =
-      `${f.label} ${f.caption}　·　${this.idx + 1} / ${this.list.length}`;
+      `${f.label ? f.label + ' ' : ''}${f.caption || ''}　·　${this.idx + 1} / ${this.list.length}`;
     const many = this.list.length > 1;
     $('#lb-prev').hidden = !many;
     $('#lb-next').hidden = !many;

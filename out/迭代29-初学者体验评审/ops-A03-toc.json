@@ -1,0 +1,9 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2000 },
+    { "op": "eval", "label": "S2-toc-full-text", "js": "document.querySelector('.toc,#toc,.hd-toc,#side')?.innerText?.slice(0,3000) || 'NO'" },
+    { "op": "eval", "label": "S2-toc-groups", "js": "[...document.querySelectorAll('.hd-ch')].map(c=>({t:c.innerText.replace(/\\s+/g,' ').slice(0,80), secs:[...c.querySelectorAll('.hd-sec')].map(s=>s.innerText.replace(/\\s+/g,' ').slice(0,40))}))" },
+    { "op": "eval", "label": "S2-where-is-00-yongshuoming", "js": "(()=>{const hits=[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&/使用说明|阅读准备/.test(e.innerText||''));return hits.slice(0,10).map(e=>e.tagName+'.'+e.className+'|'+e.innerText.slice(0,60))})()" }
+  ]
+}

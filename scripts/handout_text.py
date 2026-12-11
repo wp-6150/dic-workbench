@@ -64,6 +64,31 @@ def split_nodes(fragment: str):
 _PROTECT_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1>|<a\b[^>]*>.*?</a>", re.S)
 
 
+# 数学变量斜体（2026-12-07，用户报「公式里 l 像 1」）：手写层把变量直接写成
+# e<sub>l</sub> 这种纯文本，正文用的是 Times 正体，小写 l 就是一竖，与数字 1 难分；
+# 斜体 l 带尾，一眼能认。约定：**单个拉丁字母紧跟 <sub>/<sup>** 就是数学变量，包一层
+# <i>；只动这一种形状，正文里成串的英文单词、代码、链接文字都不碰。
+_VAR_BEFORE_INDEX = re.compile(r"(?<![A-Za-z0-9>])([A-Za-z])(?=<su[bp]>)")
+_VAR_IN_INDEX = re.compile(r"(<su[bp]>)([A-Za-z])(</su[bp]>)")
+
+
+def italic_vars(fragment: str) -> str:
+    """把「变量 + 下标」里的字母包成斜体；<pre>/<code>/<a> 整块跳过。"""
+    keep = []
+
+    def stash(m):
+        keep.append(m.group(0))
+        return "\x00V%d\x00" % (len(keep) - 1)
+
+    guarded = _PROTECT_RE.sub(stash, fragment)
+    guarded = _VAR_BEFORE_INDEX.sub(lambda m: "<i>%s</i>" % m.group(1), guarded)
+    guarded = _VAR_IN_INDEX.sub(
+        lambda m: "%s<i>%s</i>%s" % (m.group(1), m.group(2), m.group(3)), guarded)
+    for i, block in enumerate(keep):
+        guarded = guarded.replace("\x00V%d\x00" % i, block)
+    return guarded
+
+
 def linkify(fragment: str, sec_ids: set, fig_ids: set, alg_ids: set,
             sub_ids: set = frozenset(), used: set = None) -> tuple:
     """包一层：把 <pre>/<code> 整块保护起来，避免把代码里的编号误当交叉引用。"""

@@ -1,5 +1,5 @@
 {
- "route_count": 42,
+ "route_count": 45,
  "routes": {
   "/api/algebra": [
    200,
@@ -261,12 +261,14 @@
     "items": [
      {
       "payload": {
-       "cameras": [
-        {
-         "index": "string",
-         "side": "string"
-        }
-       ]
+       "cx": "string",
+       "cy": "null",
+       "dist": "null",
+       "fx": "string",
+       "fy": "null",
+       "images": "null",
+       "note": "null",
+       "rms": "string"
       },
       "side": "string",
       "stage": "string",
@@ -578,6 +580,36 @@
     "scanned": [
      "string"
     ]
+   }
+  ],
+  "/api/update/check": [
+   200,
+   {
+    "current": {
+     "build": "string",
+     "exe": "string",
+     "repo": "string",
+     "version": "string"
+    },
+    "error": "string",
+    "has_update": "bool",
+    "latest": {},
+    "ok": "bool",
+    "source": "string",
+    "tried": [
+     "string"
+    ]
+   }
+  ],
+  "/api/update/progress": [
+   200,
+   {
+    "downloaded": "number",
+    "file": "string",
+    "msg": "string",
+    "pct": "number",
+    "state": "string",
+    "total": "number"
    }
   ]
  }

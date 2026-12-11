@@ -135,6 +135,15 @@
       "title": "附录 I 双目相机标定实验方案 v10",
       "file": "99-附录I-标定实验方案v10.html",
       "volume": "appendix"
+    },
+    {
+      "id": "apK",
+      "order": 100,
+      "no": null,
+      "kind": "appendix",
+      "title": "代码 C 本软件的算法",
+      "file": "100-代码-本软件算法.html",
+      "volume": "code"
     }
   ]
 }

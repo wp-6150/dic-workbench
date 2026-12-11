@@ -85,7 +85,10 @@ def core_of(card: dict) -> list:
     tid = card.get("id") or ""
     if tid in CORE:
         return CORE[tid]
-    items = [(card.get("term") or "术语本身", [card.get("term") or ""])]
+    # 用 term_keys 而不是标题原文：标题带符号（「焦距 f」）时，
+    # 只写「焦距」也该算用上了这张卡的词。术语项与准确性共用同一套键。
+    _term = card.get("term") or "术语本身"
+    items = [(_term, term_keys(_term) or [_term])]
     en = extract_en(card.get("en") or "")
     if en:
         items.append(("英文表达", en))
@@ -140,6 +143,11 @@ def accuracy_of(card: dict, answers: dict) -> tuple:
     elements = key_elements(card)["core"]
     tid = card.get("id") or ""
     spec = ELEM_BY_Q.get(tid)
+    # 没有人工要素表的卡（71 张里 67 张如此），fallback 里除了术语名还塞了「英文表达」。
+    # 准确性是「讲没讲对」，不该逼中文口语的初学者在每一问都写英文；英文只在「术语」
+    # 那一项作为四类证据之一计分。这里把英文从 fallback 的准确性要素里去掉。
+    if tid not in CORE:
+        elements = [el for el in elements if el[0] != "英文表达"]
 
     per_q, missed, cross, ratios = {}, [], [], []
     for qid, _title, _hint in QUESTIONS:
@@ -230,6 +238,11 @@ def score(card: dict, answers: dict, context_words=None) -> dict:
         cross=cross, term_miss=term_miss, term_ok=term_ok, term=term,
         trans_words=trans_words, acc=acc, trans=trans, per_q=per_q,
     )
+    # 四项全过时不该再报「最关键的一处缺口：未达到掌握门槛」——
+    # 2026-12-07 实测把这条显示在「已掌握」下面，自相矛盾。
+    if mastered:
+        gap = ""
+        feedback = "四项都过，而且没有照抄或堆砌术语 —— 这次记「已掌握」，可以换下一张卡。"
 
     return {
         "term_id": card.get("id") or "",

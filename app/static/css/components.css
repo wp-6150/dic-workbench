@@ -205,7 +205,7 @@ code.t { /* 行内代码 */
 }
 
 /* ------------------------------------------------------------ 极简 LaTeX（自研，离线） */
-.fx-wrap { white-space: normal; font-size: var(--fs-14); line-height: var(--lh-21); }
+.fx-wrap { white-space: normal; font-size: var(--fz-formula); line-height: var(--lh-21); font-family: var(--ff-math); }
 .fx-wrap i { font-style: italic; padding: 0 var(--bw-1); }
 .fx-wrap sub, .fx-wrap sup { font-size: 0.7em; line-height: 0; }
 .fx-wrap .txt { font-style: normal; }
@@ -221,9 +221,9 @@ code.t { /* 行内代码 */
 .fx-wrap .frac > .num { padding: 0 var(--sp-1) var(--bw-1); border-bottom: 1px solid currentColor; line-height: var(--lh-tight); }
 .fx-wrap .frac > .den { padding: var(--bw-1) var(--sp-1) 0; line-height: var(--lh-tight); }
 /* 根号：内容贴住顶部横线，避免"横线悬空、罩不住内容"的观感 */
-.fx-wrap .sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; }
-.fx-wrap .sqrt .rad { display: flex; align-items: flex-end; font-size: 1.15em; line-height: var(--lh-tight); }
-.fx-wrap .sqrt .rud { border-top: 1px solid currentColor; padding: 0 var(--sp-1); display: flex; align-items: flex-start; }
+.sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; }
+.sqrt .rad { display: flex; align-items: flex-end; font-size: 1.15em; line-height: var(--lh-tight); margin-right: -1px; text-indent: 0; }
+.sqrt .rud { border-top: 1px solid currentColor; padding: 0 2px 0 0; display: flex; align-items: flex-start; text-indent: 0; }
 /* 矩阵：bmatrix 用 [ ]，pmatrix 用 ( ) */
 .fx-wrap .mtx { display: inline-flex; vertical-align: middle; margin: 0 var(--r-sm); }
 .fx-wrap .mtx-in { display: grid; gap: var(--bw-2) var(--sp-4); padding: var(--gap-inline) var(--sp-2); text-align: center; }

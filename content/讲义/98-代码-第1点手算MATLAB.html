@@ -1,93 +1,159 @@
-<h2 id="sec-J1-0" data-num="J1">J1　第 1 点手算：手算过程与 MATLAB 代码逐行对应</h2><div class="note"><b>怎么用 · </b>左栏是手算过程、右栏是可直接运行的 MATLAB；代码里的中文注释说明「这一段在算什么」，公式与变量沿用讲义第 2、3 章。</div><div class="tabcap">表 J1-1</div><table><thead><tr><th>第1点完整手算过程 — 畸变校正 + DLT 三角化代码版｜左栏完整手算过程，右栏为可直接运行的 MATLAB 实现；变量/公式/函数沿用讲义01，出处见代码注释</th></tr></thead><tbody><tr><td>计算过程 · 手算（左栏）</td><td>MATLAB 代码 · 与左栏逐行对应（右栏）</td></tr><tr><td>4.1  原始数据</td></tr><tr><td>空间点真实坐标：Xtrue=−0.1505518574,−0.4535541182,3.1577585647Tm</td><td>% 4.1 原始数据：空间点真实坐标 (m)X_true = [-0.1505518574;          -0.4535541182;           3.1577585647];</td></tr><tr><td>本算例全部已知条件空间点真实坐标：X_true = (−0.1505518574, −0.4535541182, 3.1577585647)ᵀ m内参矩阵 K：fx = fy = 1000，cx = 640，cy = 360（像素）左相机投影矩阵 P_L = [1000 0 640 0; 0 1000 360 0; 0 0 1 0]右相机投影矩阵 P_R = [1000 0 640 250; 0 1000 360 0; 0 0 1 0]双目基线 tx = 0.25 m（右相机沿 X 轴平移）畸变系数：k1 = −0.28，k2 = 0.09，p1 = 0.001，p2 = 0.0006像点噪声 σ = 0.5 px（高斯，4.3 节施加）</td><td>% 内参矩阵 K    讲义 1.6.1 / 2.7fx = 1000; fy = 1000;cx = 640;  cy = 360;K  = [fx 0 cx; 0 fy cy; 0 0 1];% 投影矩阵      讲义 2.7.2t = [0.25; 0; 0];              % 基线P1 = K * [eye(3), zeros(3,1)];P2 = K * [eye(3), t];% 畸变系数      讲义 1.6.2 / 3.4k1 = -0.28; k2 = 0.09;p1 = 0.001; p2 = 0.0006;sigma = 0.5;                   % 噪声 px</td></tr><tr><td>4.2  理想投影</td></tr><tr><td>由 λuv1=PXYZ1 计算：</td><td>% 4.2 理想投影（齐次形式）讲义 2.4 / 2.7.2Xh = [X_true; 1];q1 = P1 * Xh;uv1 = q1(1:2) / q1(3);        % 欧氏像素</td></tr><tr><td>左相机：uLideal=fxXZ+cx=1000×−0.15055185743.1577585647+640=592.3232vLideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=216.3683</td><td>% 左相机：展开投影方程uL = fx * X_true(1)/X_true(3) + cx;vL = fy * X_true(2)/X_true(3) + cy;% uL = 592.3232,  vL = 216.3683</td></tr><tr><td>右相机（基线 tx=0.25 m）：uRideal=fxX+txZ+cx=1000×−0.1505518574+0.253.1577585647+640=671.4933vRideal=fyYZ+cy=1000×−0.45355411823.1577585647+360=216.3683</td><td>% 右相机：叠加基线 t(1) = 0.25 muR = fx * (X_true(1)+t(1))/X_true(3) + cx;vR = fy *  X_true(2)      /X_true(3) + cy;% uR = 671.4933,  vR = 216.3683</td></tr><tr><td>4.3  添加像点噪声（σ = 0.5 px）</td></tr><tr><td>方向</td><td>左图噪声</td><td>右图噪声</td></tr><tr><td>u</td><td>-0.3510</td><td>-0.0386</td></tr><tr><td>v</td><td>-0.5312</td><td>+0.4770</td></tr></tbody></table><p>理想 + 噪声 = 带噪理想像素（工况1观测值）：</p><p>(uLnoisy,vLnoisy)=(592.3232−0.3510, 216.3683−0.5312)=(591.9722, 215.8372)</p><p>(uRnoisy,vRnoisy)=(671.4933−0.0386, 216.3683+0.4770)=(671.4547, 216.8453)</p><pre><code>% 4.3 像点噪声 sigma = 0.5 px
-du = [-0.3510, -0.0386];       % 左/右 u
-dv = [-0.5312,  0.4770];       % 左/右 v
-uLn = uL + du(1);  vLn = vL + dv(1);
-uRn = uR + du(2);  vRn = vR + dv(2);
-% 工况1 观测值 (591.9722,215.8372)
-%              (671.4547,216.8453)</code></pre><h3>4.4  正向畸变</h3><p>将理想像素坐标转换为归一化坐标：</p><pre><code>xy=u−cx/fxv−cy/fy
-% 4.4 像素坐标 -&amp;gt; 归一化平面  讲义 3.4 (1)
-x = (u - cx) / fx;
-y = (v - cy) / fy;</code></pre><p>左相机：</p><pre><code>xLideal=592.3232−6401000=−0.0476768, yLideal=216.3683−3601000=−0.1436317</code></pre><p>右相机：</p><pre><code>yRdel=671.4933−6401000=0.0314933, yRdel=216.3683−3601000=−0.143617
-% 左/右相机归一化理想坐标
-xL = (uL-cx)/fx;  yL = (vL-cy)/fy;
-xR = (uR-cx)/fx;  yR = (vR-cy)/fy;
-% xL = -0.0476768, yL = -0.1436317
-% xR =  0.0314933, yR = -0.1436317</code></pre><p>代入 Brown 综合畸变模型：</p><pre><code>r2=x2+y2
-xdist=x (1+k1r2+k2r4)+2p1xy+p2(r2+2x2)
-ydist=y (1+k1r2+k2r4)+p1(r2+2y2)+2p2xy
-udist=fx⋅xdist+cx,  vdist=fy⋅ydist+cy
-% Brown-Conrady 前向模型  讲义 3.4 L0340-41
-r2 = x.^2 + y.^2;
-radial = 1 + k1*r2 + k2*r2.^2;
-x_dist = x.*radial + 2*p1*x.*y ...
-+ p2.*(r2 + 2*x.^2);
-y_dist = y.*radial + p1.*(r2 + 2*y.^2) ...
-+ 2*p2*x.*y;</code></pre><p>计算得：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>r2</td><td>0.022766</td><td>0.021200</td></tr><tr><td>1+k1r2+k2r4</td><td>0.993669</td><td>0.994103</td></tr><tr><td>畸变像素</td><td>(592.6568, 217.3550)</td><td>(671.3090, 217.2893)</td></tr></tbody></table><pre><code>% 归一化坐标回算畸变像素  讲义 3.4 (6)
-u_dist = fx * x_dist + cx;
-v_dist = fy * y_dist + cy;
-% 左 (592.6568, 217.3550)
-% 右 (671.3090, 217.2893)</code></pre><p>加噪声后得到观测值（工况2输入）：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>左图观测值</th><th>右图观测值</th></tr></thead><tbody><tr><td>u</td><td>592.6568−0.3510=592.3058</td><td>671.3090−0.0386=671.2705</td></tr><tr><td>v</td><td>217.3550−0.5312=216.8239</td><td>217.2893+0.4770=217.7663</td></tr></tbody></table><pre><code>% 工况2 输入 = 畸变像素 + 噪声
-uL_obs2 = u_dist(1) + du(1);
-vL_obs2 = v_dist(1) + dv(1);
-uR_obs2 = u_dist(2) + du(2);
-vR_obs2 = v_dist(2) + dv(2);</code></pre><h3>4.5  去畸变迭代（牛顿法）</h3><p>去畸变即求解 (x,y)使正向畸变f(x,y)等于观测值 (xdobs,ydobs)。</p><p>观测值归一化坐标：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>左图</th><th>右图</th></tr></thead><tbody><tr><td>xdobs=(uobs−cx)/fx</td><td>-0.0476941772</td><td>0.0312704963</td></tr><tr><td>ydobs=(vobs−cy)/fy</td><td>-0.1431761240</td><td>-0.1422336887</td></tr></tbody></table><pre><code>% 4.5 去畸变：已知畸变坐标反求理想坐标
-% 讲义 3.4：正向是多项式，反向无闭式解
-xd_obs = (uL_obs2 - cx)/fx;
-yd_obs = (vL_obs2 - cy)/fy;
-xL = xd_obs;  yL = yd_obs;    % 迭代初值 k=0</code></pre><p>迭代公式（初值x(0)=xdobs, y(0)=ydobs）：</p><pre><code>r2=[x(k)]2+[y(k)]2
-radial=1+k1r2+k2r4</code></pre><p>xfwd(k)=x(k)⋅radial+2p1x(k)y(k)+p2(r2+2[x(k)]2)</p><p>yfwd(k)=y(k)⋅radial+p1(r2+2[y(k)]2)+2p2x(k)y(k)</p><pre><code>ex=xfwd(k)−xdobs,  ey=yfwd(k)−ydobs</code></pre><p>x(k+1)=x(k)−exradial,  y(k+1)=y(k)−eyradial</p><pre><code>% 逆向迭代公式  讲义 3.4 L0354-0364</code></pre><p>for k = 1:iter</p><pre><code>r2 = xL.^2 + yL.^2;
-radial = 1 + k1*r2 + k2*r2.^2;
-ex = xL.*radial + 2*p1*xL.*yL ...
-+ p2.*(r2+2*xL.^2) - xd_obs;
-ey = yL.*radial + p1.*(r2+2*yL.^2) ...
-+ 2*p2*xL.*yL - yd_obs;
-xL = xL - ex./radial;      % 更新 (5)
-yL = yL - ey./radial;</code></pre><p>end</p><h3>4.5.1  左相机迭代</h3><div class="tabcap">表 J1-1</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>-0.0476941772</td><td>-0.0480282513</td><td>-0.0480328703</td><td>-0.0480329353</td></tr><tr><td>y(k)</td><td>-0.1431761240</td><td>-0.1441606396</td><td>-0.1441742439</td><td>-0.1441744352</td></tr><tr><td>r2</td><td>0.0227741370</td><td>0.0230890029</td><td>0.0230933692</td><td>0.0230934306</td></tr><tr><td>radial</td><td>0.9936699211</td><td>0.9935830584</td><td>0.9935818539</td><td>0.9935818370</td></tr><tr><td>xfwd(k)</td><td>-0.0473622178</td><td>-0.0476895878</td><td>-0.0476941135</td><td>-0.0476941772</td></tr><tr><td>yfwd(k)</td><td>-0.1421978405</td><td>-0.1431626071</td><td>-0.1431759366</td><td>-0.1431761240</td></tr><tr><td>ex</td><td>+0.0003319594</td><td>+0.0000045894</td><td>+0.0000000636</td><td>0.0000000000</td></tr><tr><td>ey</td><td>+0.0009782835</td><td>+0.0000135170</td><td>+0.0000001874</td><td>0.0000000000</td></tr><tr><td>1/radial</td><td>1.0063704040</td><td>1.0064583847</td><td>1.0064596047</td><td>1.0064596219</td></tr><tr><td>Δx=−ex/radial</td><td>-0.0003340741</td><td>-0.0000046190</td><td>-0.0000000641</td><td>0.0000000000</td></tr><tr><td>Δy=−ey/radial</td><td>-0.0009845156</td><td>-0.0000136043</td><td>-0.0000001887</td><td>0.0000000000</td></tr></tbody></table><pre><code>% 4.5.1 左相机迭代：iter = 19 次收敛
-iter = 19;
-xL = xd_obs;  yL = yd_obs;    % k = 0 初值</code></pre><p>for k = 1:iter</p><pre><code>r2 = xL.^2 + yL.^2;
-radial = 1 + k1*r2 + k2*r2.^2;
-ex = xL.*radial + 2*p1*xL.*yL ...
-+ p2.*(r2+2*xL.^2) - xd_obs;
-ey = yL.*radial + p1.*(r2+2*yL.^2) ...
-+ 2*p2*xL.*yL - yd_obs;
-xL = xL - ex./radial;
-yL = yL - ey./radial;</code></pre><p>end</p><p>收敛过程观察：</p><pre><code>k=0→1：误差|e_x|$ 从 3.3×10−4降至4.6×10−6，降幅约 72 倍
-k=1→2：误差进一步降至6.4×10−8，降幅约 72 倍
-k=19：误差降至 &amp;lt;10−10，完全收敛</code></pre><p>收敛后校正像素：(591.9671, 215.8256)</p><p>校正效果对比：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>592.3232</td><td>592.3058</td><td>591.9671</td><td>-0.0174</td><td>-0.3561</td></tr><tr><td>v</td><td>216.3683</td><td>216.8239</td><td>215.8256</td><td>+0.4556</td><td>-0.5427</td></tr></tbody></table><p>注意：校正后的 u坐标与理想值相差 -0.3561 px——这正是施加的噪声量 ΔuL=−0.3510 px，说明畸变已被准确去除，剩余偏移完全是噪声。</p><pre><code>% 收敛判据：|e| 逐轮下降  讲义 3.4 收敛
-% k=0: 13.3e-4 -&amp;gt; k=1: 4.6e-6 -&amp;gt; 1e-10
-% 收敛后转回像素坐标  讲义 3.4 (6)
-uL_corr = fx * xL + cx;
-vL_corr = fy * yL + cy;
-% (591.9671, 215.8256)</code></pre><h3>4.5.2  右相机迭代</h3><div class="tabcap">表 J1-1</div><table><thead><tr><th>变量</th><th>k=0（初值）</th><th>k=1</th><th>k=2</th><th>k=19（收敛）</th></tr></thead><tbody><tr><td>x(k)</td><td>0.0312704963</td><td>0.0314509860</td><td>0.0314532634</td><td>0.0314532926</td></tr><tr><td>y(k)</td><td>-0.1422336887</td><td>-0.1431342022</td><td>-0.1431455929</td><td>-0.1431457393</td></tr><tr><td>r2</td><td>0.0212082661</td><td>0.0214765644</td><td>0.0214799685</td><td>0.0214800123</td></tr><tr><td>radial</td><td>0.9941021666</td><td>0.9940280738</td><td>0.9940271338</td><td>0.9940271217</td></tr><tr><td>xfwd(k)</td><td>0.0310910711</td><td>0.0312682326</td><td>0.0312704676</td><td>0.0312704963</td></tr><tr><td>yfwd(k)</td><td>-0.1413384862</td><td>-0.1422223660</td><td>-0.1422335450</td><td>-0.1422336887</td></tr><tr><td>ex</td><td>-0.0001794252</td><td>-0.0000022637</td><td>-0.0000000287</td><td>0.0000000000</td></tr><tr><td>ey</td><td>+0.0008952024</td><td>+0.0000113227</td><td>+0.0000001437</td><td>0.0000000000</td></tr><tr><td>1/radial</td><td>1.0059328242</td><td>1.0060078043</td><td>1.0060087557</td><td>1.0060087679</td></tr><tr><td>Δx</td><td>+0.0001804897</td><td>+0.0000022773</td><td>+0.0000000289</td><td>0.0000000000</td></tr><tr><td>Δy</td><td>-0.0009005135</td><td>-0.0000113907</td><td>-0.0000001445</td><td>0.0000000000</td></tr></tbody></table><p>校正效果对比（右图）：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>理想值</th><th>畸变观测值</th><th>校正值</th><th>畸变偏移</th><th>校正残差</th></tr></thead><tbody><tr><td>u</td><td>671.4933</td><td>671.2705</td><td>671.4533</td><td>-0.2228</td><td>-0.0400</td></tr><tr><td>v</td><td>216.3683</td><td>217.7663</td><td>216.8543</td><td>+1.3980</td><td>+0.4860</td></tr></tbody></table><p>右图 v方向畸变偏移高达 1.3980 px（该点靠近图像右下角，径向畸变显著），校正后残差仅 +0.4860 px，与施加的噪声ΔvR=+0.4770px 吻合。</p><pre><code>% 4.5.2 右相机：同一迭代，换观测值
-xdR = (uR_obs2-cx)/fx;
-ydR = (vR_obs2-cy)/fy;
-xR = xdR;  yR = ydR;</code></pre><p>for k = 1:iter</p><pre><code>r2 = xR.^2 + yR.^2;
-radial = 1 + k1*r2 + k2*r2.^2;
-ex = xR.*radial + 2*p1*xR.*yR ...
-+ p2.*(r2+2*xR.^2) - xdR;
-ey = yR.*radial + p1.*(r2+2*yR.^2) ...
-+ 2*p2*xR.*yR - ydR;
-xR = xR - ex./radial;
-yR = yR - ey./radial;</code></pre><p>end</p><pre><code>uR_corr = fx*xR + cx;  vR_corr = fy*yR + cy;</code></pre><h3>4.6  DLT 三角化</h3><p>使用校正后像素坐标构造 A 矩阵：</p><p>uLcorr,vLcorr=591.9670647286,215.8255648223</p><p>uRcorr,vRcorr=671.4532926276,216.8542607408</p><pre><code>A=uLPL3∙−PL1∙vLPL3∙−PL2∙uRPR3∙−PR1∙vRPR3∙−PR2∙=−10000−48.03293500−1000−144.1744350−1000031.453293−2500−1000−143.1457390
-% 4.6 DLT：构造 A  讲义 4.5 / 4.7.2
-% 每相机 2 行：u*P3-P1, v*P3-P2
-A = [uL_corr*P1(3,:) - P1(1,:);
-vL_corr*P1(3,:) - P1(2,:);
-uR_corr*P2(3,:) - P2(1,:);
-vR_corr*P2(3,:) - P2(2,:)];</code></pre><p>SVD 分解 A=UΣVT：</p><p>σ1=1428.9262, σ2=1425.2606, σ3=184.0522, σ4=0.6861</p><p>取最小奇异值σ4对应的右奇异向量（V末列）：</p><pre><code>v=−0.0453058559,−0.1355020368, 0.9432126038,0.2998942506T
-% SVD 取最小奇异值右奇异向量  讲义 3.1 / 4.7.2
-[U, S, V] = svd(A);
-Xh = V(:, end);
-% sigma = [1428.9262 1425.2606
-%          184.0522    0.6861]</code></pre><p>齐次归一化（除以W=0.2998942506）：</p><pre><code>Xrec=−0.045305559−0.1355020380.9432160380.92998425060.92998425060.9299842506=(−0.1510727724−0.4518327262,3145106723)
-% 齐次归一化  讲义 2.1
-W = Xh(4);
-X_rec = Xh(1:3) / W;
-% (-0.1510727724, -0.4518327262,
-%   3.1451506723) m</code></pre><h3>4.7  误差</h3><div class="tabcap">表 J1-1</div><table><thead><tr><th></th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th><th>欧氏误差</th></tr></thead><tbody><tr><td>真实值</td><td>-0.1505518574</td><td>-0.4535541182</td><td>3.1577585647</td><td>—</td></tr><tr><td>重建值</td><td>-0.1510727727</td><td>-0.4518327262</td><td>3.1451506723</td><td>—</td></tr><tr><td>差值</td><td>-0.0005209153</td><td>+0.0017213920</td><td>-0.0126078924</td><td>12.7355 mm</td></tr></tbody></table><pre><code>% 4.7 三维重建欧氏误差
-d = X_rec - X_true;
-err_mm = norm(d) * 1000;
-% 真实值/重建值/差值 见左栏表
-% 欧氏误差 = 12.7355 mm</code></pre><p>工况对比：</p><div class="tabcap">表 J1-1</div><table><thead><tr><th>工况</th><th>误差</th></tr></thead><tbody><tr><td>工况1（无畸变+噪声）</td><td>12.5871 mm</td></tr><tr><td>工况2（畸变+校正+噪声）</td><td>12.7355 mm</td></tr><tr><td>差值</td><td>+0.1484 mm</td></tr></tbody></table><p>结论：畸变校正引入的额外误差仅 0.1484 mm（约 1.2%），证明校正算法有效。</p><pre><code>% 工况对比与工程接口  讲义 4.7.2 / 3.5.3
-% 工况1 12.5871 mm / 工况2 12.7355 mm
-delta = 12.7355 - 12.5871;    % +0.1484 mm</code></pre><p>[P3D, reprojectionErrors] = triangulate( ...</p><pre><code>ptsL_ud, ptsR_ud, stereoParams);</code></pre>
+<h2 id="sec-J1-0" data-num="J1">J1　第 1 点手算：从两个像素算回一个三维点</h2>
+<div class="note"><b>怎么用 · </b>这一卷只做一件事：把同一条链算两遍——<b>先看这一步要算什么、吃什么、吐什么</b>，再照着代码逐行读。代码每一行末尾都有注释，写的是「这一行在算什么、单位是什么、对应哪一节公式」。数值与附录 E 的算例是同一组设定值（fx = fy = 1000 px、基线 0.25 m、噪声 σ = 0.5 px），两边可以逐格对照。</div>
+<p class="lead">七个步骤是一条单向链：<b>4.1 摆已知量 → 4.2 投到像素 → 4.3 加噪声 → 4.4 加畸变 → 4.5 去畸变 → 4.6 三角化 → 4.7 算误差</b>。前一步的输出就是后一步的输入，顺序不能换。</p>
+
+<h3 id="sub-J1-1" data-num="J1.1">4.1　原始数据：把题目给的量摆好</h3>
+<p class="lead"><b>这一步在算什么 · </b>没有计算，只是把已知量写成变量。<b>吃进</b>：一个真实三维点、一台相机的内参、两台相机的相对位置、畸变系数。<b>吐出</b>：后六步要用的 8 个变量。<b>核对</b>：<code>size(P1)</code> 应是 3×4，<code>P1(:,4)</code> 应全为 0（左相机在世界原点且不旋转）。</p>
+<pre class="code-wrap"><code>% ===== 4.1 原始数据：题目给定的量 =====
+X_true = [-0.1505518574; -0.4535541182; 3.1577585647];  % 空间点真实坐标，单位 m（列向量 3×1）
+fx = 1000;  fy = 1000;        % 焦距换算成「像素」：fx = f/dx、fy = f/dy（§2.3）
+cx = 640;   cy = 360;         % 主点：光轴与像面的交点，单位像素（§2.2）
+K  = [fx 0 cx; 0 fy cy; 0 0 1];   % 3×3 内参矩阵：归一化坐标 → 像素坐标（§2.3）
+t  = [0.25; 0; 0];            % 右相机相对左相机的平移 = 基线 0.25 m，沿 X 轴（§4.4）
+P1 = K * [eye(3), zeros(3,1)];% 左相机投影矩阵 P = K[R|t]；R = I、t = 0（§2.4）
+P2 = K * [eye(3), t];         % 右相机：内参相同，只多了平移 t
+k1 = -0.28;  k2 = 0.09;       % 径向畸变系数：k1 管 r²、k2 管 r⁴（§3.4）
+p1 = 0.001;  p2 = 0.0006;     % 切向畸变系数：p1、p2 管「镜头与像面不平行」（§3.4）
+sigma = 0.5;                  % 像点噪声标准差，单位像素（4.3 才用到）
+</code></pre>
+
+<h3 id="sub-J1-2" data-num="J1.2">4.2　理想投影：三维点落在哪个像素</h3>
+<p class="lead"><b>这一步在算什么 · </b>用针孔模型把三维点投到两台相机的像面上，先不管畸变与噪声。<b>吃进</b>：<code>X_true</code>、<code>P1</code>、<code>P2</code>。<b>吐出</b>：左右各一个理想像素。<b>核对</b>：结果应是左 (592.3232, 216.3683)、右 (671.4933, 216.3683)——两台相机的 v 相同，因为基线沿 X、不改变高度。</p>
+<pre class="code-wrap"><code>% ===== 4.2 理想投影：X → 像素（§2.4） =====
+Xh = [X_true; 1];             % 齐次坐标：末尾补 1，才能被 3×4 的 P 乘（§2.1）
+q1 = P1 * Xh;                 % 左相机：q1 = λ·(u, v, 1)，λ 是未知的深度比例
+uv1 = q1(1:2) / q1(3);        % 前两个分量除以第三个：λ 被约掉，得到像素（§2.4）
+uL = uv1(1);  vL = uv1(2);    % 左相机理想像素；下面同理算右相机
+q2 = P2 * Xh;                 % 右相机：同一个点，换一个 P
+uv2 = q2(1:2) / q2(3);        % 同样做齐次除法
+uR = uv2(1);  vR = uv2(2);    % 右相机理想像素
+fprintf('理想像素 左(%.4f, %.4f) 右(%.4f, %.4f)\n', uL, vL, uR, vR);  % 打印出来对照
+</code></pre>
+<div class="tabcap">表 J1-2　4.2 的核对值</div>
+<table><thead><tr><th></th><th>u（像素）</th><th>v（像素）</th></tr></thead><tbody>
+<tr><td>左相机</td><td>592.3232</td><td>216.3683</td></tr>
+<tr><td>右相机</td><td>671.4933</td><td>216.3683</td></tr>
+</tbody></table>
+
+<h3 id="sub-J1-3" data-num="J1.3">4.3　加像点噪声：模拟「检测到的角点不在理想位置」</h3>
+<p class="lead"><b>这一步在算什么 · </b>把 4.2 的理想像素加一组给定的随机扰动，得到「相机真正读到的数」。<b>吃进</b>：4.2 的四个像素、两组噪声。<b>吐出</b>：工况 1 的观测值。<b>核对</b>：左 (591.9722, 215.8372)、右 (671.4547, 216.8453)；差值应正好等于噪声量。</p>
+<pre class="code-wrap"><code>% ===== 4.3 像点噪声：理想像素 + 扰动 = 观测值 =====
+du = [-0.3510, -0.0386];      % 左、右相机的 u 方向噪声，单位像素（题目给定）
+dv = [-0.5312,  0.4770];      % 左、右相机的 v 方向噪声，单位像素
+uLn = uL + du(1);  vLn = vL + dv(1);   % 左：理想 + 噪声 = 观测值
+uRn = uR + du(2);  vRn = vR + dv(2);   % 右：同理
+fprintf('含噪观测 左(%.4f, %.4f) 右(%.4f, %.4f)\n', uLn, vLn, uRn, vRn);
+</code></pre>
+<div class="tabcap">表 J1-3　4.3 的核对值（工况 1）</div>
+<table><thead><tr><th></th><th>u（像素）</th><th>v（像素）</th></tr></thead><tbody>
+<tr><td>左相机</td><td>591.9722</td><td>215.8372</td></tr>
+<tr><td>右相机</td><td>671.4547</td><td>216.8453</td></tr>
+</tbody></table>
+
+<h3 id="sub-J1-4" data-num="J1.4">4.4　正向畸变：理想像素怎样被镜头弯掉</h3>
+<p class="lead"><b>这一步在算什么 · </b>真实镜头不是理想针孔：离画面中心越远，像点偏得越多。这一步把 4.2 的理想像素按 Brown 模型「弯」一次，得到畸变后的像素；再加 4.3 的噪声，就是工况 2 的观测值。<b>吃进</b>：理想像素、<code>k1 k2 p1 p2</code>、内参。<b>吐出</b>：畸变像素、工况 2 观测值。<b>核对</b>：左 (592.6568, 217.3550)、右 (671.3090, 217.2893)。</p>
+<pre class="code-wrap"><code>% ===== 4.4 正向畸变：理想像素 → 畸变像素（§3.4） =====
+% 先把「像素 → 畸变像素」写成一个函数，4.5 还要用它
+function [ud, vd, r2, rad] = distort_pt(u, v, fx, fy, cx, cy, k1, k2, p1, p2)
+    x = (u - cx) / fx;            % 像素 → 归一化 x：减主点、除焦距（去掉内参）
+    y = (v - cy) / fy;            % 像素 → 归一化 y
+    r2  = x^2 + y^2;              % 到画面中心的半径平方（无量纲）
+    rad = 1 + k1*r2 + k2*r2^2;    % 径向缩放因子：k1 < 0 → 边缘被往里拉（桶形）
+    xd = x*rad + 2*p1*x*y + p2*(r2 + 2*x^2);   % 畸变后的 x：径向 + 切向两项（§3.4）
+    yd = y*rad + p1*(r2 + 2*y^2) + 2*p2*x*y;   % 畸变后的 y：同理
+    ud = fx*xd + cx;              % 归一化 → 像素：乘回焦距、加回主点
+    vd = fy*yd + cy;              % 同理得到 v
+end
+
+% 左、右相机各弯一次（理想像素来自 4.2）
+[uLd, vLd, r2L, radL] = distort_pt(uL, vL, fx, fy, cx, cy, k1, k2, p1, p2);
+[uRd, vRd, r2R, radR] = distort_pt(uR, vR, fx, fy, cx, cy, k1, k2, p1, p2);
+
+% 工况 2 的输入 = 畸变像素 + 4.3 的同一组噪声
+uL2 = uLd + du(1);  vL2 = vLd + dv(1);   % 左：畸变 + 噪声
+uR2 = uRd + du(2);  vR2 = vRd + dv(2);   % 右：畸变 + 噪声
+fprintf('畸变像素 左(%.4f, %.4f) 右(%.4f, %.4f)\n', uLd, vLd, uRd, vRd);
+fprintf('工况2输入 左(%.4f, %.4f) 右(%.4f, %.4f)\n', uL2, vL2, uR2, vR2);
+</code></pre>
+<div class="tabcap">表 J1-4　4.4 的核对值</div>
+<table><thead><tr><th></th><th>r²</th><th>径向因子</th><th>畸变像素</th><th>工况 2 观测值</th></tr></thead><tbody>
+<tr><td>左相机</td><td>0.0228</td><td>0.9936</td><td>(592.6568, 217.3550)</td><td>(592.3058, 216.8239)</td></tr>
+<tr><td>右相机</td><td>0.0216</td><td>0.9940</td><td>(671.3090, 217.2893)</td><td>(671.2705, 217.7663)</td></tr>
+</tbody></table>
+
+<h3 id="sub-J1-5" data-num="J1.5">4.5　去畸变：从畸变像素反求理想像素</h3>
+<p class="lead"><b>这一步在算什么 · </b>把工况 2 的观测值「掰直」回理想位置。正向畸变是一个多项式，反解没有闭式公式，只能迭代：每轮用正向模型算一次「当前猜测会被弯成什么」，把差按径向因子折回去。<b>吃进</b>：工况 2 观测值、畸变系数。<b>吐出</b>：校正后的理想像素。<b>核对</b>：左应收敛到 (591.9671, 215.8256)；与 4.2 的理想值差 -0.3561 px，正好等于噪声 -0.3510 px（说明畸变已被去掉，剩下的只是噪声）。</p>
+<pre class="code-wrap"><code>% ===== 4.5 去畸变：畸变像素 → 理想像素（牛顿迭代，§3.4） =====
+function [x, y, it] = undistort_pt(u, v, fx, fy, cx, cy, k1, k2, p1, p2, tol, maxit)
+    x = (u - cx) / fx;            % 初值：直接把观测当理想（畸变小，够接近）
+    y = (v - cy) / fy;
+    xd = x;  yd = y;              % 记住目标：观测值对应的归一化坐标
+    for it = 1:maxit
+        r2  = x^2 + y^2;          % 当前猜测的半径平方
+        rad = 1 + k1*r2 + k2*r2^2;% 当前猜测的径向因子
+        ex = x*rad + 2*p1*x*y + p2*(r2 + 2*x^2) - xd;  % 正向算出的 x 与目标的差
+        ey = y*rad + p1*(r2 + 2*y^2) + 2*p2*x*y - yd;  % 正向算出的 y 与目标的差
+        x = x - ex/rad;           % 按径向因子把误差折回去（一阶牛顿步）
+        y = y - ey/rad;           % 同理修正 y
+        if max(abs(ex), abs(ey)) &lt; tol, break; end      % 误差够小就停
+    end
+end
+
+[xLc, yLc, itL] = undistort_pt(uL2, vL2, fx, fy, cx, cy, k1, k2, p1, p2, 1e-10, 50);  % 左
+[xRc, yRc, itR] = undistort_pt(uR2, vR2, fx, fy, cx, cy, k1, k2, p1, p2, 1e-10, 50);  % 右
+uLc = fx*xLc + cx;  vLc = fy*yLc + cy;   % 归一化 → 像素：左校正值
+uRc = fx*xRc + cx;  vRc = fy*yRc + cy;   % 右校正值
+fprintf('校正像素 左(%.4f, %.4f) 右(%.4f, %.4f)，迭代 %d/%d 次\n', uLc, vLc, uRc, vRc, itL, itR);
+</code></pre>
+<div class="tabcap">表 J1-5　4.5 的核对值（左相机迭代过程，节选）</div>
+<table><thead><tr><th>k</th><th>x(k)</th><th>y(k)</th><th>e<sub>x</sub></th><th>e<sub>y</sub></th></tr></thead><tbody>
+<tr><td>0（初值）</td><td>-0.0476941772</td><td>-0.1431761240</td><td>+3.32×10<sup>-4</sup></td><td>+9.78×10<sup>-4</sup></td></tr>
+<tr><td>1</td><td>-0.0480282513</td><td>-0.1441606396</td><td>+4.59×10<sup>-6</sup></td><td>+1.35×10<sup>-5</sup></td></tr>
+<tr><td>2</td><td>-0.0480328703</td><td>-0.1441742439</td><td>+6.4×10<sup>-8</sup></td><td>+1.9×10<sup>-7</sup></td></tr>
+<tr><td>19（收敛）</td><td>-0.0480329353</td><td>-0.1441744352</td><td>≈0</td><td>≈0</td></tr>
+</tbody></table>
+<p>每轮误差大约降到上一轮的 <b>1/72</b>，这正是牛顿法「平方收敛」的样子：<code>e</code> 从 3.3×10<sup>-4</sup> → 4.6×10<sup>-6</sup> → 6.4×10<sup>-8</sup>。</p>
+
+<h3 id="sub-J1-6" data-num="J1.6">4.6　DLT 三角化：两条视线交会出三维点</h3>
+<p class="lead"><b>这一步在算什么 · </b>左右各有一个像素，各对应一条从光心出发的视线；两条视线的交点就是三维点。代数上把「点在两条视线上」写成 4 个齐次方程 <code>A·X = 0</code>，用 SVD 取最小奇异值方向。<b>吃进</b>：两台相机的 P、校正后的像素。<b>吐出</b>：重建点 <code>X_rec</code>（m）。<b>核对</b>：<code>X_rec</code> 应接近 (-0.1511, -0.4518, 3.1452)。</p>
+<pre class="code-wrap"><code>% ===== 4.6 DLT 三角化：像素 → 三维点（§4.6） =====
+% 每个相机给两条方程：u·P3 - P1 = 0，v·P3 - P2 = 0（P1/P2/P3 指 P 的三行）
+A = [uLc*P1(3,:) - P1(1,:);   % 左相机的 u 方程（4 个系数）
+     vLc*P1(3,:) - P1(2,:);   % 左相机的 v 方程
+     uRc*P2(3,:) - P2(1,:);   % 右相机的 u 方程
+     vRc*P2(3,:) - P2(2,:)];  % 右相机的 v 方程；A 是 4×4
+[U, S, V] = svd(A);           % SVD：A 的最小奇异值方向就是 A·X ≈ 0 的解
+Xh = V(:, end);               % 取 V 的最后一列（对应最小奇异值）
+X_rec = Xh(1:3) / Xh(4);      % 齐次归一化：前三个分量除以第四个（§2.1）
+fprintf('重建点 (%.10f, %.10f, %.10f) m\n', X_rec(1), X_rec(2), X_rec(3));
+fprintf('奇异值 %.4f %.4f %.4f %.4f\n', S(1,1), S(2,2), S(3,3), S(4,4));
+</code></pre>
+<div class="tabcap">表 J1-6　4.6 的核对值</div>
+<table><thead><tr><th>量</th><th>值</th></tr></thead><tbody>
+<tr><td>奇异值 σ<sub>1</sub>…σ<sub>4</sub></td><td>1428.9262 / 1425.2606 / 184.0522 / 0.6861</td></tr>
+<tr><td>重建点 X<sub>rec</sub>（m）</td><td>(-0.1510727727, -0.4518327262, 3.1451506723)</td></tr>
+</tbody></table>
+<p class="tiny muted">σ<sub>4</sub> 比前三个小三个数量级，正说明 4 个方程几乎线性相关——两条视线「几乎」相交，交点就是最小奇异值方向。</p>
+
+<h3 id="sub-J1-7" data-num="J1.7">4.7　误差：重建点离真值多远</h3>
+<p class="lead"><b>这一步在算什么 · </b>把 <code>X_rec</code> 与真值相减，算三维欧氏距离，换成毫米；再把重建点投回两台相机，看重投影误差。<b>吃进</b>：<code>X_rec</code>、<code>X_true</code>、<code>P1/P2</code>、观测像素。<b>吐出</b>：3D 误差（mm）与重投影误差（px）。<b>核对</b>：3D 误差 12.7355 mm；重投影误差应是亚像素级。</p>
+<pre class="code-wrap"><code>% ===== 4.7 误差：三维点误差 + 重投影误差（§4.7 / §3.5） =====
+d = X_rec - X_true;           % 逐分量差值，单位 m
+err_mm = norm(d) * 1000;      % 欧氏距离，换成 mm
+fprintf('3D 误差 = %.4f mm\n', err_mm);
+
+% 把重建点再投回两台相机，与观测像素比
+qL = P1 * [X_rec; 1];  uvL = qL(1:2) / qL(3);   % 左：重建点 → 像素
+qR = P2 * [X_rec; 1];  uvR = qR(1:2) / qR(3);   % 右：同理
+eL = norm(uvL - [uLc; vLc]);   % 左重投影误差，单位像素
+eR = norm(uvR - [uRc; vRc]);   % 右重投影误差
+fprintf('重投影误差 左 %.4f px 右 %.4f px\n', eL, eR);
+</code></pre>
+<div class="tabcap">表 J1-7　4.7 的核对值</div>
+<table><thead><tr><th></th><th>X（m）</th><th>Y（m）</th><th>Z（m）</th><th>欧氏误差</th></tr></thead><tbody>
+<tr><td>真实值</td><td>-0.1505518574</td><td>-0.4535541182</td><td>3.1577585647</td><td>—</td></tr>
+<tr><td>重建值</td><td>-0.1510727727</td><td>-0.4518327262</td><td>3.1451506723</td><td>—</td></tr>
+<tr><td>差值</td><td>-0.0005209153</td><td>+0.0017213920</td><td>-0.0126078924</td><td>12.7355 mm</td></tr>
+</tbody></table>
+<div class="note"><b>别把 12.7 mm 当验收结论 · </b>这是带 0.5 px 噪声的教学算例：深度方向差 12.6 mm，横向只差 0.5–1.7 mm。重投影误差仍然很小（亚像素），正说明「重投影误差对深度不敏感」——所以本项目验收必须用独立标准件量 3D 点误差（<b>&lt; 0.001 m</b>），不能拿重投影误差代替。</div>
+<div class="note"><b>与附录 E 的差异 · </b>同一组设定值在 E5 表里记的是 12.7355 mm，本卷脚本按同一链算也是 12.7355 mm；末位若差 1×10<sup>-3</sup> mm 级，来自中间量的显示位数，不影响结论。</div>

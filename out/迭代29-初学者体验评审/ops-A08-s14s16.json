@@ -1,0 +1,8 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S3-1.4", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];const h=hs.find(x=>/^1\\.4/.test(x.textContent));let n=h.nextElementSibling;const o=[h.innerText];while(n&&n.tagName!=='H2'){o.push(n.innerText);n=n.nextElementSibling}return o.join('\\n')})()" },
+    { "op": "eval", "label": "S3-1.5", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];const h=hs.find(x=>/^1\\.5/.test(x.textContent));let n=h.nextElementSibling;const o=[h.innerText];while(n&&n.tagName!=='H2'){o.push(n.innerText);n=n.nextElementSibling}return o.join('\\n')})()" },
+    { "op": "eval", "label": "S3-1.6", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];const h=hs.find(x=>/^1\\.6/.test(x.textContent));let n=h.nextElementSibling;const o=[h.innerText];while(n&&n.tagName!=='H2'){o.push(n.innerText);n=n.nextElementSibling}return o.join('\\n')})()" }
+  ]
+}

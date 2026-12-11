@@ -1,0 +1,120 @@
+<div class="lead">这一页把本软件真正在跑的那七步算法摊开：每一步在干什么、吃进什么、吐出什么、代码落在哪个文件的第几行、用什么数字判断这一步没做坏。代码只摘关键几行（参数检查与日志删掉了），「文件:行号」是仓库里的真实位置。</div>
+<figure class="ai-embed"><div class="archify-embed" data-src="/handouts/图示/本软件算法链路-交互版.html" data-title="本软件算法链路交互图"><div class="archify-fallback">交互图未自动载入 —— <a href="/handouts/图示/本软件算法链路-交互版.html" target="_blank" rel="noopener">单独打开 本软件算法链路</a></div></div><figcaption>图 C.1 本软件算法链路：从按下快门到三维坐标（archify 交互版 · 可缩放、点节点看这一步吃什么吐什么）</figcaption><p class="archify-hint">滚轮/按钮缩放 · 点击节点看这一步的输入与输出 · 滚到此处才加载；<a href="/handouts/图示/本软件算法链路-交互版.html" target="_blank" rel="noopener">单独打开</a></p></figure>
+<h2 id="sec-C-1" data-num="C1">C1　拍照采集：同一瞬间按下左右两台相机</h2>
+<p>大白话：把一块印着黑白格子的硬板（<b>标定板</b>，下面就叫板子）在镜头前换十几个姿势拍下来。板子的格子边长是量过的已知长度，所以它相当于一把尺子——用它反过来推算相机的数字。</p>
+<p><b>吃进什么 · </b>两台相机的实时画面，和你手上那块板子的真实规格（几个内角点、格子多少毫米）。</p>
+<p><b>吐出什么 · </b>一个会话文件夹：<code>raw/left/P0001_L.png</code> 与 <code>raw/right/P0001_R.png</code> 这样<b>同序号成对</b>的照片，外加 <code>session.json</code> 与一份记录每张拍摄时刻的 manifest。</p>
+<pre class="code-wrap"><code># C1 拍照采集：同一瞬间，左右各写一张，文件名同序号成对
+rel = "%s/%s/P%04d_%s%s" % (            # 路径模板：一次拼出 raw/left/P0001_L.png
+    core.RAW_DIR, PROFILE.folder_of(s), seq, s, PROFILE.png_ext)
+                                        # 采集台\web_capture.py:399
+
+delta = core.sync_delta_ms(grabbed)     # 两台相机「收到光」的时刻差，单位 ms
+def sync_delta_ms(grabbed):             # 采集台\pair_capture_v8.py:408-409
+    return (max(grabbed.values()) - min(grabbed.values())) / 1e6
+                                        # 最晚减最早，再换成毫秒；超预算就判 SYNC_BAD
+
+base = "%s_%s" % (stamp, tag)           # 会话名 = 时间戳 + 哪侧接几号相机
+                                        # 例：20261202T152429_L0R2</code></pre>
+<div class="why"><b>怎么自检这一步做对了 · </b>看会话目录：<code>raw/left</code> 与 <code>raw/right</code> 张数相等、序号从 P0001 连续不缺号；两侧触发时间差 <code>sync_delta_ms</code> 别超预算（下游按 <code>cfg["sync"]["budget_ms"]</code> 判，超了就打成 SYNC_BAD 状态，轨迹估计\traj_tool\trajlib\pipeline.py:225-227）。</div>
+<h2 id="sec-C-2" data-num="C2">C2　选会话与标定参数：告诉程序板子长什么样</h2>
+<p>大白话：指定用哪个文件夹的照片，再填板子的三个数——列方向内角点数、行方向内角点数、格子边长（毫米）。<b>内角点</b>指棋盘里侧那些十字交点（不含最外圈的边角）。这三个数必须和手上那块板子一模一样：填错一格，后面每个数字都错，而程序照样会说"成功"。</p>
+<p><b>吃进什么 · </b>会话名 + 列数 / 行数 / 边长，以及要标哪一侧。</p>
+<p><b>吐出什么 · </b>一条参数命令，交给标定程序；同时把左右照片按文件名配成对。</p>
+<pre class="code-wrap"><code># C2 选会话与标定参数：把板子的三个数传给标定程序
+argv = ["--session", str(d),            # 用哪个会话目录（照片在哪）
+        "--cols", str(cols),            # 列方向内角点数（不是格子数）
+        "--rows", str(rows),            # 行方向内角点数
+        "--square", str(square),        # 格子边长，毫米：标定唯一的尺子，填错全错
+        "--side", side,                 # 标哪一侧：L / R
+        "--board-note", ...]            # 板子的备注（只记录，不参与计算）
+                                        # 采集台\process_api.py:974-976
+
+ap.add_argument("--cols", type=int, required=True, help="列方向内角点数")   # 参数校验：必填、整数
+ap.add_argument("--rows", type=int, required=True, help="行方向内角点数")
+ap.add_argument("--square", type=float, required=True, help="方格边长（毫米）")</code></pre>
+<div class="why"><b>怎么自检这一步做对了 · </b>看日志第一行 <code>[来源] 左 N 张 / 右 M 张 → 配成 K 对</code>：K 应当等于 N 也等于 M。要是它打出「按顺序配对（两边文件名不同，请自行确认顺序一致）」（calib_cli.py:226-229），说明没按序号配上对，先确认照片顺序再往下走。</div>
+<h2 id="sec-C-3" data-num="C3">C3　角点检测：把每个内角点定到亚像素</h2>
+<p>大白话：在灰度图上把板子的每个十字交点找出来，坐标是小数。<b>亚像素</b>就是"比一个像素还细"的意思——坐标不取整，写到小数第几位，因为靠周围像素的亮度分布能估出更细的位置。程序先走 SB 检测器（一步到位、最稳），不行再退回经典算法找粗位置、再在局部细化。</p>
+<p><b>吃进什么 · </b>一张灰度照片 + 板子规格（列 × 行）。</p>
+<p><b>吐出什么 · </b>一串角点的像素坐标（顺序固定），以及一个标签记下这张是哪个检测器找到的。</p>
+<pre class="code-wrap"><code># C3 角点检测：先把整块板子的内角点找出来，再细化到亚像素
+ok, corners = cv2.findChessboardCornersSB(gray, pattern, flags=flags)
+                                        # SB 版棋盘检测：对噪声与模糊更稳（标定\calib_cli.py:116-120）
+return corners.reshape(-1, 2).astype(np.float32)[::-1].copy(), "SB"
+                                        # 摊平成 N×2、转 float32；[::-1] 把顺序翻回经典算法方向
+
+corners = cv2.cornerSubPix(             # 亚像素细化：在初值附近拟合出小数位置
+    gray, corners, (7, 7), (-1, -1),    # 7×7 邻域；(-1,-1) = 不设死区
+    (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 40, 1e-4))
+                                        # 最多 40 次，或误差小于 1e-4 像素就停（:127-129）</code></pre>
+<div class="why"><b>怎么自检这一步做对了 · </b>先跑一次 <code>--dry-run</code>（只检测不标定），看 <code>[角点] 左 X 张 / 右 Y 张 命中（共 列×行 内角点）</code>：每张都得命中，少的那几张是板子不全、反光或糊了。再看紧接着的「侧检测器用量」，同一侧只该出现一种；两种混用会打 [警告]——SB 与经典算法的角点顺序<b>整体相反</b>，混在一批里标定会烂掉而 RMS 还看不出来（标定\calib_cli.py:106-110 记着这个坑）。</div>
+<h2 id="sec-C-4" data-num="C4">C4　单目标定：解出这台相机的内参与畸变</h2>
+<p>大白话：有了角点、又知道角点在板子上的真实位置，就能反推"这台相机怎么把三维世界压成一张像素图"里的那些数。<b>内参</b>是相机自己内部、与拍什么无关的数：fx / fy 是焦距折算成多少像素，cx / cy 叫<b>主点</b>，就是镜头光轴打在传感器上的那一个像素位置。<b>畸变</b>是镜头把直线拍弯的程度，用 k1、k2（径向，越靠画面边缘越明显）和 p1、p2（切向，镜头与传感器没完全平行）四个系数描述。</p>
+<p><b>重投影误差</b>是这个行业的通用打分：把角点的三维位置，按刚解出来的数字再"投"回图片，和真实量到的像素位置比，差几个像素。整批差值的<b>均方根</b>（RMS，各点差值的平方取平均再开方）就是下面日志里那个 RMS。</p>
+<p><b>吃进什么 · </b>每张图的角点 + 板子的三维坐标（已知格子边长）。</p>
+<p><b>吐出什么 · </b>K（内参矩阵）、D（畸变系数）、每张图里板子的位姿（rvec / tvec：板子相对相机摆在哪儿、怎么转的）、整体 RMS、每张图各自的重投影误差。</p>
+<pre class="code-wrap"><code># C4 单目标定：一次解出 K 与畸变 D（两者是同一次标定的两个输出，§3.3）
+flags = 0 if extra_k3 else int(cv2.CALIB_FIX_K3)
+                                        # 不估 k3 就把它钉住，避免参数互相抵消
+rms, K, D, rvecs, tvecs = cv2.calibrateCamera(
+    objs, imgs, size, None, None, flags=flags, criteria=crit)
+                                        # 返回值顺序：RMS 第 1、K 第 2（坑 7，§3.6）
+                                        # crit=(EPS+COUNT, 200, 1e-9)（标定\calib_cli.py:141-144）
+proj, _ = cv2.projectPoints(obj, rv, tv, K, D)
+                                        # 把板上的点按当前参数再投一遍
+d = np.linalg.norm(proj.reshape(-1, 2) - img.reshape(-1, 2), axis=1)
+                                        # 每个点的重投影误差，单位像素</code></pre>
+<p><b>留一法</b>是"把某一张抽掉，结论还站不站得住"的检验：一张张轮流抽走重标，看 fx 抖多少。抖得小，说明这个 fx 不是靠某一张运气好的照片凑出来的。</p>
+<div class="why"><b>怎么自检这一步做对了 · </b>看 <code>[单目 L] 用 n 张，整体 RMS … px  fx=… fy=… cx=… cy=…</code>，紧跟着那一行 <b>留一法 fx 相对标准差 ≤ 0.3%</b> 才算过（超过 0.3% 程序自己会打 [警告]，标定\calib_cli.py:335-336）。另外畸变系数的绝对值别离谱：|k1| 超过 1.5 或 |k2| 超过 5，会提示"同距离、小倾角的照片太多"（calib_cli.py:337-339）。</div>
+<h2 id="sec-C-5" data-num="C5">C5　双目标定：解出两台相机怎么相对摆放</h2>
+<p>大白话：内参各自有了，这一步解"右相机相对左相机转了多少、平移了多少"。平移向量的长度 <b>|T|</b> 就是<b>基线</b>——两台相机光心（镜头的光学中心）之间的实际距离。基线是所有深度计算的尺子，它错 1%，远处的东西就错 1%。</p>
+<p>这里内参固定不动（<code>CALIB_FIX_INTRINSIC</code>），只解外参，免得把 C4 的结果又拉偏。<b>极线</b>：把两台相机在数学上"摆正"以后，左图上一个点在右图上必然落在一条确定的直线上，这条线叫极线；落点偏离它多少像素就是极线残差。<b>三角化</b>是最后一步的倒数第二步——左图一条视线、右图一条视线，两条视线交会出那个点的三维位置。</p>
+<p><b>吃进什么 · </b>左右成对的角点 + C4 的两套内参（固定）。</p>
+<p><b>吐出什么 · </b>R（3×3 旋转）、T（3 个平移分量，毫米）、基线 |T|、双目 RMS、每一对的左右误差。</p>
+<pre class="code-wrap"><code># C5 双目标定：内参已定住，只解两台相机之间的 R、T
+s_rms, KL, DL, KR, DR, R, T, E, F = cv2.stereoCalibrate(
+    objs, imgL, imgR,
+    mono["L"]["K"], mono["L"]["D"].reshape(1, -1),   # 左内参（固定）
+    mono["R"]["K"], mono["R"]["D"].reshape(1, -1),   # 右内参（固定）
+    size,
+    flags=cv2.CALIB_FIX_INTRINSIC,      # 关键：不许它动内参，否则单目标定白做
+    criteria=crit)                      # 标定\calib_cli.py:353-357
+
+T = T.reshape(3); baseline = float(np.linalg.norm(T))
+                                        # 基线 = 平移向量的长度（米），:358-359
+rvR, _ = cv2.Rodrigues(R @ Rm)          # 旋转矩阵 → 旋转向量（下游按向量存）</code></pre>
+<p>还有一种常见情形：左右两侧当初是<b>分两次单目标定</b>的。本软件能把两份内参借过来，在"同一瞬间两侧都拍了照片"的那个会话上解 R、T；它真解一次看 RMS，取最小的一份，RMS 大就宁可不给基线（采集台\process_api.py:771-822）。</p>
+<div class="why"><b>怎么自检这一步做对了 · </b><b>基线自洽</b>两条：① 日志里的 <code>基线 |T| = … mm</code> 要和卷尺量的两相机间距对得上——结果文件里写的声明基线与 |T| 差超过 5%，下游直接报错不给你算（轨迹估计\traj_tool\trajlib\calib.py:334-339）；② 双目 RMS 要小：合成双目时以 3.0 px 为界，超过就认为"两侧不是同一次快门拍的"这个前提站不住（实测真配对 0.82 px、配错 155 px，采集台\process_api.py:117）。相对转角只反映两台相机怎么装的，5~10° 很常见，不能单独判好坏（标定\calib_cli.py:378-379）。</div>
+<h2 id="sec-C-6" data-num="C6">C6　剔除废片重算：拿掉拖后腿的照片</h2>
+<p>大白话：板子太斜、局部发虚、贴着画面边缘的照片，会把整批的解往歪处拉。程序按重投影误差从大到小列表（超过 1.0 px 打 <code>!</code>），你把最差的那几张剔掉，再算一遍，并给出前后对照。</p>
+<p>它<b>不重新找角点</b>：结果文件里已经存着每张的角点，去掉几张再解一次在数学上完全等价，但从两分钟变成一秒（采集台\process_api.py:452-454）。剔除前它还能把"误差为什么高"翻成一句人话——板子太斜、最弱角点对比度不够、贴边太近、板子太小，各有实测阈值（process_api.py:111-115 与 157-174）。</p>
+<p><b>吃进什么 · </b>原来那份 calibration.json + 要剔掉的照片名。</p>
+<p><b>吐出什么 · </b>一份新结果，写在新目录 <code>剔除-会话名-时间</code> 下，里面记着排除了哪几张。</p>
+<pre class="code-wrap"><code># C6 剔除废片重算：拿掉拖后腿的照片，再用剩下的重标一次
+keep = [f for f in frames if f.get("frame_key") not in excl]
+                                        # 只留没被勾掉的帧
+if len(keep) < 4:                       # 少于 4 张解不出，直接拒绝并说清原因
+    return jsonify({"ok": False, "error": "剔除后只剩 %d 张，至少留 4 张…" % len(keep)})
+                                        # 采集台\process_api.py:472-474
+rms, K, D, rvecs, tvecs = mod.calibrate_mono(objs, imgs, size)
+                                        # 复用已存角点重标，不再重新检测
+cv = mod.fx_crossval(objs, imgs, size)  # 交叉验证：留一张图看 fx 波动多大
+                                        # 采集台\process_api.py:483-485
+out = OUT_BASE / ("剔除-%s-%s" % (label, ...))
+                                        # 新结果另存一个目录，不覆盖原结果（:552-554）</code></pre>
+<div class="why"><b>怎么自检这一步做对了 · </b>剔完至少要留 4 张（少于 4 张它直接拒绝），且新结果的<b>留一法 fx 相对标准差</b>与 RMS 都比剔之前小。要是剔完打出的原因仍是「各项指标都不越界，误差来自整批拟合」，那问题不是某张废片，别再往下剔——补拍不同距离、不同倾角的板子才是解。</div>
+<h2 id="sec-C-7" data-num="C7">C7　结果落盘与交给下游</h2>
+<p>大白话：标定的产物是两份文件——一份机器读（<code>calibration.json</code>）、一份人读（<code>per_image.csv</code>，误差从大到小排、标了 <code>!</code>）。下游分两拨：采集台的处理页直接读这份 JSON（逐图误差、剔除重算、合成双目都靠它）；轨迹估计只认 OpenCV 的 <code>.yml/.yaml/.xml</code> 或 <code>.npz</code>（字段 image_width / image_height / K1 D1 K2 D2 R T），<b>仓库里没有 JSON 转 YAML 的脚本</b>，得手工转一份再喂给它（轨迹估计\traj_tool\trajlib\calib.py:216-229）。</p>
+<p><b>吃进什么 · </b>上面各步在内存里的结果。</p>
+<p><b>吐出什么 · </b><code>&lt;会话&gt;/calib/calibration.json</code>（含 schema、内参、畸变、R、T、基线、逐张与逐对的误差、每张角点）、<code>per_image.csv</code>；下游再产出三维坐标表。</p>
+<pre class="code-wrap"><code># C7 结果落盘与交给下游
+SCHEMA = "dic-calibration/2"            # 输出格式版本号：下游按它判断字段
+jpath = os.path.join(outdir, "calibration.json")   # 主结果：K、D、R、T、基线
+cpath = os.path.join(outdir, "per_image.csv")      # 每张图的误差，便于查废片
+calib = load_calib(calib_path, inv.width, inv.height, ...)
+                                        # 下游读入时会校验图像尺寸（轨迹估计\…\pipeline.py:115-118）
+                                        # 注意：下游读 yml/xml/npz，不是上面这份 JSON
+X = model.triangulate(p1, p2)[0]        # 用标定结果三角化一个点，交给下一步</code></pre>
+<p>下游还会顺手管两件闲事：校正后用<b>视差</b>把关——视差就是摆正之后同一个点在左右两图上的横坐标之差（像素），深度大约是"焦距 × 基线 ÷ 视差"，所以视差算错一点，距离就错一截；超出合理区间就打 INVALID 不再往下算（pipeline.py:311-316）。极线残差超限则打 EPI_BAD（pipeline.py:305-309）。</p>
+<div class="why"><b>怎么自检这一步做对了 · </b>打开 calibration.json：<code>schema</code> 是 <code>dic-calibration/2</code>、<code>stereo.baseline_mm</code> 与 <code>|T|</code> 相差不到 5%；要让轨迹估计吃这份结果，先按 <code>calib.py:23-40</code> 的字段手工转成 <code>stereo.yml</code>——少一个字段或格式不对，它会抛「不支持的标定文件格式」（<code>calib.py:228-233</code>）。per_image.csv 里每个 <code>err_px</code> 都该在你定的阈值以内（命令行默认 1.0 px，标定\calib_cli.py:243）。</div>

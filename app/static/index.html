@@ -9,12 +9,12 @@
 <link rel="stylesheet" href="/static/css/theme.css?v=20261202a">
 <!-- components.css 拆成三片（2026-12-02，单个文件 20 KB 上限）：加载顺序＝原文件段落顺序，
      层叠结果不变；原文件仍是第一片 -->
-<link rel="stylesheet" href="/static/css/components.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/components.css?v=20261207d">
 <link rel="stylesheet" href="/static/css/components-guide.css?v=20261202a">
 <link rel="stylesheet" href="/static/css/components-panels.css?v=20261202a">
 <!-- handout.css 拆成两片：同上 -->
-<link rel="stylesheet" href="/static/css/handout.css?v=20261202a">
-<link rel="stylesheet" href="/static/css/handout-type.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/handout.css?v=20261207e">
+<link rel="stylesheet" href="/static/css/handout-type.css?v=20261207a">
 </head>
 <body>
 
@@ -63,6 +63,7 @@
       <span id="db-stat" class="mono tiny">连接中…</span>
       <button class="btn sm ghost" id="fb-open" title="提个意见 —— 只存在这台电脑上，不会联网">✎</button>
       <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
+      <button class="btn sm ghost" id="up-open" title="检测更新 —— 看这台电脑是哪个版本、仓库里有没有新的">⟳</button>
     </div>
   </aside>
 
@@ -273,6 +274,47 @@
 </div>
 
 
+<!-- ============================ 检测更新（迭代16） ============================ -->
+<!-- 四条接口在 app/api_update.py：check / download / progress / apply。
+     关掉必须停掉进度轮询 —— app-update.js 的 close() 负责。 -->
+<div class="mask" id="up-mask">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-h"><h2>检测更新</h2><span class="spacer"></span>
+      <button class="btn sm ghost" id="up-close" title="关掉">✕</button></div>
+    <div class="modal-b">
+      <div id="up-cur">正在读版本…</div>
+      <div id="up-latest" class="mt2"></div>
+      <div id="up-notes" class="up-notes hide"></div>
+      <div class="mt3 hide" id="up-prog-wrap">
+        <div class="bar"><i id="up-prog" style="width:0%"></i></div>
+        <div class="tiny muted mt2" id="up-prog-t"></div>
+      </div>
+      <div class="callout danger mt3 hide" id="up-err"><span class="ic"></span><div id="up-err-t"></div></div>
+      <div class="callout ok mt3 hide" id="up-done"><span class="ic"></span><div id="up-done-t"></div></div>
+    </div>
+    <div class="modal-f">
+      <span class="spacer"></span>
+      <button class="btn hide" id="up-manual">手动下载</button>
+      <button class="btn primary" id="up-act">检测更新</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================ 讲义配图放大层 ============================
+     骨架 2026-12 重构时误删，JS（app-docs.js 的 LIGHT）与 CSS（components-panels.css
+     的 .lightbox/#lb-img/#lb-cap/.lb-x/.lb-arrow）都还在 —— 少了它，点讲义里的图没反应、
+     按 Esc 还报 null.hidden。这里按 CSS 的选择器把骨架补回来，不用改 JS。 -->
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-label="看图">
+  <button class="lb-x" id="lb-close" title="关掉（Esc）">✕</button>
+  <button class="lb-arrow lb-prev" id="lb-prev" title="上一张（←）">‹</button>
+  <figure class="lb-fig">
+    <img id="lb-img" alt="">
+    <figcaption id="lb-cap"></figcaption>
+  </figure>
+  <button class="lb-arrow lb-next" id="lb-next" title="下一张（→）">›</button>
+</div>
+
 <!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
      一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
@@ -280,7 +322,7 @@
 <script src="/static/js/latex.js?v=20261202a"></script>
 <script src="/static/js/md.js?v=20261202a"></script>
 <script src="/static/js/anim.js?v=20261202a"></script>
-<script src="/static/js/app.js?v=20261202a"></script>
+<script src="/static/js/app.js?v=20261207a"></script>
 <script src="/static/js/app-guide.js?v=20261202a"></script>
 <script src="/static/js/app-docs.js?v=20261202a"></script>
 <script src="/static/js/app-labs.js?v=20261202a"></script>
@@ -288,13 +330,16 @@
 <script src="/static/js/app-bind.js?v=20261202a"></script>
 <script src="/static/js/app-panels.js?v=20261202a"></script>
 <script src="/static/js/app-boot.js?v=20261202a"></script>
+<script src="/static/js/app-update.js?v=20261210a"></script>
   <!-- handout.js 拆成六片（2026-12-02，单个文件 20 KB 上限）：顺序＝原文件顺序。
        最后一片仍叫 handout.js —— 对外 window.HDVIEW 与启动期监听都在那儿，必须压在其余五片之后 -->
   <script src="/static/js/handout-core.js?v=20261202a"></script>
-  <script src="/static/js/handout-read.js?v=20261202a"></script>
+  <script src="/static/js/handout-read.js?v=20261207b"></script>
   <script src="/static/js/handout-calib.js?v=20261202a"></script>
   <script src="/static/js/handout-capture.js?v=20261202a"></script>
   <script src="/static/js/handout-lab.js?v=20261202a"></script>
+  <!-- 名词卡上的四问复述（2026-12-07）：只负责提交与渲染，不依赖 handout.js 的内部状态 -->
+  <script src="/static/js/handout-recite.js?v=20261207a"></script>
   <script src="/static/js/handout.js?v=20261202a"></script>
   <script src="/static/js/archify.js?v=20261202a"></script>
   <script src="/static/js/chapter-nav.js?v=20261202a"></script>

@@ -1,0 +1,22 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 800 },
+    { "op": "reload", "settle": 3200 },
+    { "op": "eval", "label": "R1_root_reload", "js": "({hash:location.hash, crumb:document.querySelector('#hd-main .hd-crumb')?.innerText, title:document.querySelector('#hd-main .hd-ptitle')?.innerText, scrollY:Math.round(window.scrollY), ls:Object.keys(localStorage), ss:Object.keys(sessionStorage)})" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-3.1", "settle": 3000 },
+    { "op": "eval", "label": "R2_at31", "js": "(()=>{const el=document.getElementById('sec-3.1'); const r=el.getBoundingClientRect(); return {hash:location.hash, top:Math.round(r.top), scrollY:Math.round(window.scrollY)};})()" },
+    { "op": "reload", "settle": 3200 },
+    { "op": "eval", "label": "R3_after_reload31", "js": "(()=>{const el=document.getElementById('sec-3.1'); const r=el?el.getBoundingClientRect():null; return {hash:location.hash, secExists:!!el, top:r?Math.round(r.top):null, h2Top: el?Math.round(el.querySelector('.hd-ptitle').getBoundingClientRect().top):null, scrollY:Math.round(window.scrollY), onSec:document.querySelector('#hd-tree .hd-sec.on')?.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-22-reload-31-1280.png" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.5", "settle": 2600 },
+    { "op": "eval", "label": "R4_scroll_deep", "js": "(()=>{window.scrollTo(0, document.documentElement.scrollHeight); return {scrollY:Math.round(window.scrollY), atBottom: Math.abs(window.scrollY+window.innerHeight-document.documentElement.scrollHeight)<3};})()" },
+    { "op": "wait", "ms": 600 },
+    { "op": "reload", "settle": 3200 },
+    { "op": "eval", "label": "R5_after_reload15", "js": "(()=>{return {hash:location.hash, scrollY:Math.round(window.scrollY), crumb:document.querySelector('#hd-main .hd-crumb')?.innerText, onSec:document.querySelector('#hd-tree .hd-sec.on')?.innerText, chOpen:[...document.querySelectorAll('#hd-tree .hd-ch.open')].map(e=>e.getAttribute('data-ch')), chOn:document.querySelector('#hd-tree .hd-ch.on')?.getAttribute('data-ch')};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-23-reload-15-1280.png" },
+    { "op": "eval", "label": "R6_back_button", "js": "({histLen:history.length, hash:location.hash})" },
+    { "op": "console" }
+  ]
+}

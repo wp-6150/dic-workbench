@@ -1,0 +1,9 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S2-ch0-footer-links", "js": "[...document.querySelectorAll('#body a')].map(a=>(a.innerText.trim()+'|'+a.getAttribute('href'))).filter(t=>/下一章|章|part/.test(t)).slice(-6)" },
+    { "op": "click", "text": "下一章：第1章 相机与图像基础 →", "settle": 1500 },
+    { "op": "eval", "label": "S3-landed", "js": "({hash:location.hash, h2:[...document.querySelectorAll('#body h2')].map(h=>h.innerText.replace(/\\s+/g,' ').slice(0,60)), firstText:document.querySelector('#body').innerText.slice(0,600)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A04-ch1-open.png" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 390, "height": 844, "mobile": true },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 800 },
+    { "op": "reload", "settle": 3200 },
+    { "op": "eval", "label": "P0_scroll_top", "js": "(()=>{window.scrollTo(0,0); return 1;})()" },
+    { "op": "wait", "ms": 400 },
+    { "op": "eval", "label": "P1_topbar", "js": "(()=>{const t=document.querySelector('#vtitle'); const s=document.querySelector('#vsub'); const tr=t.getBoundingClientRect(), sr=s.getBoundingClientRect(); return {titleText:t.innerText, titleW:Math.round(tr.width), titleSW:t.scrollWidth, titleClipped:t.scrollWidth>t.clientWidth+1, subText:s.innerText, subW:Math.round(sr.width), subClipped:s.scrollWidth>s.clientWidth+1, subRight:Math.round(sr.right), vp:390, navBtnW:Math.round(document.querySelector('#nav-btn').getBoundingClientRect().width)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-24-mobile-390-top.png" },
+    { "op": "eval", "label": "P2_code_overflow", "js": "(()=>{const cs=[...document.querySelectorAll('#hd-main code')].map(c=>{const r=c.getBoundingClientRect(); return {t:c.innerText.slice(0,40), left:Math.round(r.left), right:Math.round(r.right), w:Math.round(r.width), sw:c.scrollWidth, cw:c.clientWidth, ws:getComputedStyle(c).whiteSpace, wrap:getComputedStyle(c.parentElement).wordBreak};}); return cs.filter(c=>c.right>391);})()" },
+    { "op": "eval", "label": "P3_navbar_hint", "js": "({hint:document.querySelector('[data-tree-cur=\"hd-tree\"]').innerText, treeBtnW:Math.round(document.querySelector('[data-tree-toggle=\"hd-tree\"]').getBoundingClientRect().width), treeBtnH:Math.round(document.querySelector('[data-tree-toggle=\"hd-tree\"]').getBoundingClientRect().height), actualSec:document.querySelector('#hd-main .hd-ptitle')?.innerText})" },
+    { "op": "eval", "label": "P4_touch_targets", "js": "(()=>{const list=[['#fb-open','提个意见 ✎'],['#theme-btn','切主题 ◐'],['#nav-btn','侧栏 ☰'],['[data-tree-toggle=\"hd-tree\"]','目录 ☰'],['#hd-main summary','查看答案'],['#hd-main .termref','正文术语链接']]; return list.map(([s,n])=>{const e=document.querySelector(s); if(!e) return {n, missing:true}; const r=e.getBoundingClientRect(); return {n, sel:s, w:Math.round(r.width), h:Math.round(r.height), meets44: r.width>=44&&r.height>=44};});})()" },
+    { "op": "console" }
+  ]
+}

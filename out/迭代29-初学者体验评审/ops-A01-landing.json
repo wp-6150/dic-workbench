@@ -1,0 +1,14 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 3500 },
+    { "op": "eval", "label": "S1-title-href-view", "js": "({title:document.title, href:location.href, vtitle:document.querySelector('#vtitle')?.textContent, vsub:document.querySelector('#vsub')?.textContent, onView:[...document.querySelectorAll('.view.on')].map(e=>e.id)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A01-landing-1280.png" },
+    { "op": "eval", "label": "S1-first-screen-visible-text", "js": "(()=>{const b=document.querySelector('#body');const r=b.getBoundingClientRect();const out=[];b.querySelectorAll('h1,h2,h3,p,li').forEach(e=>{const q=e.getBoundingClientRect();if(q.top<800&&q.bottom>0)out.push(e.tagName+': '+e.innerText.slice(0,160))});return {rect:[r.x,r.y,r.width,r.height],visible:out.slice(0,25)}})()" },
+    { "op": "eval", "label": "S1-body-head-800", "js": "document.querySelector('#body').innerText.slice(0,800)" },
+    { "op": "eval", "label": "S1-toc-tree", "js": "(()=>{const t=document.querySelector('#toc, .toc, #side, aside');if(!t)return 'NOTOC';return t.innerText.slice(0,2500)})()" },
+    { "op": "eval", "label": "S1-all-views-and-nav", "js": "({views:[...document.querySelectorAll('.view')].map(e=>e.id), navBtns:[...document.querySelectorAll('[data-v],[data-view],.nav-i,.tab')].map(e=>(e.innerText||'').trim().slice(0,40)+'|'+(e.dataset.v||e.dataset.view||'')).slice(0,40)})" },
+    { "op": "console" }
+  ]
+}

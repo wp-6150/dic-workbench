@@ -1,0 +1,10 @@
+{
+  "port": 9361,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 500 },
+    { "op": "reload", "settle": 3500 },
+    { "op": "eval", "label": "globals", "js": "({typeState:typeof window.STATE, keys:window.STATE?Object.keys(window.STATE).length:null, terms:window.STATE?window.STATE.terms.length:null})" },
+    { "op": "eval", "label": "jsHasMarker", "js": "fetch('/static/js/app.js?x='+Date.now()).then(r=>r.text()).then(t=>({len:t.length, has: t.indexOf('window.STATE = STATE')>=0, tail:t.slice(-160)}))", "await": true },
+    { "op": "console" }
+  ]
+}

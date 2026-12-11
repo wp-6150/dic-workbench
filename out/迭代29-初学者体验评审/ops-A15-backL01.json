@@ -1,0 +1,11 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F1", "settle": 1200 },
+    { "op": "eval", "label": "S5-scrollpos-and-anchors", "js": "(()=>{const h=[...document.querySelectorAll('#body h2,#body h3')].find(x=>/^F1/.test(x.textContent));return {scrollY:window.scrollY, docH:document.documentElement.scrollHeight, f1Top:h?h.getBoundingClientRect().top+window.scrollY:null, y0:document.querySelector('#body').getBoundingClientRect().top}})()" },
+    { "op": "eval", "label": "S5-backlink-href", "js": "[...document.querySelectorAll('#body a')].filter(a=>/回到 L0/.test(a.innerText)).slice(0,3).map(a=>a.innerText.trim()+'|'+a.getAttribute('href')+'|'+(a.dataset.sec||''))" },
+    { "op": "click", "text": "回到 L01 正文 →", "settle": 1500 },
+    { "op": "eval", "label": "S5-after-backlink", "js": "({hash:location.hash, vt:document.querySelector('#vtitle')?.textContent, head:document.querySelector('#body').innerText.slice(0,900)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A08-L01-open.png" }
+  ]
+}

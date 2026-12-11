@@ -1,0 +1,26 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#overview", "settle": 2500 },
+    { "op": "eval", "label": "ovText", "js": "document.querySelector('#body').innerText.slice(0,3000)" },
+    { "op": "eval", "label": "ovEmpty", "js": "[...document.querySelectorAll('#body .empty')].map(e=>e.innerText.trim().slice(0,80))" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/05-overview-1280.png" },
+
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2200 },
+    { "op": "eval", "label": "openCh3s31", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /第3章/.test(e.textContent)); if(!n.length)return 'NOCH3'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1200 },
+    { "op": "eval", "label": "findLlinks", "js": "[...document.querySelectorAll('#hd-main a')].filter(a=>/^#L0\\d/.test(a.getAttribute('href')||'')).slice(0,10).map(a=>({txt:a.innerText.trim().slice(0,30), href:a.getAttribute('href')}))" },
+    { "op": "eval", "label": "clickL02", "js": "(()=>{const a=[...document.querySelectorAll('#hd-main a')].find(a=>/^#L0\\d/.test(a.getAttribute('href')||'')); if(!a)return 'NOLINK'; a.click(); return 'CLICK:'+a.getAttribute('href');})()" },
+    { "op": "wait", "ms": 2200 },
+    { "op": "eval", "label": "afterClick", "js": "({href:location.hash, vtitle:document.querySelector('#vtitle')?.textContent, onView:[...document.querySelectorAll('.view.on')].map(e=>e.id), head:document.querySelector('#body').innerText.slice(0,700)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/06-after-Llink-1280.png" },
+
+    { "op": "eval", "label": "algebraTree", "js": "(()=>{const n=document.querySelector('#alg-tree'); return n?n.innerText.slice(0,600):'NOALGTREE';})()" },
+    { "op": "eval", "label": "openL01", "js": "(()=>{const n=[...document.querySelectorAll('#alg-tree *')].filter(e=>e.children.length===0 && /L01/.test(e.textContent)); if(!n.length)return 'NOL01'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "eval", "label": "algMain", "js": "document.querySelector('#alg-main')?.innerText.slice(0,2500)" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/07-algebra-L01-1280.png" },
+    { "op": "console" }
+  ]
+}

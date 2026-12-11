@@ -1,0 +1,10 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F0", "settle": 1500 },
+    { "op": "eval", "label": "S5-F0-text", "js": "document.querySelector('#body').innerText.slice(0,1600)" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F1", "settle": 1500 },
+    { "op": "eval", "label": "S5-F1-text", "js": "document.querySelector('#body').innerText.slice(0,3000)" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A07-appF-F1.png" }
+  ]
+}

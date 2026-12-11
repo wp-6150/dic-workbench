@@ -1,0 +1,11 @@
+{
+  "port": 9361,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.3", "settle": 3500 },
+    { "op": "eval", "label": "state", "js": "({n:(window.STATE&&STATE.terms||[]).length, first3:(window.STATE&&STATE.terms||[]).slice(0,3).map(t=>({id:t.id,term:t.term,sec:t.section})), sec13:(window.STATE&&STATE.terms||[]).filter(t=>(t.section||'').indexOf('1.3')===0).map(t=>t.term)})" },
+    { "op": "eval", "label": "titles", "js": "(window.HD&&HD.doc)? HD.doc.chapters.flatMap(c=>(c.sections||[]).map(s=>s.title)).slice(0,10): 'NO HD.doc'" },
+    { "op": "eval", "label": "sectionsDom", "js": "[...document.querySelectorAll('#hd-main section.hd-part')].slice(0,8).map(s=>({id:s.id, h2:s.querySelector('h2')?.innerText, terms:s.querySelectorAll('.card-term').length}))" },
+    { "op": "eval", "label": "hasHdTermsCss", "js": "(()=>{const d=document.createElement('div'); d.className='hd-terms'; document.body.appendChild(d); const cs=getComputedStyle(d); const r=d.getBoundingClientRect(); d.remove(); return {display:cs.display, h:r.height, w:r.width};})()" }
+  ]
+}

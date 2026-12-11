@@ -1,0 +1,13 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F1", "settle": 2000 },
+    { "op": "eval", "label": "S5-anchor-position", "js": "(()=>{const h=[...document.querySelectorAll('#body h2,#body h3,[data-num]')].find(x=>/^F1/.test(x.textContent.trim()));const r=h?h.getBoundingClientRect():null;return {scrollY:Math.round(window.scrollY), headingTop:r?Math.round(r.top):null, inViewport:r?(r.top>=0&&r.top<800):null, hash:location.hash}})()" },
+    { "op": "click", "sel": "[data-sec='sec-F1']", "settle": 1200 },
+    { "op": "eval", "label": "S5-after-toc-click", "js": "(()=>{const h=[...document.querySelectorAll('#body h2,#body h3')].find(x=>/^F1/.test(x.textContent.trim()));const r=h?h.getBoundingClientRect():null;return {hash:location.hash, scrollY:Math.round(window.scrollY), headingTop:r?Math.round(r.top):null, inViewport:r?(r.top>=0&&r.top<800):null}})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A17-F1-anchor.png" },
+    { "op": "click", "sel": "[data-sec='sec-1.3']", "settle": 1200 },
+    { "op": "eval", "label": "S3-anchor-ch1-check", "js": "(()=>{const h=[...document.querySelectorAll('#body h2')].find(x=>/^1\\.3/.test(x.textContent));const r=h.getBoundingClientRect();return {hash:location.hash, headingTop:Math.round(r.top), inViewport:r.top>=0&&r.top<800}})()" }
+  ]
+}

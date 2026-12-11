@@ -1,0 +1,10 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 2000 },
+    { "op": "eval", "label": "S3-find-bar", "js": "(()=>{const all=[...document.querySelectorAll('div,span,a,button')].filter(e=>/选一篇开始读/.test(e.innerText||'')&&e.innerText.length<30);return all.map(e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);return {tag:e.tagName,cls:e.className,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)],pos:s.position,z:s.zIndex,bg:s.backgroundColor}})})()" },
+    { "op": "eval", "label": "S3-overlap-count", "js": "(()=>{const bar=[...document.querySelectorAll('*')].find(e=>/^\\s*☰ 目录\\s*选一篇开始读\\s*$/.test(e.innerText||'')&&e.children.length>0);if(!bar)return 'NOBAR';const r=bar.getBoundingClientRect();const ps=[...document.querySelectorAll('#body p')].filter(p=>{const q=p.getBoundingClientRect();return q.top<r.bottom&&q.bottom>r.top});return {barRect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)], covered:ps.length, sample:ps.slice(0,2).map(p=>p.innerText.slice(0,50))}})()" },
+    { "op": "eval", "label": "S3-scroll-and-measure", "js": "(()=>{window.scrollTo(0,600);const bar=[...document.querySelectorAll('*')].find(e=>/^\\s*☰ 目录\\s*选一篇开始读\\s*$/.test(e.innerText||'')&&e.children.length>0);if(!bar)return 'NOBAR2';const r=bar.getBoundingClientRect();const st=getComputedStyle(bar);const ps=[...document.querySelectorAll('#body p')].filter(p=>{const q=p.getBoundingClientRect();return q.top<r.bottom&&q.bottom>r.top});return {y:Math.round(r.y),pos:st.position,h:Math.round(r.height),covered:ps.length,sample:ps.slice(0,1).map(p=>p.innerText.slice(0,60))}})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A13-sticky-covered-text.png" }
+  ]
+}

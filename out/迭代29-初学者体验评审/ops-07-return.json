@@ -1,0 +1,19 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2500 },
+    { "op": "eval", "label": "openCh3", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /第3章/.test(e.textContent)); n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1200 },
+    { "op": "eval", "label": "open31", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /^3\\.1/.test(e.textContent.trim())); if(!n.length)return 'NO31'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "eval", "label": "at31", "js": "({hash:location.hash, h:document.querySelector('#hd-main h1,#hd-main h2')?.innerText, firstSec:document.querySelector('#hd-main .sec')?.dataset.sec || ''})" },
+    { "op": "eval", "label": "clickL02in31", "js": "(()=>{const a=[...document.querySelectorAll('#hd-main a')].filter(a=>/^#L0\\d/.test(a.getAttribute('href')||'')); if(!a.length)return 'NOLINK'; const t=a.find(x=>/SVD/.test(x.innerText))||a[0]; t.click(); return 'CLICK:'+t.getAttribute('href')+'|'+t.innerText.trim().slice(0,30);})()" },
+    { "op": "wait", "ms": 2200 },
+    { "op": "eval", "label": "retbar", "js": "(()=>{const b=[...document.querySelectorAll('.view.on button, .view.on a')].filter(e=>/返回/.test(e.textContent)); return {hash:location.hash, vtitle:document.querySelector('#vtitle')?.textContent, ret:b.map(e=>e.textContent.trim())};})()" },
+    { "op": "eval", "label": "goBack", "js": "(()=>{const b=[...document.querySelectorAll('.view.on button, .view.on a')].find(e=>/返回/.test(e.textContent)); if(!b)return 'NOBACK'; b.click(); return 'CLICKED:'+b.textContent.trim();})()" },
+    { "op": "wait", "ms": 2000 },
+    { "op": "eval", "label": "afterBack", "js": "({hash:location.hash, h:document.querySelector('#hd-main h1,#hd-main h2')?.innerText, crumb:document.querySelector('#vsub')?.textContent.slice(0,60)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/11-afterback-1280.png" }
+  ]
+}

@@ -106,6 +106,11 @@ const STATE = {
   /* 「我的实验」页的筛选态（跨部分，所以不放进 labFilter/labQuery） */
   mineQuery: '', mineOnly: 'all', mineView: false,
 };
+/* 2026-12-07：其它分片（handout-read.js 的「这一节的名词」、handout-lab.js 回写实验）
+   一直按 window.STATE 取状态，而 STATE 只是本文件的顶层 const、挂不到 window 上，
+   于是名词块永远拿到空数组、71 张卡在正文里一张都不显示。这里显式暴露一次；
+   仍是同一份对象，不新增第二份状态。 */
+window.STATE = STATE;
 
 /* 复述四问 —— 与服务端 app/learn.py 的 QUESTIONS 一一对应，改一处要改两处 */
 const RECITE_QS = [
@@ -245,6 +250,10 @@ async function load() {
     if (window.ANIM) ANIM.setData(STATE.animations);
     $('#nav-course').textContent = STATE.course ? STATE.course.title : '';
     $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
+    /* 名词卡随 bootstrap 一起到达，但讲义可能已经先渲染完（route() 在 load() 之前跑），
+       那一次拿到的是空数组，「这一节的名词」整块不会出现。这里只补缺的块：
+       不重画正文、不重设滚动位置，读者不会被打断。 */
+    if (window.HDINT && HDINT.paintTerms) HDINT.paintTerms(document.getElementById('hd-main'));
     renderAll();
     /* 讲义的目录树与阅读进度已搬到 handout.js（它按需自己取 /api/handout），
        这里不再拉 guide —— 否则一个已删函数会让整个 load() 抛错、页面停在「未连接」。 */

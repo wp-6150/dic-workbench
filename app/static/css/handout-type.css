@@ -138,12 +138,16 @@
 }
 /* 公式：整行居中（模板要求），字距放宽一点更好读 */
 .hd-body .math {
-  font-family: var(--sem-rom);
-  font-size: var(--sem-body);
-  line-height: 1.6;
+  font-family: var(--ff-math);
+  font-size: var(--fz-formula-block);
+  line-height: 1.7;
   margin: 8pt 0;
   text-indent: 0;
 }
+/* 上下标（l / r 是左右相机）：默认 .83em 太小，读者要凑近看；整行公式里原为 .72em，
+   更小。抬一档，并统一用公式衬线栈（正文字体在提示块/表格里是宋体，比不出字形差）。 */
+.hd-body sub, .hd-body sup { font-size: .88em; font-family: var(--ff-math); }
+.hd-body .math sub, .hd-body .math sup { font-size: .78em; }
 /* 说明 / 提示 / 名词卡：跟正文同字号，不缩进首行 */
 .hd-body .why, .hd-body .note, .hd-body .term, .hd-body .term dd, .hd-body .term dt {
   font-family: var(--sem-song);
@@ -176,3 +180,23 @@
 .lab-tab.on { color: var(--n-900); border-bottom-color: var(--accent); }
 .lab-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lab-pane.hide { display: none; }
+
+/* 名词卡上的四问复述（2026-12-07）：默认折叠，展开后四问短答 + 四维分 */
+.recite-inline { margin-top: var(--gap-inline); border-top: 1px dashed var(--line); padding-top: var(--gap-inline); }
+.recite-inline > summary { cursor: pointer; font-size: var(--fs-13); color: var(--n-600); }
+.recite-inline > summary:hover { color: var(--ink); }
+.rq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-inline); margin-top: var(--gap-inline); }
+.rq { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-13); }
+.rq i { font-style: normal; font-size: var(--fs-11); color: var(--n-600); }
+.rq textarea { width: 100%; resize: vertical; min-height: 52px; padding: 6px 8px; border: var(--bw-1) solid var(--line-strong); border-radius: 6px; background: var(--bg-soft); color: var(--ink); font: inherit; font-size: var(--fs-13); }
+.rq-foot { display: flex; align-items: center; gap: var(--gap-inline2); margin-top: var(--gap-inline); flex-wrap: wrap; }
+.rq-hint { font-size: var(--fs-11); color: var(--n-600); }
+.rq-out { margin-top: var(--gap-inline); }
+.rq-scores { display: flex; flex-wrap: wrap; gap: 6px; }
+.rq-sc { font-size: var(--fs-12); padding: 2px 8px; border: var(--bw-1) solid var(--line); border-radius: 999px; }
+.rq-sc.pass { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.rq-sc.fail { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.rq-gap, .rq-fb, .rq-next { margin-top: 6px; font-size: var(--fs-13); }
+.rq-err { color: var(--danger); font-size: var(--fs-13); }
+.rq-canon pre { white-space: pre-wrap; font-size: var(--fs-12); background: var(--bg-soft); padding: 8px; border-radius: 6px; }
+@media (max-width: 720px) { .rq-grid { grid-template-columns: 1fr; } }

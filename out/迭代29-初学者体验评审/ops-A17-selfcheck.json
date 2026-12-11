@@ -1,0 +1,12 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 2500 },
+    { "op": "eval", "label": "S2-header-hint", "js": "(()=>{const c=[...document.querySelectorAll('#vsub,.sub,.hint,.topbar *')].map(e=>(e.className+'::'+e.innerText)).filter(s=>/连续阅读|附录/.test(s));return {vsub:document.querySelector('#vsub')?.textContent, hits:c.slice(0,6)}})()" },
+    { "op": "eval", "label": "S3-sticky-overlap", "js": "(()=>{const bar=[...document.querySelectorAll('*')].find(e=>e.children.length<=2&&/选一篇开始读/.test(e.innerText||'')&&e.getBoundingClientRect().top<200&&e.getBoundingClientRect().top>0);if(!bar)return 'NOBAR';const r=bar.getBoundingClientRect();const st=getComputedStyle(bar);const ps=[...document.querySelectorAll('#body p')].filter(p=>{const q=p.getBoundingClientRect();return q.top<r.bottom&&q.bottom>r.top&&q.left<r.right&&q.right>r.left});return {rect:{x:r.x,y:r.y,w:r.width,h:r.height}, position:st.position, zIndex:st.zIndex, bg:st.backgroundColor, overlappedParagraphs:ps.length, sample:ps.slice(0,1).map(p=>p.innerText.slice(0,60))}})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A11-s13-sticky-overlap.png" },
+    { "op": "eval", "label": "S4-open-both", "js": "(()=>{const ds=[...document.querySelectorAll('#body details')];ds.forEach(d=>d.open=true);ds[0].scrollIntoView({block:'center'});return 'OK'})()" },
+    { "op": "wait", "ms": 600 },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A12-selfcheck-open.png" }
+  ]
+}

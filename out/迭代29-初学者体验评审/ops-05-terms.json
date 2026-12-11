@@ -1,0 +1,14 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2500 },
+    { "op": "eval", "label": "expandAppendix", "js": "(()=>{const h=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /^附录/.test(e.textContent.trim())); if(!h.length)return 'NOAPP'; h[0].click(); return 'OK:'+h[0].textContent.trim();})()" },
+    { "op": "wait", "ms": 800 },
+    { "op": "eval", "label": "treeAfter", "js": "document.querySelector('#hd-tree').innerText.slice(0,900)" },
+    { "op": "eval", "label": "openApA", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /名词卡总表/.test(e.textContent)); if(!n.length)return 'NOAPA'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1800 },
+    { "op": "eval", "label": "apaDom", "js": "({cards:document.querySelectorAll('#hd-main .term').length, recites:document.querySelectorAll('#hd-main .recite').length, reciteModeBtn:[...document.querySelectorAll('#hd-main button')].map(b=>b.textContent.trim()).filter(t=>/复述/.test(t)), texts:[...document.querySelectorAll('#hd-main .term .h')].slice(0,5).map(e=>e.innerText)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/08-apa-cards-1280.png" }
+  ]
+}

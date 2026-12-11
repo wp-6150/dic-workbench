@@ -1,0 +1,21 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 3000 },
+    { "op": "eval", "label": "hash_after_open", "js": "location.hash" },
+    { "op": "eval", "label": "title_sub", "js": "({vtitle:document.querySelector('#vtitle')?.textContent, vsub:document.querySelector('#vsub')?.textContent, onView:[...document.querySelectorAll('.view.on')].map(e=>e.id)})" },
+    { "op": "eval", "label": "first_screen_text", "js": "document.querySelector('#body').innerText.slice(0,1200)" },
+    { "op": "eval", "label": "first_screen_box", "js": "(()=>{const r=document.querySelector('#body').getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};})()" },
+    { "op": "eval", "label": "start_cta", "js": "(()=>{const all=[...document.querySelectorAll('#body a,#body button')];const hit=all.filter(e=>/开始|下一步|继续|从头|现在学/.test(e.innerText||''));return {count:hit.length,items:hit.map(e=>({t:e.innerText.trim().slice(0,40),tag:e.tagName,id:e.id,cls:e.className}))};})()" },
+    { "op": "eval", "label": "nav_items", "js": "[...document.querySelectorAll('.nav-i')].map(e=>({v:e.dataset.v,label:e.querySelector('.lbl')?.textContent,title:e.getAttribute('title')||'',h:Math.round(e.getBoundingClientRect().height),w:Math.round(e.getBoundingClientRect().width)}))" },
+    { "op": "eval", "label": "nav_group_titles", "js": "[...document.querySelectorAll('.nav-group-t')].map(e=>e.textContent.trim())" },
+    { "op": "eval", "label": "tree_top", "js": "document.querySelector('#hd-tree').innerText.slice(0,900)" },
+    { "op": "eval", "label": "tree_vols", "js": "[...document.querySelectorAll('#hd-tree .hd-vol')].map(e=>({t:e.textContent.trim().replace(/\\s+/g,' '),open:e.classList.contains('open')}))" },
+    { "op": "eval", "label": "zero_badge", "js": "(()=>{const b=[...document.querySelectorAll('#hd-tree .hd-ch .no')].map(e=>({no:e.textContent,w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)}));return b.slice(0,12);})()" },
+    { "op": "eval", "label": "main_hint", "js": "document.querySelector('#hd-main').innerText.slice(0,500)" },
+    { "op": "eval", "label": "doc_dims", "js": "({scrollW:document.documentElement.scrollWidth, clientW:document.documentElement.clientWidth, scrollH:document.documentElement.scrollHeight, innerH:document.documentElement.clientHeight})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-01-landing-1280.png" },
+    { "op": "console" }
+  ]
+}

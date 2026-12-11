@@ -1,0 +1,14 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 3000 },
+    { "op": "eval", "label": "E1_baseline_errors", "js": "1" },
+    { "op": "eval", "label": "E2_key_a", "js": "(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true})); return 'sent';})()" },
+    { "op": "wait", "ms": 400 },
+    { "op": "eval", "label": "E3_key_arrow", "js": "(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true})); return 'sent';})()" },
+    { "op": "wait", "ms": 400 },
+    { "op": "console" },
+    { "op": "eval", "label": "E4_deadcode_hit", "js": "({reciteFn: typeof window.LIGHT, hasGuideRender: !!window.renderGuide, hasReciteRender: !!window.renderRecite, bodyClass: document.body.className})" }
+  ]
+}

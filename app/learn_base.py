@@ -187,6 +187,12 @@ def term_keys(term: str) -> list:
     if not t:
         return []
     keys = [t]
+    # 2026-12-07：卡片标题常带一个符号（「焦距 f」「内参矩阵 K」「视野 FOV」），
+    # 学生讲中文时只说「焦距」。不去掉尾符号就成了必须逐字念全称，
+    # 实测「焦距」写三遍仍判「没能说出「焦距 f」」—— 这是术语项的全假阴性。
+    base = re.sub(r"[\s（(]*[A-Za-z][）)]?$", "", t).strip()
+    if base and base != t and len(base) >= 2:
+        keys.append(base)
     for seg in _TITLE_SPLIT.split(t):
         seg = _TITLE_QUANT.sub("", seg.strip())
         if not seg:

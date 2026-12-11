@@ -1,0 +1,7 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F", "settle": 1500 },
+    { "op": "eval", "label": "S5-hash-and-title", "js": "({hash:location.hash, h2:[...document.querySelectorAll('#body h2,h3')].map(h=>h.innerText.replace(/\\s+/g,' ').slice(0,50)).slice(0,12), head:document.querySelector('#body').innerText.slice(0,700)})" }
+  ]
+}

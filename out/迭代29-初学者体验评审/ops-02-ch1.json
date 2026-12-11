@@ -1,0 +1,12 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2500 },
+    { "op": "eval", "label": "clickCh1", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /第1章/.test(e.textContent)); if(!n.length) return 'NOTREE'; n[0].click(); return 'OK:'+n[0].textContent.trim();})()" },
+    { "op": "wait", "ms": 2000 },
+    { "op": "eval", "label": "ch1state", "js": "({crumb:document.querySelector('#vsub')?.textContent, h1:document.querySelector('#vtitle')?.textContent, hdmainHead:document.querySelector('#hd-main')?.innerText.slice(0,600)})" },
+    { "op": "eval", "label": "controls", "js": "[...document.querySelectorAll('#hd-main button, #hd-main input, #hd-main select, #hd-main details, #hd-main summary')].map(e=>({tag:e.tagName, cls:e.className, txt:(e.textContent||e.value||'').trim().slice(0,40)}))" },
+    { "op": "eval", "label": "secNav", "js": "[...document.querySelectorAll('#hd-main .sec-nav a, #hd-main .hd-secnav a, #hd-main [data-sec]')].slice(0,40).map(e=>(e.tagName+':'+(e.textContent||'').trim().slice(0,30)))" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/02-ch1-open-1280.png" }
+  ]
+}

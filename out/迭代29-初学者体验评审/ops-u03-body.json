@@ -1,0 +1,23 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 3000 },
+    { "op": "eval", "label": "D0_before", "js": "(()=>{const ds=[...document.querySelectorAll('#hd-main details.chk')]; const s=ds[0]?.querySelector('summary'); const r=s?s.getBoundingClientRect():null; return {count:ds.length, openFlags:ds.map(d=>d.open), qCount:document.querySelectorAll('#hd-main .chk-q').length, summaryText:s?s.innerText:null, summarySize:r?{w:Math.round(r.width),h:Math.round(r.height)}:null, answerVisibleH: ds[0]?.querySelector('.ans')? Math.round(ds[0].querySelector('.ans').getBoundingClientRect().height):0, promptText: [...document.querySelectorAll('#hd-main p')].filter(p=>/先自己想/.test(p.innerText))[0]?.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-07-selfcheck-closed-1280.png" },
+    { "op": "eval", "label": "D1_click_summary", "js": "(()=>{const s=document.querySelector('#hd-main details.chk summary'); s.click(); const d=s.parentElement; return {open:d.open};})()" },
+    { "op": "wait", "ms": 500 },
+    { "op": "eval", "label": "D1_after", "js": "(()=>{const d=document.querySelector('#hd-main details.chk'); const a=d.querySelector('.ans'); const r=a.getBoundingClientRect(); return {open:d.open, ansH:Math.round(r.height), ansVisibleInViewport: r.top<800&&r.bottom>0, ansTop:Math.round(r.top)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-08-selfcheck-open-1280.png" },
+    { "op": "eval", "label": "D2_keyboard", "js": "(()=>{const s=document.querySelectorAll('#hd-main details.chk summary')[1]; s.focus(); const before=s.parentElement.open; s.parentElement.querySelector('details'); return {tabIndex:s.tabIndex, focusable:document.activeElement===s, openBefore:before};})()" },
+    { "op": "eval", "label": "D3_math_blocks", "js": "(()=>{const ms=[...document.querySelectorAll('#hd-main .math')]; return {count:ms.length, over: ms.filter(m=>m.scrollWidth>m.clientWidth+1).map(m=>({t:m.innerText.slice(0,30), sw:m.scrollWidth, cw:m.clientWidth})), fs: ms[0]?getComputedStyle(ms[0]).fontSize:null};})()" },
+    { "op": "eval", "label": "D4_images", "js": "(()=>{const imgs=[...document.querySelectorAll('#hd-main img')]; return {count:imgs.length, broken:imgs.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.getAttribute('src')), lazy:imgs.filter(i=>i.loading==='lazy').length, missingBox:document.querySelectorAll('#hd-main .fig-missing').length};})()" },
+    { "op": "eval", "label": "D5_terms_inline", "js": "(()=>{const ts=[...document.querySelectorAll('#hd-main .term')]; return {count:ts.length, first: ts[0]?{id:ts[0].id, text:ts[0].innerText.slice(0,160), tag:ts[0].tagName, hasDetails:!!ts[0].querySelector('details'), slow: getComputedStyle(ts[0]).cursor, ariaExpanded: ts[0].getAttribute('aria-expanded'), clickable: !!ts[0].querySelector('button,summary,a')}:null};})()" },
+    { "op": "eval", "label": "D6_term_click", "js": "(()=>{const t=document.querySelector('#hd-main .term'); if(!t)return 'NO'; const before=t.innerText.length; t.click(); return {beforeLen:before, afterLen:t.innerText.length, hash:location.hash, changed: before!==t.innerText.length};})()" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-0.1", "settle": 3000 },
+    { "op": "eval", "label": "D7_iframe", "js": "(()=>{const box=document.querySelector('.archify-embed'); const f=box?box.querySelector('iframe'):null; const r=f?f.getBoundingClientRect():null; return {hasEmbed:!!box, cls:box?box.className:null, hasIframe:!!f, src:f?decodeURI(f.getAttribute('src')).slice(0,90):null, size:r?{w:Math.round(r.width),h:Math.round(r.height)}:null, fallbackText: box? box.innerText.slice(0,80):null, iframeDoc: (()=>{try{return f&&f.contentDocument? f.contentDocument.title+' | nodes='+f.contentDocument.querySelectorAll('*').length : 'nocontent';}catch(e){return 'ERR:'+e.message;}})()};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-09-interactive-embed-1280.png" },
+    { "op": "console" },
+    { "op": "net" }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 2500 },
+    { "op": "eval", "label": "S3-card-geometry", "js": "(()=>{const c=document.querySelector('#body .term');if(!c)return 'NOCARD';const r=c.getBoundingClientRect();const s=getComputedStyle(c);return {rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)], nth:document.querySelectorAll('#body .term').length, bg:s.backgroundColor, border:s.border, text:c.innerText.slice(0,120)}})()" },
+    { "op": "eval", "label": "S3-scroll-to-card", "js": "(()=>{document.querySelector('#body .term').scrollIntoView({block:'center'});return 'OK'})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A14-ncard-1280.png" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.3", "settle": 2000 },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A15-s13-1280.png" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-A.1", "settle": 2500 },
+    { "op": "eval", "label": "S6-appA-lookup", "js": "(()=>{const rows=[...document.querySelectorAll('#body table tr')];const t=document.querySelector('#body table');const r=t?t.getBoundingClientRect():null;return {rowCount:rows.length, tableRect:r?[Math.round(r.width)]:null, hasShichangjiao:document.querySelector('#body').innerText.includes('视场角'), hasGongzuojuli:/工作距离/.test(document.querySelector('#body').innerText), h2:[...document.querySelectorAll('#body h2')].map(h=>h.innerText.slice(0,20))}})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A16-appA-1280.png" }
+  ]
+}

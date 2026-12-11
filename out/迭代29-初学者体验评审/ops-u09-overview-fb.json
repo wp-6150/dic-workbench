@@ -1,0 +1,19 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#overview", "settle": 3000 },
+    { "op": "eval", "label": "V1_overview_text", "js": "document.querySelector('#body').innerText.slice(0,1400)" },
+    { "op": "eval", "label": "V2_nextstep", "js": "(()=>{const t=document.querySelector('#body').innerText; const words=['今日','下一步','接下来','今天','开始','学习任务','待办']; return {hits:words.map(w=>({w, n:(t.match(new RegExp(w,'g'))||[]).length})), dossierBtn:(()=>{const b=document.querySelector('#dossier-btn'); const r=b.getBoundingClientRect(); return {text:b.innerText, w:Math.round(r.width), h:Math.round(r.height), cls:b.className};})(), navOn:[...document.querySelectorAll('.nav-i.on')].map(e=>e.dataset.v)};})()" },
+    { "op": "eval", "label": "V3_overview_cards", "js": "(()=>{const g=document.querySelector('#ov-parts'); return {text:g?g.innerText.slice(0,600):null, cardCount:g?g.children.length:0, tableRows:document.querySelectorAll('#ov-interfaces tr').length};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-20-overview-1280.png" },
+    { "op": "eval", "label": "V4_fb_open_desktop", "js": "(()=>{const b=document.querySelector('#fb-open'); const r=b.getBoundingClientRect(); b.click(); return {w:Math.round(r.width), h:Math.round(r.height), x:Math.round(r.x), y:Math.round(r.y), title:b.getAttribute('title')};})()" },
+    { "op": "wait", "ms": 800 },
+    { "op": "eval", "label": "V5_fb_modal", "js": "(()=>{const m=document.querySelector('#fb-mask'); const box=m.querySelector('.modal'); const r=box.getBoundingClientRect(); const req=[...m.querySelectorAll('.field')].filter(f=>f.querySelector('.req')).map(f=>f.querySelector('label').innerText.trim()); const btn=[...m.querySelectorAll('.modal-f .btn')].map(b=>{const br=b.getBoundingClientRect();return {t:b.innerText,w:Math.round(br.width),h:Math.round(br.height)};}); return {modalW:Math.round(r.width), modalH:Math.round(r.height), reqCount:req.length, req, buttons:btn, hint:document.querySelector('#fb-hint').innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-21-feedback-desktop.png" },
+    { "op": "eval", "label": "V6_fb_esc", "js": "(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return document.querySelector('#fb-mask').classList.contains('on');})()" },
+    { "op": "eval", "label": "V7_close", "js": "(()=>{document.querySelector('#fb-mask [data-close=\"fb-mask\"]').click(); return 1;})()" },
+    { "op": "eval", "label": "V8_theme_tokens", "js": "(()=>{const cs=getComputedStyle(document.documentElement); const pick=['--n-900','--n-700','--n-500','--n-200','--n-50','--bg','--fg','--muted','--accent','--fs-13','--fs-14']; return pick.map(k=>k+'='+cs.getPropertyValue(k).trim());})()" },
+    { "op": "console" }
+  ]
+}

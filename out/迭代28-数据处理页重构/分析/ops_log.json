@@ -1,0 +1,32 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=log1",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "label": "log-when-collapsed",
+      "js": "(()=>{const s=document.getElementById('sess');s.value='20261201T163418_R0L2';onSess();const r={};document.getElementById('log').textContent='假日志';state.boardOpen=false;syncBoardPanel();r.collapsed_log=document.getElementById('log').style.display;r.collapsed_body=document.getElementById('boardBody').hidden;document.getElementById('btnBoardEdit').click();r.open_log=document.getElementById('log').style.display;r.open_body=document.getElementById('boardBody').hidden;return r;})()"
+    },
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "wait",
+      "ms": 1500
+    },
+    {
+      "op": "eval",
+      "label": "final-1280",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];return {page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,leftOver:L.scrollHeight-L.clientHeight,rightOver:R.scrollHeight-R.clientHeight};})()"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

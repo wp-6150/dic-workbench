@@ -1,0 +1,17 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 3000 },
+    { "op": "eval", "label": "S1_scroll_to_q1", "js": "(()=>{const s=document.querySelector('#hd-main details.chk summary'); s.scrollIntoView({block:'center'}); return Math.round(window.scrollY);})()" },
+    { "op": "wait", "ms": 500 },
+    { "op": "eval", "label": "S1_before", "js": "(()=>{const s=document.querySelector('#hd-main details.chk summary'); const r=s.getBoundingClientRect(); const a=s.parentElement.querySelector('.ans'); return {summaryTop:Math.round(r.top), summaryH:Math.round(r.height), open:s.parentElement.open, ansTop:Math.round(a.getBoundingClientRect().top), ansH:Math.round(a.getBoundingClientRect().height), promptAbove:(()=>{const p=s.closest('.chk-q'); const prev=p?p.previousElementSibling:null; return prev?prev.innerText.slice(0,50):null;})()};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-26-selfcheck-before-1280.png" },
+    { "op": "eval", "label": "S2_click", "js": "(()=>{document.querySelector('#hd-main details.chk summary').click(); return 1;})()" },
+    { "op": "wait", "ms": 400 },
+    { "op": "eval", "label": "S2_after", "js": "(()=>{const s=document.querySelector('#hd-main details.chk summary'); const a=s.parentElement.querySelector('.ans'); const r=a.getBoundingClientRect(); return {open:s.parentElement.open, ansTop:Math.round(r.top), ansH:Math.round(r.height), inViewport: r.top<800&&r.bottom>0, contentLen:a.innerText.length, hasScore:!!document.querySelector('#hd-main .chk input, #hd-main .chk textarea'), summaryText:s.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-27-selfcheck-after-1280.png" },
+    { "op": "eval", "label": "S3_keyboard_enter", "js": "(()=>{const s=document.querySelectorAll('#hd-main details.chk summary')[1]; s.focus(); return {focused:document.activeElement===s, tag:s.tagName, parentOpen:s.parentElement.open};})()" },
+    { "op": "console" }
+  ]
+}

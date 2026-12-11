@@ -1,0 +1,10 @@
+{
+  "port": 9361,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.3", "settle": 800 },
+    { "op": "reload", "settle": 3500 },
+    { "op": "eval", "label": "cards", "js": "({blocks:document.querySelectorAll('.hd-terms').length, s13:(()=>{const s=document.querySelector('section[id=\"sec-1.3\"]'); const b=s&&s.querySelector('.hd-terms'); return b?{n:b.querySelectorAll('.card-term').length, title:b.querySelector('.t').innerText, text:b.innerText.slice(0,300)}:null;})()})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/exec-03-cards-fixed.png" },
+    { "op": "console" }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-3.1", "settle": 3200 },
+    { "op": "eval", "label": "X1_links", "js": "(()=>{const as=[...document.querySelectorAll('#hd-main a')].filter(a=>/^#L0\\d|^#term-|^#sec-/.test(a.getAttribute('href')||'')); return as.slice(0,14).map(a=>({t:a.innerText.trim().slice(0,34), h:a.getAttribute('href'), cls:a.className}));})()" },
+    { "op": "eval", "label": "X1_click_L02", "js": "(()=>{const a=[...document.querySelectorAll('#hd-main a')].find(a=>/^#L0\\d/.test(a.getAttribute('href')||'')); if(!a)return 'NOLINK'; const r=a.getBoundingClientRect(); a.click(); return {href:a.getAttribute('href'), size:{w:Math.round(r.width),h:Math.round(r.height)}};})()" },
+    { "op": "wait", "ms": 2200 },
+    { "op": "eval", "label": "X1_after", "js": "(()=>{const bar=document.querySelector('#alg-main .hd-ret'); const r=bar?bar.getBoundingClientRect():null; return {hash:location.hash, viewTitle:document.querySelector('#vtitle').innerText, crumb:document.querySelector('#alg-main .hd-crumb')?.innerText, retBar: bar?bar.innerText:null, retSize: r?{w:Math.round(r.width),h:Math.round(r.height)}:null, firstH2: document.querySelector('#alg-main .hd-ptitle')?.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-13-L02-from-31-1280.png" },
+    { "op": "eval", "label": "X2_click_back", "js": "(()=>{const bar=document.querySelector('#alg-main .hd-ret'); if(!bar)return 'NOBAR'; bar.click(); return 'clicked';})()" },
+    { "op": "wait", "ms": 2000 },
+    { "op": "eval", "label": "X2_after", "js": "(()=>{const el=document.getElementById('sec-3.1'); const r=el?el.getBoundingClientRect():null; return {hash:location.hash, viewTitle:document.querySelector('#vtitle').innerText, secTop:r?Math.round(r.top):null, scrollY:Math.round(window.scrollY), crumb:document.querySelector('#hd-main .hd-crumb')?.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-14-back-to-31-1280.png" },
+
+    { "op": "eval", "label": "O1_orphan_dom", "js": "({vGuide:document.querySelectorAll('#v-guide').length, guideAny:document.querySelectorAll('[id*=guide]').length, recite:document.querySelectorAll('.recite').length, reciteStat:document.querySelectorAll('#recite-stat').length, termsA:document.querySelectorAll('#terms-A').length, dicBtn:document.querySelectorAll('.dic-btn').length, lights:document.querySelectorAll('#lightbox').length, figFilter:document.querySelectorAll('#fig-filter').length, progressEl:document.querySelectorAll('[class*=progress]').length})" },
+    { "op": "eval", "label": "O2_recite_word", "js": "(()=>{const t=document.body.innerText; const hits=['复述','自测是否懂','四问','已懂','阅读进度'].map(w=>({w, n:(t.match(new RegExp(w,'g'))||[]).length})); const els=[...document.querySelectorAll('button,a,[role=button]')].filter(e=>/复述|已懂|标记为懂|继续上次/.test(e.innerText||'')).map(e=>({t:e.innerText.trim().slice(0,20), id:e.id, cls:e.className})); return {hits, els};})()" },
+    { "op": "eval", "label": "O3_records_api", "js": "fetch('/api/learn/records').then(r=>r.json()).then(d=>({keys:Object.keys(d), rows:(d.items||d.records||[]).length, sample:(d.items||d.records||[])[0]||null})).catch(e=>'ERR:'+e.message)", "await": true },
+    { "op": "eval", "label": "O4_search_inputs", "js": "(()=>{const ins=[...document.querySelectorAll('input,select,textarea')].filter(i=>i.offsetParent!==null); return {visibleInputs:ins.length, list:ins.map(i=>({type:i.type,id:i.id,ph:i.placeholder||'',w:Math.round(i.getBoundingClientRect().width)})), searchEls:[...document.querySelectorAll('[type=search],#q,#search,[class*=search]')].filter(e=>e.offsetParent!==null).length};})()" },
+    { "op": "eval", "label": "O5_global_shortcuts", "js": "({hasKeyHandler: !!window.onkeydown, hasCtrlF: (document.body.innerText.includes('Ctrl+F')||document.body.innerText.includes('Ctrl+F'))})" },
+    { "op": "console" }
+  ]
+}

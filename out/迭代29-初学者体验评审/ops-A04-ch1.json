@@ -1,0 +1,12 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 1800 },
+    { "op": "click", "text": "1\n第1章 相机与图像基础", "settle": 300 },
+    { "op": "click", "sel": ".hd-ch:nth-of-type(2)", "settle": 900 },
+    { "op": "eval", "label": "S3-after-open-hash", "js": "({hash:location.hash, h2:[...document.querySelectorAll('#body h2')].map(h=>h.innerText.replace(/\\s+/g,' ').slice(0,50))})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A03-ch1-top.png" },
+    { "op": "eval", "label": "S3-ch1-intro-text", "js": "document.querySelector('#body').innerText.slice(0,2200)" },
+    { "op": "eval", "label": "S3-ch1-sec-counts", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];return hs.map((h,i)=>{const nx=hs[i+1];let t='';let n=h.nextElementSibling;while(n&&n.tagName!=='H2'){t+=n.innerText+'\\n';n=n.nextElementSibling}return {sec:h.innerText.replace(/\\s+/g,' ').slice(0,40), chars:t.length, cards:(h.nextElementSibling?0:0)}})})()" }
+  ]
+}

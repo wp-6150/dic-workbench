@@ -1,0 +1,10 @@
+{
+  "port": 9361,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.3", "settle": 3500 },
+    { "op": "eval", "label": "sec13", "js": "(()=>{const s=document.querySelector('#sec-1.3')||document.querySelector('[data-sec=\"sec-1.3\"]'); if(!s)return 'NOSEC'; const t=s.querySelector('.hd-terms'); return {h3:s.querySelectorAll('h3').length, inlineTerms:s.querySelectorAll('.term').length, cardTerms:s.querySelectorAll('.card-term').length, hdTerms:t?t.innerText.slice(0,400):null, tail:s.innerText.slice(-500)};})()" },
+    { "op": "eval", "label": "termsBlockAny", "js": "({blocks:document.querySelectorAll('.hd-terms').length, txt:[...document.querySelectorAll('.hd-terms .t')].map(e=>e.innerText)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/exec-01-sec13-cards.png", "full": false }
+  ]
+}

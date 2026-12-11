@@ -1,0 +1,14 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.3", "settle": 2500 },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A09-s13-density.png" },
+    { "op": "eval", "label": "S3-1.3-visual-metrics", "js": "(()=>{const h=[...document.querySelectorAll('#body h2')].find(x=>/^1\\.3/.test(x.textContent));const box=h.parentElement;const ps=[...box.querySelectorAll('p')];return {h3in13:box.querySelectorAll('h3').length, paragraphs:ps.length, fontSize:getComputedStyle(ps[0]).fontSize, lineHeight:getComputedStyle(ps[0]).lineHeight, width:ps[0].getBoundingClientRect().width, firstParaChars:ps[0].innerText.length}})()" },
+    { "op": "eval", "label": "S6-inputs-and-tools", "js": "({bodyInputs:document.querySelectorAll('#body input,#body textarea,#body select').length, bodyButtons:[...document.querySelectorAll('#body button')].map(b=>b.innerText.trim()).slice(0,15), anySearch:document.querySelectorAll('input[type=search],.search-box,#search').length, termsPanel:document.querySelectorAll('#terms-A,.recite,[id^=terms-],.term-card').length})" },
+    { "op": "eval", "label": "S6-progress-storage", "js": "({ls:Object.keys(localStorage), ss:Object.keys(sessionStorage), hasSectionRead:JSON.stringify(localStorage).includes('section')||JSON.stringify(localStorage).includes('read')})" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#overview", "settle": 2000 },
+    { "op": "eval", "label": "S6-overview-text", "js": "document.querySelector('#body, #v-overview').innerText.slice(0,1500)" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A10-overview.png" },
+    { "op": "console" }
+  ]
+}

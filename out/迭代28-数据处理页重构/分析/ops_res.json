@@ -1,0 +1,18 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=res",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "label": "resources",
+      "js": "(()=>({imgs:[...document.images].map(i=>i.src.slice(0,90)+' w='+i.naturalWidth),res:performance.getEntriesByType('resource').map(e=>e.name.replace('http://127.0.0.1:8399','')+' t='+Math.round(e.transferSize))}))()"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-3.2", "settle": 3000 },
+    { "op": "eval", "label": "F1_math_1280", "js": "(()=>{const ms=[...document.querySelectorAll('#hd-main .math')]; return {count:ms.length, over: ms.filter(m=>m.scrollWidth>m.clientWidth+1).map(m=>({sw:m.scrollWidth,cw:m.clientWidth,t:m.innerText.slice(0,26)})), sample: ms.slice(0,3).map(m=>m.innerText.slice(0,60)), ltx:document.querySelectorAll('#hd-main .ltx, #hd-main [class^=ltx]').length};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-28-formula-1280.png" },
+    { "op": "viewport", "width": 390, "height": 844, "mobile": true },
+    { "op": "wait", "ms": 800 },
+    { "op": "eval", "label": "F2_math_390", "js": "(()=>{const ms=[...document.querySelectorAll('#hd-main .math')]; const t=document.querySelector('#hd-main table'); return {count:ms.length, over: ms.filter(m=>m.scrollWidth>m.clientWidth+1).map(m=>({sw:m.scrollWidth,cw:m.clientWidth,t:m.innerText.slice(0,20)})), docSW:document.documentElement.scrollWidth, docCW:document.documentElement.clientWidth, table:(t?{sw:t.scrollWidth,cw:Math.round(t.getBoundingClientRect().width),right:Math.round(t.getBoundingClientRect().right)}:null)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-29-formula-390.png" },
+    { "op": "console" }
+  ]
+}

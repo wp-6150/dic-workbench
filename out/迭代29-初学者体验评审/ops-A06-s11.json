@@ -1,0 +1,7 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S3-sec-lens", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];return hs.map((h,i)=>{let n=h.nextElementSibling;let t='';let cards=0,figs=0,tables=0,terms=[];while(n&&n.tagName!=='H2'){t+=n.innerText+'\\n';cards+=n.querySelectorAll?n.querySelectorAll('.term-card,.ncard,.card-term,[class*=term]').length:0;figs+=n.querySelectorAll?n.querySelectorAll('figure,img').length:0;tables+=n.querySelectorAll?n.querySelectorAll('table').length:0;if(n.querySelectorAll)n.querySelectorAll('[class*=term],[data-term]').forEach(x=>terms.push(x.innerText.slice(0,20)));n=n.nextElementSibling}return {sec:h.innerText.replace(/\\s+/g,' ').slice(0,30), chars:t.length, figs, tables, cards}})})()" },
+    { "op": "eval", "label": "S3-1.1-full", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];const i=hs.findIndex(h=>/1\\.1/.test(h.textContent));if(i<0)return 'NO';const h=hs[i];let n=h.nextElementSibling;const out=[h.innerText];while(n&&n.tagName!=='H2'){out.push(n.innerText);n=n.nextElementSibling}return out.join('\\n')})()" }
+  ]
+}

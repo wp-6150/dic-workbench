@@ -1,0 +1,25 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 390, "height": 844, "mobile": true },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 800 },
+    { "op": "reload", "settle": 3200 },
+    { "op": "eval", "label": "N0_fresh", "js": "({hash:location.hash, treeCls:document.querySelector('#hd-tree').className, treeW:Math.round(document.querySelector('#hd-tree').getBoundingClientRect().width), scrollY:Math.round(window.scrollY), docSW:document.documentElement.scrollWidth, docCW:document.documentElement.clientWidth})" },
+    { "op": "eval", "label": "N1_overflow_culprits", "js": "(()=>{const out=[]; document.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect(); if(r.width>0 && r.right>390.5 && out.length<12){out.push({tag:e.tagName, id:e.id, cls:(e.className||'').toString().slice(0,30), right:Math.round(r.right), w:Math.round(r.width), text:(e.innerText||'').slice(0,24).replace(/\\n/g,' ')});}}); return out;})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-18-mobile-390-fresh.png" },
+    { "op": "eval", "label": "N2_open_tree", "js": "(()=>{document.querySelector('[data-tree-toggle=\"hd-tree\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 600 },
+    { "op": "eval", "label": "N2_tree", "js": "(()=>{const t=document.querySelector('#hd-tree'); const r=t.getBoundingClientRect(); return {w:Math.round(r.width),h:Math.round(r.h||r.height),y:Math.round(r.y),cls:t.className, maxH:getComputedStyle(t).maxHeight, of:getComputedStyle(t).overflowY};})()" },
+    { "op": "eval", "label": "N3_close_tree", "js": "(()=>{document.querySelector('[data-tree-toggle=\"hd-tree\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 500 },
+    { "op": "eval", "label": "N4_open_fb", "js": "(()=>{const b=document.querySelector('#fb-open'); const r=b.getBoundingClientRect(); b.click(); return {btn:{w:Math.round(r.width),h:Math.round(r.height)}};})()" },
+    { "op": "wait", "ms": 900 },
+    { "op": "eval", "label": "N4_fb_state", "js": "(()=>{const m=document.querySelector('#fb-mask'); const box=m.querySelector('.modal'); const r=box.getBoundingClientRect(); const fields=[...m.querySelectorAll('.field')].map(f=>({label:f.querySelector('label')?.innerText.replace(/\\n/g,' '), req:!!f.querySelector('.req'), val:(f.querySelector('input,textarea,select')||{}).value||'', ph:(f.querySelector('input,textarea')||{}).placeholder||''})); return {maskOn:m.classList.contains('on'), modalW:Math.round(r.width), modalH:Math.round(r.height), modalTop:Math.round(r.top), viewH:window.innerHeight, scrollable: box.scrollHeight>box.clientHeight, fieldsCount:fields.length, fields:fields.slice(0,5), screenVal:document.querySelector('#fb-screen')?.value, activeEl:document.activeElement?.id};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-19-mobile-390-feedback.png" },
+    { "op": "eval", "label": "N5_fb_fit", "js": "(()=>{const m=document.querySelector('#fb-mask .modal'); const b=m.querySelector('.modal-b'); const f=m.querySelector('.modal-f'); const rb=b.getBoundingClientRect(), rf=f.getBoundingClientRect(); return {bodyH:Math.round(rb.height), footerBottom:Math.round(rf.bottom), viewH:window.innerHeight, footerVisible: rf.bottom<=window.innerHeight+1, bodyScroll: b.scrollHeight>b.clientHeight, bodyScrollH:Math.round(b.scrollHeight), bodyClientH:Math.round(b.clientHeight)};})()" },
+    { "op": "eval", "label": "N6_close_fb", "js": "(()=>{document.querySelector('#fb-mask [data-close=\"fb-mask\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 500 },
+    { "op": "eval", "label": "N6_after", "js": "({maskOn:document.querySelector('#fb-mask').classList.contains('on')})" },
+    { "op": "console" }
+  ]
+}

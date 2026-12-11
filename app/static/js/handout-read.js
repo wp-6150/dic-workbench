@@ -19,17 +19,58 @@
   function termsBlock(sec) {
     var list = termsOf(sec.title);
     if (!list.length) return '';
-    function rich(s) { return window.rich ? window.rich(s) : esc(s); }
+    /* 卡片的定义/通俗说里混着 $…$ 与 **粗体**。用 MD.inline 渲染（它按
+       $$…$$|$…$ 一次扫描交给 LTX，且要求输入已经 esc 过）；MD 不在时退回纯转义。
+       修前这里走的是 window.rich —— 它既不认 $…$，顶层 const 也没挂到 window，
+       于是 §2.4 的 12 张卡整段显示 `$P = K[R \\mid t]$`。 */
+    function rich(s) {
+      if (window.MD && MD.inline) return MD.inline(esc(s));
+      return window.rich ? window.rich(s) : esc(s);
+    }
     return '<div class="hd-terms"><div class="t">这一节的名词（' + list.length + ' 张）</div>'
       + list.map(function (t) {
-        var def = t['定义'] ? rich(t['定义']) : '';
-        var plain = t['通俗化解释'] ? rich(t['通俗化解释']) : '';
+        /* 生成层 terms.json 的字段是 def / plain（build_terms.py 输出的规范名）；
+           旧代码读的是手写层的中文键「定义」「通俗化解释」，于是卡片只剩标题。
+           两个名字都认，兼容旧数据，不再静默丢正文。 */
+        var def = t.def || t['定义'] ? rich(t.def || t['定义']) : '';
+        var plain = t.plain || t['通俗化解释'] ? rich(t.plain || t['通俗化解释']) : '';
         return '<div class="card-term"><div class="h">' + esc(t.term || t.id)
           + (t.en ? '<span class="en">' + esc(t.en) + '</span>' : '') + '</div>'
           + (def ? '<div class="f"><i>定义</i>' + def + '</div>' : '')
           + (plain ? '<div class="f"><i>通俗说</i>' + plain + '</div>' : '')
+          /* 2026-12-07：四问复述入口接到卡上。之前只有后端评分器（/api/learn/recite）
+             与一张没有载体的旧界面，71 张卡在页面上无处可答。默认折叠，不占版面。 */
+          + '<details class="recite-inline" data-term="' + esc(t.id) + '">'
+          + '<summary>复述这张卡（四问 · 离线评分）</summary>'
+          + '<div class="rq-grid">'
+          + [['q1', '它解决什么问题', '针对什么困难、不用它行不行'],
+             ['q2', '它怎样工作', '别人按你说的能自己推一遍'],
+             ['q3', '它什么时候会失败', '条件、边界、什么情况下不成立'],
+             ['q4', '它怎样迁移到你的课设任务', '挂到你自己的实验 / 数据 / 记录上']]
+              .map(function (q) {
+                return '<label class="rq"><b>' + q[1] + '</b><i>' + q[2] + '</i>'
+                  + '<textarea data-rq="' + q[0] + '" rows="2" placeholder="用自己的话写，照抄卡片不算"></textarea></label>';
+              }).join('')
+          + '</div><div class="rq-foot"><button type="button" class="btn sm primary" data-rec-go="1">提交复述</button>'
+          + '<span class="rq-hint">四项都过才记「已掌握」；评分全在本机算，不联网</span></div>'
+          + '<div class="rq-out" hidden></div></details>'
           + '</div>';
       }).join('') + '</div>';
+  }
+
+  /* 2026-12-07：route() 在 load() 之前跑，首屏渲染讲义时 STATE.terms 还是空的，
+     「这一节的名词」整块不会出现（71 张卡在数据里、页面上 0 张）。
+     这里在 bootstrap 到达后补一遍：只插入缺的块，不重画正文、不动滚动位置。 */
+  function paintTerms(root) {
+    root = root || $('#hd-main');
+    if (!root) return;
+    var secs = root.querySelectorAll('section.hd-part');
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].querySelector('.hd-terms')) continue;
+      var h2 = secs[i].querySelector('h2');
+      var html = termsBlock({ title: h2 ? h2.textContent : '' });
+      if (html) secs[i].insertAdjacentHTML('beforeend', html);
+    }
   }
 
   /* ---------------- 正文 ---------------- */
@@ -149,6 +190,7 @@
       HD.curCh = hit.ch.id;
       host.innerHTML = treeHTML(doc, HD.cur.hand);
       main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
+      paintTerms(main);
       wireImages(main);
       /* 2026-11-30（评审 P0-1）：交互图是懒加载的，扫描原本只挂在 hashchange 与点击上，
          首屏直接打开讲义时永远扫不到，画面里一直挂着「未自动载入」。渲染完就主动扫一次。 */
@@ -257,6 +299,7 @@
       HD.curChAlg = hit.ch.id;
       host.innerHTML = treeHTML(doc, HD.cur.alg);
       main.innerHTML = chapterHTML(doc, hit.ch, hit.sec.id);
+      paintTerms(main);
       wireImages(main);
       if (window.ARCHIFY_SCAN) window.ARCHIFY_SCAN();
       requestAnimationFrame(function () {
@@ -344,7 +387,7 @@
   /* 交出本片定义的名字。 */
   Object.assign(I, {
     termsOf: termsOf, termsBlock: termsBlock, rememberReturn: rememberReturn, retBarHTML: retBarHTML,
-    chapterHTML: chapterHTML, scrollToSec: scrollToSec, findSectionByMarkup: findSectionByMarkup, renderHandout: renderHandout,
+    chapterHTML: chapterHTML, scrollToSec: scrollToSec, findSectionByMarkup: findSectionByMarkup, renderHandout: renderHandout, paintTerms: paintTerms,
     nextSection: nextSection, prevSection: prevSection, sameKindAs: sameKindAs, rememberBack: rememberBack,
     renderAlgebra: renderAlgebra, onFrameClick: onFrameClick
   });

@@ -1,0 +1,19 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-0.1", "settle": 3000 },
+    { "op": "eval", "label": "embed", "js": "(()=>{const f=[...document.querySelectorAll('#hd-main iframe')]; return f.map(x=>({src:x.getAttribute('src'), w:x.clientWidth, h:x.clientHeight}));})()" },
+    { "op": "eval", "label": "embedFallback", "js": "[...document.querySelectorAll('#hd-main .archify-fallback')].map(e=>e.innerText.trim())" },
+    { "op": "eval", "label": "treeProgress", "js": "(()=>{const t=document.querySelector('#hd-tree'); const badges=[...t.querySelectorAll('.dot,.prog,.pill,.cnt')].slice(0,12).map(e=>({cls:e.className, txt:e.textContent.trim(), style:e.getAttribute('style')})); return badges;})()" },
+    { "op": "eval", "label": "guideApi", "js": "fetch('/api/guide').then(r=>r.json()).then(d=>({keys:Object.keys(d), read:(d.read||[]).length, sample:JSON.stringify(d).slice(0,300)}))", "await": true },
+
+    { "op": "viewport", "width": 390, "height": 844, "mobile": true },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.2", "settle": 2800 },
+    { "op": "eval", "label": "mobileState", "js": "({w:innerWidth, navVisible:getComputedStyle(document.querySelector('#nav')).display, navBox:document.querySelector('#nav').getBoundingClientRect().toJSON(), treeVisible:document.querySelector('#hd-tree')?getComputedStyle(document.querySelector('#hd-tree')).display:'none', scrollW:document.documentElement.scrollWidth, clientW:document.documentElement.clientWidth})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/12-mobile-390-handout.png", "full": false },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#overview", "settle": 2200 },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/13-mobile-390-overview.png" },
+    { "op": "console" }
+  ]
+}

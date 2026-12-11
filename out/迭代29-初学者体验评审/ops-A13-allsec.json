@@ -1,0 +1,7 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 1200 },
+    { "op": "eval", "label": "S5-all-secs", "js": "[...document.querySelectorAll('[data-sec]')].map(e=>e.dataset.sec+' :: '+e.innerText.replace(/\\s+/g,' ').slice(0,30))" }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2500 },
+    { "op": "eval", "label": "openApA", "js": "(()=>{const h=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /^附录/.test(e.textContent.trim())); h[0]&&h[0].click(); return 'x';})()" },
+    { "op": "wait", "ms": 600 },
+    { "op": "eval", "label": "openTable", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /名词卡总表/.test(e.textContent)); n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "eval", "label": "tableMetrics", "js": "(()=>{const t=document.querySelector('#hd-main table'); if(!t)return 'NOTABLE'; const r=t.getBoundingClientRect(); const th=[...t.querySelectorAll('thead th')].map(e=>({t:e.innerText.trim().slice(0,10), w:Math.round(e.getBoundingClientRect().width)})); const td=[...t.querySelectorAll('tbody tr:first-child td')].map(e=>({h:Math.round(e.getBoundingClientRect().height), w:Math.round(e.getBoundingClientRect().width)})); return {tableW:Math.round(r.width), wrapW:Math.round(t.parentElement.getBoundingClientRect().width), th, td, rows:t.querySelectorAll('tbody tr').length};})()" },
+    { "op": "eval", "label": "imgs", "js": "(()=>{const im=[...document.querySelectorAll('#hd-main img')]; return {n:im.length, broken:im.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.getAttribute('src'))};})()" },
+    { "op": "eval", "label": "anyRecite", "js": "({recite:document.querySelectorAll('.recite').length, reciteBtns:[...document.querySelectorAll('[data-recite-mode]')].length})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/09-apa-table-metrics-1280.png" },
+
+    { "op": "viewport", "width": 1920, "height": 1000 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-A.1", "settle": 2500 },
+    { "op": "eval", "label": "tableMetrics1920", "js": "(()=>{const t=document.querySelector('#hd-main table'); if(!t)return 'NOTABLE'; return {tableW:Math.round(t.getBoundingClientRect().width), th:[...t.querySelectorAll('thead th')].map(e=>({t:e.innerText.trim().slice(0,8), w:Math.round(e.getBoundingClientRect().width)}))};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/10-apa-table-1920.png" }
+  ]
+}

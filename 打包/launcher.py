@@ -79,21 +79,55 @@ def run_capture() -> None:
     web_capture.main()
 
 
-def main() -> None:
+def _version_line() -> str:
+    # 发出去的 exe 一堆同名文件，得能在菜单上看出手上这个是哪一版；
+    # 读不出来就少印一行 —— 版本号读失败不该变成打不开程序。
+    try:
+        import version
+        return "  版本 %s · 打包于 %s" % (version.APP_VERSION, version.build_date())
+    except Exception:
+        return "  版本：读不出来（app/version.py 不在包里）"
+
+
+def _print_menu() -> None:
     print("=" * 62)
     print("  DIC 课设工具")
+    print(_version_line())
     print("=" * 62)
     print("  1  工作台（看讲义、记实验、导入导出数据）")
     print("  2  采集台（接两台相机拍照 —— 先插好相机再选这个）")
     print("=" * 62)
-    try:
-        choice = input("输入 1 或 2，回车确认：").strip()
-    except (EOFError, KeyboardInterrupt):
-        choice = os.environ.get("DIC_CHOICE") or "1"
+
+
+def _run(choice: str) -> None:
     if choice == "2":
         run_capture()
     else:
         run_workbench()
+
+
+def _argv_choice(argv: list) -> str:
+    # app/api_update.py 生成的批处理用 start "" "%TARGET%" --workbench 重启新 exe，
+    # 那一刻没人在键盘前，所以带参数就必须跳过菜单。
+    for arg in argv:
+        if arg == "--workbench":
+            return "1"
+        if arg == "--capture":
+            return "2"
+    return ""
+
+
+def main() -> None:
+    direct = _argv_choice(sys.argv[1:])
+    if direct:
+        _run(direct)
+        return
+    _print_menu()
+    try:
+        choice = input("输入 1 或 2，回车确认：").strip()
+    except (EOFError, KeyboardInterrupt):
+        choice = os.environ.get("DIC_CHOICE") or "1"
+    _run(choice)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,9 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 2000 },
+    { "op": "eval", "label": "S3-element-at-pill", "js": "(()=>{const chain=[];let e=document.elementFromPoint(50,90);for(let i=0;i<5&&e;i++){const r=e.getBoundingClientRect();const s=getComputedStyle(e);chain.push({tag:e.tagName,cls:e.className,id:e.id,rect:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)],pos:s.position,z:s.zIndex,bg:s.backgroundColor,text:(e.innerText||'').slice(0,40)});e=e.parentElement}return chain})()" },
+    { "op": "eval", "label": "S3-scroll-then-at-pill", "js": "(()=>{window.scrollTo(0,400);const ch=[];for(const y of [60,90,120]){const e=document.elementFromPoint(50,y);const r=e.getBoundingClientRect();ch.push(y+': '+e.tagName+' '+e.className+' rect='+[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]+' txt='+(e.innerText||'').slice(0,30))}const p=[...document.querySelectorAll('#body p')].map(x=>{const q=x.getBoundingClientRect();return {y:Math.round(q.y),h:Math.round(q.height),t:x.innerText.slice(0,25)}}).filter(x=>x.y<140&&x.y>-200);return {ch, paras:p}})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A13-sticky-covered-text2.png" }
+  ]
+}

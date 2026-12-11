@@ -1,0 +1,16 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-3.1", "settle": 3200 },
+    { "op": "eval", "label": "Y1_click", "js": "(()=>{const a=[...document.querySelectorAll('#hd-main a')].find(a=>(a.getAttribute('href')||'')==='#L02'); if(!a)return 'NOLINK'; a.click(); return 'clicked';})()" },
+    { "op": "wait", "ms": 2200 },
+    { "op": "eval", "label": "Y1_after", "js": "(()=>{const bar=document.querySelector('#alg-main .hd-back')||document.querySelector('#alg-main .hd-ret'); const r=bar?bar.getBoundingClientRect():null; return {hash:location.hash, crumb:document.querySelector('#alg-main .hd-crumb')?.innerText, bar: bar?bar.innerText:null, barCls: bar?bar.className:null, barSize: r?{w:Math.round(r.width),h:Math.round(r.height),x:Math.round(r.x),y:Math.round(r.y)}:null, barTag: bar?bar.tagName:null, barHref: bar?bar.getAttribute('href'):null};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-13-L02-from-31-1280.png" },
+    { "op": "eval", "label": "Y2_click_back", "js": "(()=>{const bar=document.querySelector('#alg-main .hd-back')||document.querySelector('#alg-main .hd-ret'); if(!bar)return 'NOBAR'; bar.click(); return 'clicked';})()" },
+    { "op": "wait", "ms": 2000 },
+    { "op": "eval", "label": "Y2_after", "js": "(()=>{const el=document.getElementById('sec-3.1'); const r=el?el.getBoundingClientRect():null; const h2=el?el.querySelector('.hd-ptitle'):null; return {hash:location.hash, viewTitle:document.querySelector('#vtitle').innerText, secTop:r?Math.round(r.top):null, h2Top:h2?Math.round(h2.getBoundingClientRect().top):null, scrollY:Math.round(window.scrollY), crumb:document.querySelector('#hd-main .hd-crumb')?.innerText, anyRetBar: !!document.querySelector('#hd-main .hd-ret, #hd-main .hd-back')};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-14-back-to-31-1280.png" },
+    { "op": "console" }
+  ]
+}

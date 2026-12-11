@@ -1,0 +1,11 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S2-headings-in-chapter0", "js": "[...document.querySelectorAll('#body h2')].map(h=>({id:h.id,t:h.innerText.replace(/\\s+/g,' ').trim().slice(0,60)}))" },
+    { "op": "eval", "label": "S2-any-start-cta", "js": "({btns:[...document.querySelectorAll('button,a')].map(e=>(e.innerText||'').trim()).filter(t=>t&&/开始|入门|第一次|新手|推荐|先读|路线/.test(t)).slice(0,30), topbar:document.querySelector('#vsub')?.textContent})" },
+    { "op": "click", "text": "0.4 这本书怎么读", "settle": 900 },
+    { "op": "eval", "label": "S2-s04-text", "js": "(()=>{const h=[...document.querySelectorAll('#body h2')].find(x=>/0.4/.test(x.innerText));if(!h)return 'NOH';let n=h.nextElementSibling;const out=[h.innerText];while(n&&n.tagName!=='H2'){out.push(n.innerText);n=n.nextElementSibling}return out.join('\\n').slice(0,3000)})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A02-s04-howtoread.png" },
+    { "op": "eval", "label": "S2-current-hash-and-active", "js": "({hash:location.hash, active:[...document.querySelectorAll('.on,.active')].map(e=>e.className+'|'+e.innerText.slice(0,30)).slice(0,8)})" }
+  ]
+}

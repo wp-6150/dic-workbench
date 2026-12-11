@@ -1,0 +1,9 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S4-17-text-closed", "js": "(()=>{const hs=[...document.querySelectorAll('#body h2')];const h=hs.find(x=>/^1\\.7/.test(x.textContent));let n=h.nextElementSibling;const o=[h.innerText];while(n&&n.tagName!=='H2'){o.push(n.innerText);n=n.nextElementSibling}return o.join('\\n')})()" },
+    { "op": "eval", "label": "S4-details-structure", "js": "(()=>{const ds=[...document.querySelectorAll('#body details')];return {count:ds.length, items:ds.map((d,i)=>({i, summary:d.querySelector('summary')?.innerText.trim().slice(0,40), open:d.open, bodyLen:(d.open?d.innerText.length:0), hasInput:!!d.querySelector('input,textarea,select,button')}))}})()" },
+    { "op": "eval", "label": "S4-any-input-in-page", "js": "({inputs:document.querySelectorAll('#body input, #body textarea').length, buttons:[...document.querySelectorAll('#body button')].map(b=>b.innerText.trim()).slice(0,20)})" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A05-selfcheck-closed.png" }
+  ]
+}

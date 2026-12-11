@@ -1,0 +1,21 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 3000 },
+    { "op": "eval", "label": "C1_before", "js": "(()=>{const box=document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"] + .hd-secs'); const r=box.getBoundingClientRect(); return {display:getComputedStyle(box).display, h:Math.round(r.height), chText:document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]').innerText.replace(/\\n/g,' '), hasCaret:!!document.querySelector('#hd-tree .hd-ch .caret'), cls:document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]').className};})()" },
+    { "op": "eval", "label": "C2_collapse", "js": "(()=>{document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 700 },
+    { "op": "eval", "label": "C3_after", "js": "(()=>{const box=document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"] + .hd-secs'); const r=box.getBoundingClientRect(); return {display:getComputedStyle(box).display, h:Math.round(r.height), chClass:document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]').className, stillInCh1:document.querySelector('#hd-main .hd-ptitle')?.innerText};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-25-tree-collapsed-1280.png" },
+    { "op": "eval", "label": "C4_expand_again", "js": "(()=>{document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 900 },
+    { "op": "eval", "label": "C5_expanded", "js": "(()=>{const box=document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"] + .hd-secs'); return {display:getComputedStyle(box).display, h:Math.round(box.getBoundingClientRect().height), hasCaret:!!document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"] .caret'), marker:getComputedStyle(document.querySelector('#hd-tree .hd-ch[data-ch=\"ch1\"]'),'::before').content};})()" },
+    { "op": "eval", "label": "C6_zero_chapter", "js": "(()=>{const row=document.querySelector('#hd-tree .hd-ch[data-ch=\"ch0\"]'); const badge=row.querySelector('.no'); return {rowText:row.innerText.replace(/\\n/g,' '), badgeText:badge.innerText, badgeW:Math.round(badge.getBoundingClientRect().width), badgeH:Math.round(badge.getBoundingClientRect().height), title:row.getAttribute('title'), aria:row.getAttribute('aria-label')};})()" },
+    { "op": "eval", "label": "C7_vol_labels", "js": "(()=>{return [...document.querySelectorAll('#hd-tree .hd-vol')].map(v=>({t:v.innerText.replace(/\\n/g,' '), n:v.querySelector('.n')?.innerText, chapters:[...v.nextElementSibling.querySelectorAll('.hd-ch')].length}));})()" },
+    { "op": "eval", "label": "C8_search_any", "js": "(()=>{const views=['overview','handout','algebra','calib']; const res={}; views.forEach(v=>{const s=document.getElementById('v-'+v); res[v]={inputs:s.querySelectorAll('input,select,textarea').length, text:/搜索|查找|检索/.test(s.innerText)};}); return {res, bodySearchWord:(document.body.innerText.match(/搜索|查找|检索/g)||[]).length};})()" },
+    { "op": "eval", "label": "C9_term_lookup", "js": "(()=>{const t=document.querySelector('#hd-main .term'); const links=t?t.querySelectorAll('a').length:0; const cur=t?getComputedStyle(t).cursor:null; return {termCount:document.querySelectorAll('#hd-main .term').length, linksInside:links, cursor:cur, hasTitle:t?t.getAttribute('title'):null, tabIndex:t?t.tabIndex:null, termrefCount:document.querySelectorAll('#hd-main .termref').length, termrefTabIndex:document.querySelector('#hd-main .termref')?.tabIndex};})()" },
+    { "op": "eval", "label": "C10_prevnext", "js": "(()=>{const p=document.querySelector('.hd-prev'), n=document.querySelector('.hd-next'); const rf=(e)=>{if(!e)return null; const r=e.getBoundingClientRect(); return {t:e.innerText.trim().slice(0,40), w:Math.round(r.width), h:Math.round(r.height), y:Math.round(r.y)};}; return {prev:rf(p), next:rf(n), nextPos: n?getComputedStyle(n).position:null};})()" },
+    { "op": "console" }
+  ]
+}

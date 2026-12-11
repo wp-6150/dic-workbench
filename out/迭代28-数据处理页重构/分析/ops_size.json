@@ -1,0 +1,51 @@
+{
+  "port": 9433,
+  "ops": [
+    {
+      "op": "viewport",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "op": "goto",
+      "url": "http://127.0.0.1:8399/process?v=f3",
+      "settle": 2500
+    },
+    {
+      "op": "eval",
+      "await": true,
+      "label": "pick-a",
+      "js": "(async()=>{const s=document.getElementById('sess');s.value='20261201T160953_5_R0L2';onSess();for(let i=0;i<80;i++){if(document.querySelectorAll('#frames .frame').length)break;await new Promise(r=>setTimeout(r,200));}await new Promise(r=>setTimeout(r,4000));return 1;})()"
+    },
+    {
+      "op": "eval",
+      "label": "m1280b",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];const fr=document.getElementById('frames');return {page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,left:{sh:L.scrollHeight,ch:L.clientHeight,over:L.scrollHeight-L.clientHeight},right:{sh:R.scrollHeight,ch:R.clientHeight,over:R.scrollHeight-R.clientHeight},frames:{sh:fr.scrollHeight,ch:fr.clientHeight},stats:{sh:document.getElementById('stats').scrollHeight,ch:document.getElementById('stats').clientHeight},high:{sh:document.getElementById('highTable').scrollHeight,ch:document.getElementById('highTable').clientHeight}};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-1280x720-default.png"
+    },
+    {
+      "op": "viewport",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "op": "wait",
+      "ms": 900
+    },
+    {
+      "op": "eval",
+      "label": "m2560b",
+      "js": "(()=>{const L=document.querySelectorAll('.col')[0],R=document.querySelectorAll('.col')[1];const fr=document.getElementById('frames');return {page:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,left:{sh:L.scrollHeight,ch:L.clientHeight,over:L.scrollHeight-L.clientHeight},right:{sh:R.scrollHeight,ch:R.clientHeight,over:R.scrollHeight-R.clientHeight},frames:{sh:fr.scrollHeight,ch:fr.clientHeight},stats:{sh:document.getElementById('stats').scrollHeight,ch:document.getElementById('stats').clientHeight},high:{sh:document.getElementById('highTable').scrollHeight,ch:document.getElementById('highTable').clientHeight}};})()"
+    },
+    {
+      "op": "shot",
+      "path": "out\\\\迭代28-数据处理页重构\\\\evidence\\\\p-2560x1440.png"
+    },
+    {
+      "op": "console"
+    }
+  ]
+}

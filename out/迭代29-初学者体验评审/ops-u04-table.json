@@ -1,0 +1,24 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-A.1", "settle": 3200 },
+    { "op": "eval", "label": "A1_wrap", "js": "(()=>{const t=document.querySelector('#hd-main table'); if(!t)return 'NOTABLE'; let p=t.parentElement; const box=[]; while(p&&p!==document.body){box.push({tag:p.tagName, cls:p.className, cw:p.clientWidth, sw:p.scrollWidth, ox:getComputedStyle(p).overflowX}); p=p.parentElement;} return {tableW:Math.round(t.getBoundingClientRect().width), tableSW:t.scrollWidth, cols:t.querySelectorAll('thead th').length, rows:t.querySelectorAll('tbody tr').length, ancestors:box.slice(0,6)};})()" },
+    { "op": "eval", "label": "A1_colw", "js": "(()=>{const t=document.querySelector('#hd-main table'); const hs=[...t.querySelectorAll('thead th')]; return hs.map(h=>({t:h.innerText.trim(), w:Math.round(h.getBoundingClientRect().width)}));})()" },
+    { "op": "eval", "label": "A1_rowh", "js": "(()=>{const t=document.querySelector('#hd-main table'); const tr=t.querySelectorAll('tbody tr'); const h=[...tr].slice(0,6).map(r=>Math.round(r.getBoundingClientRect().height)); return {first6:h, max:Math.round(Math.max(...[...tr].map(r=>r.getBoundingClientRect().height)))};})()" },
+    { "op": "eval", "label": "A1_font", "js": "(()=>{const t=document.querySelector('#hd-main table'); return {fs:getComputedStyle(t).fontSize, thfs:getComputedStyle(t.querySelector('thead th')).fontSize, tdPad:getComputedStyle(t.querySelector('tbody td')).padding, tableLayout:getComputedStyle(t).tableLayout, wordBreak:getComputedStyle(t.querySelector('tbody td')).wordBreak};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-10-apa-table-1280.png" },
+    { "op": "viewport", "width": 1440, "height": 900 },
+    { "op": "wait", "ms": 600 },
+    { "op": "eval", "label": "A2_1440", "js": "(()=>{const t=document.querySelector('#hd-main table'); const hs=[...t.querySelectorAll('thead th')]; const tr=t.querySelectorAll('tbody tr'); return {tableW:Math.round(t.getBoundingClientRect().width), cols:hs.map(h=>Math.round(h.getBoundingClientRect().width)), firstRowH:Math.round(tr[0].getBoundingClientRect().height)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-11-apa-table-1440.png" },
+    { "op": "viewport", "width": 1920, "height": 1000 },
+    { "op": "wait", "ms": 600 },
+    { "op": "eval", "label": "A3_1920", "js": "(()=>{const t=document.querySelector('#hd-main table'); const hs=[...t.querySelectorAll('thead th')]; const tr=t.querySelectorAll('tbody tr'); const r=t.getBoundingClientRect(); return {tableW:Math.round(r.width), tableH:Math.round(r.height), docW:document.documentElement.clientWidth, cols:hs.map(h=>Math.round(h.getBoundingClientRect().width)), firstRowH:Math.round(tr[0].getBoundingClientRect().height)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-12-apa-table-1920.png" },
+    { "op": "eval", "label": "A4_legends", "js": "(()=>{const t=document.querySelector('#hd-main table'); return {caption: t.querySelector('caption')?t.querySelector('caption').innerText:null, before: t.previousElementSibling?t.previousElementSibling.innerText.slice(0,200):null};})()" },
+    { "op": "eval", "label": "A5_term_blocks", "js": "(()=>{const ts=[...document.querySelectorAll('#hd-main .term')]; return {inlineTermCount:ts.length, headText: ts[0]?ts[0].innerText.slice(0,200):null, summaryCount:document.querySelectorAll('#hd-main details').length};})()" },
+    { "op": "eval", "label": "A6_related_sections", "js": "(()=>{const out=[]; document.querySelectorAll('#hd-main .hd-ptitle').forEach(h=>out.push(h.innerText)); return out;})()" },
+    { "op": "console" }
+  ]
+}

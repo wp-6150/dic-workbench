@@ -1,0 +1,20 @@
+{
+  "port": 9361,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/", "settle": 600 },
+    { "op": "reload", "settle": 3500 },
+    { "op": "eval", "label": "ch0", "js": "({firstCallout:document.querySelector('#hd-main .callout')?.innerText.slice(0,120), routeTable:(document.querySelector('#hd-main')?.innerText.match(/表 0-4[\\s\\S]{0,60}/)||[''])[0]})" },
+    { "op": "eval", "label": "clickStart", "js": "(()=>{const a=[...document.querySelectorAll('#hd-main a')].find(x=>/§1.1–§1.5/.test(x.textContent)); if(!a)return 'NOLINK'; a.click(); return a.getAttribute('href');})()" },
+    { "op": "wait", "ms": 1200 },
+    { "op": "eval", "label": "afterStart", "js": "({hash:location.hash, h2:document.querySelector('#hd-main .hd-part h2')?.innerText, top:document.querySelector('#hd-main .hd-part h2')?.getBoundingClientRect().top})" },
+    { "op": "eval", "label": "s13", "js": "(()=>{const s=[...document.querySelectorAll('section.hd-part')].find(x=>x.id==='sec-1.3'); if(!s)return 'NOSEC'; return {h3:s.querySelectorAll('h3').length, terms:s.querySelectorAll('.card-term').length, hasOptical:s.innerText.includes('光学倍率指像尺寸与物尺寸之比'), hasSquare:s.innerText.includes('平方成正比'), subs:s.querySelectorAll('h3').length};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/exec-05-sec13-h3.png" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.7", "settle": 2200 },
+    { "op": "eval", "label": "q2", "js": "(()=>{const d=[...document.querySelectorAll('details.chk')][1]; d.open=true; const a=d.querySelector('a[href=\"#sec-1.3\"]'); return {hasLink:!!a, text:d.innerText.slice(0,160)};})()" },
+    { "op": "eval", "label": "ch1intro", "js": "(()=>{const t=document.body.innerText; return {no8:t.includes('共 8 篇'), newLine:t.includes('本章不需要线代'), sec115:t.includes('§1.1–§1.5 不出现任何矩阵运算')};})()" },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-F1", "settle": 2200 },
+    { "op": "eval", "label": "f1", "js": "(()=>{const s=[...document.querySelectorAll('section.hd-part')].find(x=>x.id==='sec-F1'); return {pre:s.innerText.includes('前置 ·'), ans:s.innerText.includes('答案位置 ·'), firstNote:s.querySelector('.note')?.innerText.slice(0,80)};})()" },
+    { "op": "console" }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "05a34785-2b3a-451a-8993-3ea36082db69",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "D:\\daxue\\毕设\\DIC课设工作台\\.archify\\dataflow-algo-pipeline-20261203-221624\\candidate.json",
+  "output": "D:\\daxue\\毕设\\DIC课设工作台\\handouts\\图示\\本软件算法链路-交互版.html",
+  "specification": {
+    "sha256": "f3e3eb965e897d58a8d9c73c3b68dd40aae790854da443e8b4a12471cf352b1a",
+    "bytes": 14440
+  },
+  "artifact": {
+    "sha256": "898c20bad28466dfebcffaa89497269e039f60982b07845e1370dcb7a1cdd1e6",
+    "bytes": 938003
+  }
+}

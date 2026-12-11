@@ -1,0 +1,11 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#algebra!L01-what", "settle": 2500 },
+    { "op": "eval", "label": "S5-L01-render", "js": "({vt:document.querySelector('#vtitle')?.textContent, len:document.querySelector('#body').innerText.length, head:document.querySelector('#body').innerText.slice(0,400), hasErr:/读不出来|Failed to fetch/.test(document.querySelector('#body').innerText)})" },
+    { "op": "eval", "label": "S5-L01-headings", "js": "[...document.querySelectorAll('#body h2,#body h3')].map(h=>h.innerText.replace(/\\s+/g,' ').slice(0,40))" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/A18-L01-1280.png" },
+    { "op": "eval", "label": "S5-L01-backlink", "js": "[...document.querySelectorAll('a,button')].map(e=>e.innerText.trim()).filter(t=>/返回|讲义/.test(t)).slice(0,5)" }
+  ]
+}

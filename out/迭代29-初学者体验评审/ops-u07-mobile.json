@@ -1,0 +1,23 @@
+{
+  "port": 9352,
+  "ops": [
+    { "op": "viewport", "width": 390, "height": 844, "mobile": true },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout!sec-1.1", "settle": 3200 },
+    { "op": "eval", "label": "M0_overflow", "js": "({docSW:document.documentElement.scrollWidth, docCW:document.documentElement.clientWidth, bodySW:document.body.scrollWidth, over:document.documentElement.scrollWidth-document.documentElement.clientWidth})" },
+    { "op": "eval", "label": "M1_title", "js": "(()=>{const t=document.querySelector('#vtitle'); const r=t.getBoundingClientRect(); const cs=getComputedStyle(t); return {text:t.innerText, w:Math.round(r.width), sw:t.scrollWidth, cw:t.clientWidth, clipped:t.scrollWidth>t.clientWidth+1, overflow:cs.overflow, textOverflow:cs.textOverflow, whiteSpace:cs.whiteSpace, sub:document.querySelector('#vsub').innerText, subVisible:document.querySelector('#vsub').getBoundingClientRect().width>0, topH:Math.round(document.querySelector('.top').getBoundingClientRect().height)};})()" },
+    { "op": "eval", "label": "M2_buttons", "js": "(()=>{const sel=['#nav-btn','[data-tree-toggle=\"hd-tree\"]','#fb-open','#theme-btn','#dossier-btn','.hd-sec','.hd-ch','summary']; const out={}; sel.forEach(s=>{const e=document.querySelector(s); if(!e){out[s]='MISSING';return;} const r=e.getBoundingClientRect(); out[s]={w:Math.round(r.width),h:Math.round(r.height),visible:r.width>0&&r.height>0};}); return out;})()" },
+    { "op": "eval", "label": "M3_tree", "js": "(()=>{const t=document.querySelector('#hd-tree'); const r=t.getBoundingClientRect(); return {w:Math.round(r.width),h:Math.round(r.height),cls:t.className, navW:Math.round(document.querySelector('#nav').getBoundingClientRect().width), navCls:document.querySelector('#nav').className, narrowLabel:document.querySelector('[data-tree-cur=\"hd-tree\"]')?.innerText};})()" },
+    { "op": "eval", "label": "M4_body_layout", "js": "(()=>{const m=document.querySelector('#hd-main'); const r=m.getBoundingClientRect(); const p=document.querySelector('#hd-main .hd-body p'); const pr=p?p.getBoundingClientRect():null; return {mainW:Math.round(r.width), mainX:Math.round(r.x), paraW:pr?Math.round(pr.width):null, fs: p?getComputedStyle(p).fontSize:null, lh: p?getComputedStyle(p).lineHeight:null, tableOverflow: (()=>{const t=document.querySelector('#hd-main table'); return t?{sw:t.scrollWidth, cw:Math.round(t.getBoundingClientRect().width)}:'notable';})()};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-15-mobile-390-handout.png" },
+    { "op": "eval", "label": "M5_open_nav", "js": "(()=>{document.querySelector('#nav-btn').click(); return 'clicked';})()" },
+    { "op": "wait", "ms": 800 },
+    { "op": "eval", "label": "M5_nav_after", "js": "(()=>{const n=document.querySelector('#nav'); const r=n.getBoundingClientRect(); const items=[...document.querySelectorAll('.nav-i')].map(e=>({t:e.querySelector('.lbl').innerText, h:Math.round(e.getBoundingClientRect().height), w:Math.round(e.getBoundingClientRect().width)})); return {navW:Math.round(r.width), navH:Math.round(r.height), x:Math.round(r.x), cls:n.className, items, fbBtn:(()=>{const b=document.querySelector('#fb-open'); const br=b.getBoundingClientRect(); return {w:Math.round(br.width),h:Math.round(br.height),x:Math.round(br.x),y:Math.round(br.y)};})()};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-16-mobile-390-nav.png" },
+    { "op": "eval", "label": "M6_open_tree", "js": "(()=>{document.querySelector('[data-tree-toggle=\"hd-tree\"]').click(); return 1;})()" },
+    { "op": "wait", "ms": 700 },
+    { "op": "eval", "label": "M6_tree_after", "js": "(()=>{const t=document.querySelector('#hd-tree'); const r=t.getBoundingClientRect(); return {w:Math.round(r.width),h:Math.round(r.height),y:Math.round(r.y),secH:Math.round(document.querySelector('#hd-tree .hd-sec')?.getBoundingClientRect().height||0),chH:Math.round(document.querySelector('#hd-tree .hd-ch')?.getBoundingClientRect().height||0)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/u-17-mobile-390-tree.png" },
+    { "op": "eval", "label": "M7_overflow_after", "js": "({docSW:document.documentElement.scrollWidth, docCW:document.documentElement.clientWidth})" },
+    { "op": "console" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "port": 9351,
+  "ops": [
+    { "op": "eval", "label": "S5-toc-dom", "js": "[...document.querySelectorAll('[data-sec],[data-part],.hd-ch,.hd-part,.hd-sec')].slice(0,40).map(e=>({tag:e.tagName, cls:e.className, ds:JSON.stringify(e.dataset), t:e.innerText.replace(/\\s+/g,' ').slice(0,40)}))" }
+  ]
+}

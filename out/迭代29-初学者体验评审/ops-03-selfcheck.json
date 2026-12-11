@@ -1,0 +1,17 @@
+{
+  "port": 9341,
+  "ops": [
+    { "op": "viewport", "width": 1280, "height": 800 },
+    { "op": "goto", "url": "http://127.0.0.1:8770/#handout", "settle": 2500 },
+    { "op": "eval", "label": "clickCh1", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /第1章/.test(e.textContent)); if(!n.length) return 'NOTREE'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/03-ch1-top-1280.png" },
+    { "op": "eval", "label": "termcards", "js": "[...document.querySelectorAll('#hd-main .term, #hd-main .card-term, #hd-main [data-term]')].map(e=>({cls:e.className, txt:e.innerText.slice(0,120)}))" },
+    { "op": "eval", "label": "secLink17", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /1\\.7/.test(e.textContent)); return n.map(e=>e.textContent.trim());})()" },
+    { "op": "eval", "label": "click17", "js": "(()=>{const n=[...document.querySelectorAll('#hd-tree *')].filter(e=>e.children.length===0 && /1\\.7/.test(e.textContent)); if(!n.length) return 'NO17'; n[0].click(); return 'OK';})()" },
+    { "op": "wait", "ms": 1500 },
+    { "op": "eval", "label": "selfcheck", "js": "(()=>{const s=document.querySelector('#hd-main .sec.on')||document.querySelector('#hd-main'); const t=[...s.querySelectorAll('.chk, .selfcheck, .quiz')].map(d=>({sum:d.querySelector('summary')?.innerText, body:d.innerText.slice(0,400)})); return {sectionTitle:document.querySelector('#hd-main h1,#hd-main h2')?.innerText, n:t.length, first:t.slice(0,3)};})()" },
+    { "op": "shot", "path": "D:/daxue/毕设/DIC课设工作台/out/迭代29-初学者体验评审/evidence/04-ch1-selfcheck-1280.png" },
+    { "op": "console" }
+  ]
+}

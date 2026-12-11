@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\daxue\\毕设\\DIC课设工作台\\.archify\\dataflow-algo-pipeline-20261203-221624\\candidate.json",
+    "sha256": "f3e3eb965e897d58a8d9c73c3b68dd40aae790854da443e8b4a12471cf352b1a",
+    "bytes": 14440
+  },
+  "artifact": {
+    "path": "D:\\daxue\\毕设\\DIC课设工作台\\handouts\\图示\\本软件算法链路-交互版.html",
+    "sha256": "898c20bad28466dfebcffaa89497269e039f60982b07845e1370dcb7a1cdd1e6",
+    "bytes": 938003
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\daxue\\毕设\\DIC课设工作台\\handouts\\图示\\本软件算法链路-交互版.finalize.json",
+    "summaryReceipt": "D:\\daxue\\毕设\\DIC课设工作台\\handouts\\图示\\本软件算法链路-交互版.finalize-summary.json",
+    "browserCheckReceipt": "D:\\daxue\\毕设\\DIC课设工作台\\handouts\\图示\\本软件算法链路-交互版.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.0",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "severity": "normal",
+    "summary": "Defaults Explainer to lightweight offer mode with opt-in proactive and opt-out on-demand, and links contributor card replies to archify.si.",
+    "checkedAt": "2026-12-03T14:16:44.680Z",
+    "source": "network",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.0 → 3.3.4. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6686,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "rebatch",
+            "from": "recalc",
+            "to": "mono",
+            "label": "整批重算",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 4,
+          "stretch": 1.334,
+          "directCorridorBlockers": [
+            {
+              "id": "stereo",
+              "label": "双目标定",
+              "box": [
+                689,
+                242,
+                112,
+                58
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

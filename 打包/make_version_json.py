@@ -40,6 +40,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="按当前 exe 生成 version.json")
     ap.add_argument("--notes", default="", help="给同学看的一句话（这次改了什么）")
     ap.add_argument("--download", default="", help="自定义下载地址；默认按 Releases 的规则拼")
+    ap.add_argument("--asset-name", default="",
+                    help="附件在 Releases 里实际叫的名字（默认用本地文件名）。"
+                         "中文名经上传接口会被改成 ASCII，传完看一眼实际叫什么再填这里")
     args = ap.parse_args()
 
     if not os.path.isfile(EXE):
@@ -47,8 +50,9 @@ def main() -> int:
         return 2
     ver = version.APP_VERSION
     name = os.path.basename(EXE)
+    asset = args.asset_name or name
     url = args.download or ("https://github.com/%s/releases/download/v%s/%s"
-                            % (version.repo_name(), ver, quote(name)))
+                            % (version.repo_name(), ver, quote(asset)))
     data = {
         "version": ver,
         "date": version.build_date()[:10] if version.build_date()[:1].isdigit() else "",
@@ -65,6 +69,7 @@ def main() -> int:
     print("  下载地址 %s" % url)
     print("接着做两步：")
     print("  1  把 %s 传到仓库 Releases 里，Tag 写 v%s" % (name, ver))
+    print("     （传完确认附件实际叫什么；中文名会被改成 ASCII，那就用 --asset-name 指回来）")
     print("  2  提交并推送 version.json（同学点「检测更新」就读它）")
     return 0
 

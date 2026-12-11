@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 本地 markdown；本仓库是 git 仓库但**没有 remote**。详见 `docs/agents/issue-tracker.md`。
+Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 本地 markdown；远端仓库以 `git remote -v` 为准。详见 `docs/agents/issue-tracker.md`。
 
 ### Triage labels
 
@@ -23,7 +23,8 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 
 **提交前闸门**：`.githooks/pre-commit`（`git config core.hooksPath .githooks` 已配好）会拦三类东西 ——
 手写源里超过 20 KB 的单个文本文件、密钥类文件（.env / *.pem / *secret*）、超过 5 MB 的二进制。
-基线里只剩 `app/db.py` 一个例外（建表、迁移、`schema_version` 必须同处一个文件，`smoke_static` 还直接读它数表数）；其余手写源都已在 20 KB 以下。
+闸门管 `app/ scripts/ content/ docs/ .scratch/ 采集台/ 标定/` 七个目录（2026-12-09 补上后两个，此前它们整个漏检）。
+已经超标的文件按实际大小登记成棘轮，**只准变小**：`app/db.py`（建表、迁移、`schema_version` 必须同处一文件，`smoke_static` 还直接读它数表数）、`采集台/process_page.html`、`采集台/process_api.py`、`标定/calib_cli.py`。新增文件不得援引这份名单。
 明知故犯用 `--no-verify`，并在提交说明里写原因。
 **被钩子拒了不要拿 `--no-verify` 蒙过去**：报错里写着这个文件多大，按功能拆成几个文件再提交。
 

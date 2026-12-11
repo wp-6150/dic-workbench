@@ -67,7 +67,22 @@ def _proxy_from_registry() -> str:
     return raw.strip()
 
 
+def _ascii_url(url: str) -> str:
+    """把非 ASCII 字符转成 %XX。
+
+    GitHub 上那个 exe 叫 DIC工具.exe，清单里的下载地址带着中文 —— urllib 只吃 ASCII 地址，
+    不转就会在发请求前抛 UnicodeEncodeError（命令行里 curl 会自动帮你转，所以这条只在这里）。
+    """
+    try:
+        url.encode("ascii")
+        return url
+    except UnicodeEncodeError:
+        from urllib.parse import quote
+        return quote(url, safe=":/?#[]@!$&'()*+,;=%")
+
+
 def _open(url: str, timeout: float, retry_proxy: bool = True):
+    url = _ascii_url(url)
     try:
         return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
     except Exception:

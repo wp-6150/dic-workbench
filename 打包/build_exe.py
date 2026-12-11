@@ -165,7 +165,7 @@ def main() -> int:
     print("发新版三步：")
     print("  1  改 app/version.py 的 APP_VERSION")
     print("  2  把新 exe 传到公开仓库的 Releases")
-    print("  3  改仓库里 version.json 的 version / size / sha256 / download")
+    print("  3  跑 打包\\make_version_json.py 生成 version.json，再提交推送")
     return 0
 
 

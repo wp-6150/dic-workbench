@@ -18,7 +18,7 @@ import paths
 
 APP_VERSION = "1.0.0"
 
-DEFAULT_REPO = "wp-6150/dic-workbench-releases"
+DEFAULT_REPO = "wp-6150/dic-workbench"   # 公开仓库：同学那台电脑匿名就能读
 
 # 同一个清单的三个入口，按「快 → 慢 → 镜像」排：raw 直连最快，镜像兜住被墙的情况。
 _URLS = (

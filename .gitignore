@@ -80,9 +80,41 @@ auth.json
 打包/*.spec
 打包/_*/
 
+# 打包脚本每次盖的版本戳（app/version.py 的 build_date() 读它）—— 生成物，
+# 入库只会让没打包的机器读到别人的日期
+app/_build_stamp.py
+
 # 测试脚本会在这里铺无头浏览器 profile（gettempdir 在本机会退回当前目录）—— 全是缓存，不许入库
 dic_layout_regression/
 dic_probe_prof/
 dic-test-edge-*/
 dic-test-*.log
 undefined/
+
+# ---- 2026-12-11 上传前整理：跑一次就长一批的东西，一律不入库 ----
+# 测试与装包在仓库根目录留下的临时目录（名字带随机后缀，每跑一次测试就新建一批）
+/pip-*/
+/t11_*/
+/t5_*/
+/t_old_*/
+/calibver-*/
+
+# agent 工具在本机留下的状态（体验迭代小队、绘图流水线），与项目内容无关
+.agent-teams/
+.archify/
+.scratch/team-calib/
+out/team-calib/
+
+# 跑服务、截图留下的日志与一次性文档备份
+out/_*.log
+out/_docs-backup/
+
+# 一次性排查产物：那天为「标定结果对不上」现写的 23 个探针脚本，
+# 结论已经写进 docs/decisions-calibration.md，脚本本身不必进库
+out/诊断-标定1209/
+
+# 迭代 29 的 88 张评审截图（10.7 MB）：按「二进制走共享目录、仓库只留结论」的老规矩不入库
+out/迭代29-初学者体验评审/evidence/
+
+# 迭代目录里的改前快照（如 _backup-20261207）：只留本机做对照，仓库里只放结论与证据
+out/**/_backup-*/

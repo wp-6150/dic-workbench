@@ -646,6 +646,18 @@ def api_import():
                     "stats": _err_stats((result or {}).get("frames") or [])})
 
 
+def _expand_excluded_to_pairs(frames, excl):
+    """把「点掉的某一张」扩成「整个瞬间的两张」（剔除单位是一对，理由见 process_page.html 同段注释）。"""
+
+    want = {str(x) for x in (excl or [])}
+    key2pair = {f.get("frame_key"): f.get("pair_key") for f in frames}
+    pairs = {key2pair.get(k) for k in want if key2pair.get(k)}
+    if not pairs:
+        return want, set()
+    out = {f.get("frame_key") for f in frames if f.get("pair_key") in pairs}
+    return out, pairs
+
+
 @bp.post("/api/process/recalibrate")
 def api_recalibrate():
     """剔除若干张后重新标定，并给出"前后对照"。
@@ -670,6 +682,8 @@ def api_recalibrate():
     square = float(body.get("square") or cal["board"]["square_mm"])
     size = tuple(cal["image_size"])
     frames = cal.get("frames") or []
+    # 剔除的单位是「一对」：点掉左图，右图跟着走（双目）；单目里每对只有一张，等于原样
+    excl, excl_pairs = _expand_excluded_to_pairs(frames, excl)
     keep = [f for f in frames if f.get("frame_key") not in excl]
     if len(keep) < 4:
         return jsonify({"ok": False, "error": "剔除后只剩 %d 张，至少留 4 张（实用上 12 张以上）" % len(keep)})
@@ -740,7 +754,9 @@ def api_recalibrate():
                   "source": "recalibrated",
                   "given": {"cols": cols, "rows": rows, "square_mm": square,
                             "how": "剔除重算（沿用原结果里的角点）",
-                            "note": "剔除 %d 张：%s" % (len(excl), "、".join(sorted(excl)) or "无")}},
+                            "note": "剔除 %d 对（%d 张）：%s" % (
+                                len(excl_pairs), len(excl),
+                                "、".join(sorted(excl_pairs)) or "无")}},
         "mono": new_mono,
         "stereo": stereo,
         "frames": new_frames,
@@ -773,7 +789,8 @@ def api_recalibrate():
                     "before": stat(cal, frames), "after": stat(payload, new_frames),
                     "stats": _err_stats(new_frames),
                     "stereo_error": stereo_error,
-                    "excluded": sorted(excl), "excluded_count": len(excl)})
+                    "excluded": sorted(excl), "excluded_count": len(excl),
+                    "excluded_pairs": len(excl_pairs)})
 
 
 @bp.get("/api/process/raw")

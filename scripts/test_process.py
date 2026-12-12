@@ -47,6 +47,24 @@ def post(url, body):
         return json.loads(e.read().decode("utf-8"))
 
 
+def check_pair_rule(c):
+    """剔除的单位是「一对」：双目里点掉左图，同一瞬间的右图必须跟着走。
+    单目会话里每一对只有一张，不能凭空扩散。这条规则在 process_api 里，浏览器测不到，
+    所以在这里单独断言一次。"""
+    sys.path.insert(0, os.path.join(ROOT, "采集台"))
+    import process_api as P
+    stereo = [{"frame_key": "P0001_L", "pair_key": "P0001"},
+              {"frame_key": "P0001_R", "pair_key": "P0001"},
+              {"frame_key": "P0002_L", "pair_key": "P0002"},
+              {"frame_key": "P0002_R", "pair_key": "P0002"}]
+    out, pairs = P._expand_excluded_to_pairs(stereo, {"P0001_L"})
+    c.add("双目：点掉一张 → 整对都剔",
+          out == {"P0001_L", "P0001_R"} and pairs == {"P0001"}, "展开成 %s" % sorted(out))
+    mono, _ = P._expand_excluded_to_pairs([{"frame_key": "P0001_L", "pair_key": "P0001"}],
+                                          {"P0001_L"})
+    c.add("单目：只有一张，不误伤", mono == {"P0001_L"}, "展开成 %s" % sorted(mono))
+
+
 def main() -> int:
     started = [p for p in (
         B.ensure_service(PROC_PORT, ["采集台/web_capture.py", "--no-browser",
@@ -58,6 +76,7 @@ def main() -> int:
     proc, lab = PROC_PORT, LAB_PORT
     os.makedirs(SHOTS, exist_ok=True)
     c = B.Checks()
+    check_pair_rule(c)
     B.say("[服务] 采集台 %d / 工作台 %d" % (proc, lab))
     br = B.ensure_browser()
     try:

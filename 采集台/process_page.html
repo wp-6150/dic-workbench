@@ -322,7 +322,7 @@
       <label><input type="checkbox" id="showGrid" checked> 网格</label>
       <label><input type="checkbox" id="showNum"> 序号</label>
       <span class="info" id="frameInfo">左边选一张照片</span>
-      <button id="btnExclude" title="把这张标成废片（再点一次恢复）">剔除这张</button>
+      <button id="btnExclude" title="标成废片（再点一次恢复）；双目会话说的是「一对」，左右一起剔">剔除这张</button>
       <button id="btnRecal" class="primary" title="用剩下的照片重新标定，并对比前后">剔除并重算</button>
     </div>
     <div class="cnote" id="cornerNote" hidden></div>
@@ -1148,7 +1148,8 @@ function selectFrame(i){
     + '　检测器=' + (f.detector || '—')
     + '　误差 ' + (typeof f.reproj_err_px === 'number' ? f.reproj_err_px.toFixed(3) + ' px' : '（这张没有单目误差）')
     + (why ? '　原因：' + why : '') + (state.excluded.has(f.frame_key) ? '　（已剔除）' : '');
-  $('btnExclude').textContent = state.excluded.has(f.frame_key) ? '恢复这张' : '剔除这张';
+  const unit = isPaired(f) ? '这一对' : '这张';
+  $('btnExclude').textContent = state.excluded.has(f.frame_key) ? ('恢复' + unit) : ('剔除' + unit);
   const ph = document.querySelector('#viewer .ph');
   if(ph) ph.style.display = 'none';
   const img = $('img');
@@ -1172,7 +1173,7 @@ function selectRejected(name){
   $('frameInfo').textContent = r.file + '　side=' + (r.side || '—')
     + '　最大偏差 ' + (r.maxDev == null ? '—' : r.maxDev.toFixed(1) + ' px')
     + '　这张被角点几何自检挡在标定之外';
-  $('btnExclude').textContent = '剔除这张';
+  $('btnExclude').textContent = '剔除这张';   // 自检挡下的单张没有配对信息，按张走
   const cv = $('cv'); cv.width = 0; cv.height = 0;
   const ph = document.querySelector('#viewer .ph');
   if(ph) ph.style.display = 'none';
@@ -1319,12 +1320,37 @@ async function loadDiagnostics(){
 }
 
 /* ---------------- 剔除 / 重算 ---------------- */
+/* 剔除单位是**一对**：双目左右同时快门，两张同一个 pair_key。只剔左图的话，
+   右图仍会进单目标定 —— 同一张照片「配对时被否、解内参时算数」。单目里每对只有一张，这些函数等于原样。 */
+function pairMates(f){
+  if(!f) return [];
+  return (state.frames || []).filter(function(x){ return x.pair_key === f.pair_key; })
+                             .map(function(x){ return x.frame_key; });
+}
+function isPaired(f){ return pairMates(f).length > 1; }
+function expandToPairs(keys){
+  const out = new Set(keys);
+  (state.frames || []).forEach(function(f){
+    if(out.has(f.frame_key)) pairMates(f).forEach(function(k){ out.add(k); });
+  });
+  return out;
+}
+function excludedPairCount(){
+  const seen = new Set();
+  (state.frames || []).forEach(function(f){
+    if(state.excluded.has(f.frame_key)) seen.add(f.pair_key);
+  });
+  return seen.size;
+}
 function toggleExclude(){
   if(state.sel == null) return;
   const f = state.frames[state.sel];
   if(!f) return;
-  if(state.excluded.has(f.frame_key)) state.excluded.delete(f.frame_key);
-  else state.excluded.add(f.frame_key);
+  const mates = pairMates(f);
+  const allOff = mates.every(function(k){ return state.excluded.has(k); });
+  mates.forEach(function(k){
+    if(allOff) state.excluded.delete(k); else state.excluded.add(k);
+  });
   renderFrames(); selectFrame(state.sel);
 }
 
@@ -1352,14 +1378,15 @@ function renderCompare(before, after){
 async function recalibrate(){
   if(!state.frames.length) return;
   if(!state.excluded.size){
-    $('btnRecal').textContent = '先剔几张';
+    $('btnRecal').textContent = '先剔几对';
     setTimeout(function(){ $('btnRecal').textContent = '剔除并重算'; }, 1500);
     return;
   }
   const n = state.excluded.size;
+  const np = excludedPairCount();
   const keep = Math.max(0, state.frames.length - n);
   $('btnRecal').disabled = true;
-  state.busy = '剔除并重算中…（剔掉 ' + n + ' 张）';
+  state.busy = '剔除并重算中…（剔掉 ' + np + ' 对 / ' + n + ' 张）';
   startProgress(keep);
   renderStage();
   try{
@@ -1376,7 +1403,8 @@ async function recalibrate(){
     state.resultPath = d.result_path || state.resultPath;
     state.excluded = new Set();
     state.sel = null;
-    state.excludedNote = '已剔 ' + (d.excluded_count || 0) + ' 张后重算';
+    state.excludedNote = '已剔 ' + (d.excluded_pairs || 0) + ' 对（'
+      + (d.excluded_count || 0) + ' 张）后重算';
     renderStats(state.cal); renderFrames(); renderCharts(); renderCompare(d.before, d.after);
     state.busy = '';
     finishProgress(true, keep);
@@ -1672,8 +1700,8 @@ function applyCutToExcluded(){
   const g = state.chartGeom; if(!g) return;
   const cut = (typeof state.cutPx === 'number') ? state.cutPx
     : (OP() !== null ? OP() : 0);
-  state.excluded = new Set(g.items.filter(function(x){ return x.v > cut; })
-                                 .map(function(x){ return x.key; }));
+  state.excluded = expandToPairs(g.items.filter(function(x){ return x.v > cut; })
+                                        .map(function(x){ return x.key; }));
   renderCharts(); renderFrames(); renderStage();
 }
 $('sc').addEventListener('pointerdown', function(ev){

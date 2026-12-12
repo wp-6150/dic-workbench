@@ -288,10 +288,10 @@ def discover(args):
 
 
 def build_pairs(left_files, right_files, exclude):
+    """按 --exclude 剔废片再配左右对。剔的单位是**一对**：写 P0003 或 P0003_L 都剔掉左右两张。"""
     ex = {e.strip().lower() for e in (exclude or []) if e.strip()}
     def kept(p):
-        n = os.path.splitext(os.path.basename(p))[0].lower()
-        return n not in ex
+        return pair_key(p, "").lower() not in ex
     left_files = [p for p in left_files if kept(p)]
     right_files = [p for p in right_files if kept(p)]
     Lk = {pair_key(p, "L"): p for p in left_files}
@@ -315,7 +315,8 @@ def main():
     ap.add_argument("--rows", type=int, required=True, help="行方向内角点数")
     ap.add_argument("--square", type=float, required=True, help="方格边长（毫米）")
     ap.add_argument("--out", help="输出目录，默认 <来源>/calib")
-    ap.add_argument("--exclude", default="", help="要剔掉的照片名（不带后缀），逗号分隔")
+    ap.add_argument("--exclude", default="", help="要剔掉的照片名（不带后缀），逗号分隔；"
+                                                    "双目里剔的是整对，写 P0003 或 P0003_L 都一样")
     ap.add_argument("--flag-above", type=float, default=1.0, help="重投影误差超过这个值就打 ! 提示")
     ap.add_argument("--no-crossval", action="store_true", help="跳过留一法 fx 稳定性检查")
     ap.add_argument("--extra-k3", action="store_true",
@@ -361,10 +362,11 @@ def main():
     size = None
     want_sides = ("L", "R") if args.side in ("auto", "both") else (args.side,)
     methods = ("SB", "classic") if args.detector == "auto" else (args.detector,)
-    # 本批要检测的照片（先按 --exclude 剔掉人工点掉的废片），左右按 side 归位
+    # 本批要检测的照片（先按 --exclude 剔掉人工点掉的废片），左右按 side 归位。
+    # 这里跟 build_pairs 用同一把尺子：认 pair_key，所以剔掉的是整个瞬间的两张。
+    _ex = {e.lower() for e in exclude}
     pending = [(side, p) for side in want_sides for p in (lf if side == "L" else rf)
-               if not (exclude and os.path.splitext(os.path.basename(p))[0].lower()
-                       in {e.lower() for e in exclude})]
+               if pair_key(p, side).lower() not in _ex]
     hits, hit_how, path_by_key, unreadable = {}, {}, {}, set()
     for method in methods:
         rest = []

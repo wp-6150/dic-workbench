@@ -66,10 +66,6 @@ out/_test_tmp/
 产物/
 # 旧版本归档（含 zip 与旧工具）
 归档/
-# 口令文件（含账号密码）—— 绝不入库
-设置口令.bat
-采集台/auth.json
-auth.json
 # 改写 .bat 时留下的临时备份
 *.bak-utf8
 

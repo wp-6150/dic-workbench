@@ -1,0 +1,40 @@
+{
+ "paper": "A4",
+ "page_mm": [
+  210.0,
+  297.0
+ ],
+ "cols": 7,
+ "rows": 4,
+ "squares": [
+  8,
+  5
+ ],
+ "square_mm": 20.0,
+ "grid_mm": [
+  160.0,
+  100.0
+ ],
+ "grid_origin_mm": [
+  25.0,
+  20.0
+ ],
+ "margins_mm": {
+  "left": 25.0,
+  "right": 25.0,
+  "top": 20.0,
+  "bottom": 177.0
+ },
+ "ruler_mm": 100.0,
+ "ruler_origin_mm": [
+  55.0,
+  132.0
+ ],
+ "schema": "dic-print-board/1",
+ "kind": "printable_checkerboard",
+ "pdf": "checkerboard_print_A4_7x4_20mm.pdf",
+ "png_preview": "checkerboard_print_A4_7x4_20mm.png",
+ "preview_px_per_mm": 10,
+ "note": "打印用 PDF：A4 竖版、按 100%% 实际大小、不要缩放。预览 PNG 只有 10 像素/毫米，不用于量尺寸。",
+ "tracking_hint": "在轨迹追踪页填：内角点 7 列 × 4 行；方格边长填打印后用直尺量到的实际毫米数（名义 20 mm）。"
+}

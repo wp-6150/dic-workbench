@@ -1,0 +1,196 @@
+{
+ "schema": "dic-sweep-plan/1",
+ "board_json": "checkerboard_3200x2136_11x8_184px.json",
+ "board": {
+  "cols": 11,
+  "rows": 8,
+  "square_mm": 13.6,
+  "square_px": 184,
+  "grid_mm": [
+   163.2,
+   122.4
+  ],
+  "foot_w_mm": 190.4,
+  "foot_h_mm": 149.6,
+  "corner_span_mm": 136.0
+ },
+ "calib_json": "数据\\runs\\20261209T163518_R0L2\\calib\\calibration.json",
+ "image_size": [
+  2592,
+  1944
+ ],
+ "depth_mm": 1160.0,
+ "board_center_y_mm": 35.0,
+ "states_total": 7,
+ "valid_center_x_mm": [
+  1.0,
+  48.0
+ ],
+ "travel_mm": 47.0,
+ "travel_px_L": 462.9,
+ "step_mm": 7.83,
+ "overlap_corner_frac": 0.942,
+ "states": [
+  {
+   "state": 1,
+   "center_x_mm": 1.0,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    946.8,
+    989.7
+   ],
+   "center_R_px": [
+    1173.3,
+    962.0
+   ],
+   "overlap_with_prev_corner_frac": null,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 2,
+   "center_x_mm": 8.8,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1023.9,
+    989.7
+   ],
+   "center_R_px": [
+    1250.1,
+    962.0
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 3,
+   "center_x_mm": 16.7,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1101.0,
+    989.6
+   ],
+   "center_R_px": [
+    1327.1,
+    961.9
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 4,
+   "center_x_mm": 24.5,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1178.0,
+    989.5
+   ],
+   "center_R_px": [
+    1404.2,
+    961.9
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 5,
+   "center_x_mm": 32.3,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1255.0,
+    989.4
+   ],
+   "center_R_px": [
+    1481.4,
+    961.9
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 6,
+   "center_x_mm": 40.2,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1331.9,
+    989.3
+   ],
+   "center_R_px": [
+    1558.7,
+    961.8
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  },
+  {
+   "state": 7,
+   "center_x_mm": 48.0,
+   "center_y_mm": 35.0,
+   "center_L_px": [
+    1408.8,
+    989.2
+   ],
+   "center_R_px": [
+    1636.2,
+    961.8
+   ],
+   "overlap_with_prev_corner_frac": 0.942,
+   "foot_w_mm": 190.4,
+   "foot_h_mm": 149.6
+  }
+ ],
+ "max_tilt_deg": {
+  "pitch": {
+   "min_over_states": 5.5,
+   "center_state": 60.0
+  },
+  "yaw": {
+   "min_over_states": 60.0,
+   "center_state": 60.0
+  },
+  "roll": {
+   "min_over_states": 0.0,
+   "center_state": 15.5
+  }
+ },
+ "tilt_per_state_deg": {
+  "pitch": [
+   6.0,
+   60.0,
+   60.0,
+   60.0,
+   60.0,
+   60.0,
+   5.5
+  ],
+  "yaw": [
+   60.0,
+   60.0,
+   60.0,
+   60.0,
+   60.0,
+   60.0,
+   60.0
+  ],
+  "roll": [
+   0.0,
+   7.0,
+   15.0,
+   15.5,
+   14.5,
+   6.5,
+   0.0
+  ]
+ },
+ "notes": [
+  "center_x_mm 是板中心相对左相机光轴的横向位置（毫米），0=左相机画面光轴；center_y_mm 是上下位置（正=画面下方）。",
+  "实际拍摄按预览里板的白边贴住共同画面左右边缘来找状态 1/7，中间 5 个等分；上下让板子居中。",
+  "foot_w/h 是棋盘格 + 四周各一格白边；左右相机都要完整看到这块范围。",
+  "只用标定文件里的 K / 畸变 / R / T；相机或镜头动过要重标后重跑。"
+ ]
+}

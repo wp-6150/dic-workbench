@@ -56,10 +56,6 @@ HANDOUTS = os.path.join(APP_ROOT, "handouts")
 OUT = os.path.join(APP_ROOT, "out")
 DB_PATH = os.path.join(APP_ROOT, "dic.db")
 
-# 不发给别人的文件：口令里存着账号密码，复制过去等于把自己的密码送出去。
-_SEED_SKIP = {"auth.json"}
-
-
 def seed_writable_dir() -> list[str]:
     """首次运行时把只读的种子数据补到可写目录里。返回补了哪些项（给启动日志用）。
 
@@ -76,8 +72,6 @@ def seed_writable_dir() -> list[str]:
             continue
         os.makedirs(dst_root, exist_ok=True)
         for name in os.listdir(src_root):
-            if name in _SEED_SKIP:
-                continue
             src = os.path.join(src_root, name)
             dst = os.path.join(dst_root, name)
             if os.path.exists(dst):

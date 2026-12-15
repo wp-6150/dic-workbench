@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent          # 程序所在（打包后 = 临
 APP_ROOT = Path(os.path.dirname(os.path.abspath(sys.executable))) if FROZEN else HERE.parent
 
 DATA_RUNS = APP_ROOT / "数据" / "runs"
-CALIB_DIR = APP_ROOT / "标定" if FROZEN else HERE.parent / "标定"
+# 标定程序与棋盘格图案是只读资源：打包后在 exe 内部（_MEIPASS/标定），不是 exe 旁边。
+CALIB_DIR = HERE.parent / "标定"
 PRODUCTS = APP_ROOT / "产物"
 PROFILE_JSON = HERE / "profile.json"
 

@@ -550,6 +550,26 @@ def main():
     for side, files in (("L", lf), ("R", rf)):
         for p in files:
             path_of.setdefault((side, pair_key(p, side)), p)
+    # 人工剔除的废片（--exclude）：它们不进 frames[]（不参与标定），但结果里必须留名 ——
+    # 重新打开数据处理页时要能看到这些照片「已删除」并放在列表最下面，而不是凭空消失。
+    # 2026-12-15 加的字段；老结果没有也不影响（页面按缺省空数组处理）。
+    _ex_pairs = {re.sub(r"_(l|r)$", "", str(e).strip().lower()) for e in exclude if str(e).strip()}
+    excluded_frames = []
+    for side, files in (("L", lf), ("R", rf)):
+        for p in files:
+            k = pair_key(p, side)
+            if k.lower() not in _ex_pairs:
+                continue
+            excluded_frames.append({
+                "file": rel(p),
+                "frame_key": os.path.splitext(os.path.basename(p))[0],
+                "pair_key": k,
+                "side": side,
+                "camera_index": cam_map.get(side),
+                "pair_seq": frame_seq(k),
+                "reason": "excluded",
+            })
+    excluded_frames.sort(key=lambda f: (f["side"], f["pair_seq"] or 0))
     frames = []
     for side in want_sides:
         for i, k in enumerate(mono[side]["files"]):
@@ -611,6 +631,8 @@ def main():
                     "used_pairs": both, "per_pair_err_px": pair_err}
                    if len(want_sides) == 2 else None),
         "frames": frames,
+        # 人工剔除的照片只留名字与所属配对（不参与标定，所以没有误差/姿态）。
+        "excluded_frames": excluded_frames,
         # 被角点几何自检挡在标定之外的照片（默认开着闸门；关掉时为空）。
         # 这些照片不在 frames[] 里，所以它们自己的角点坐标也在这儿带一份（同 frames[].corners 的格式与精度），
         # 页面才能把错位点画在照片上。
@@ -621,6 +643,8 @@ def main():
                             for it in rejected],
         "quality": {"side_mode": ("stereo" if len(want_sides) == 2 else "mono-" + want_sides[0]),
                     "used_frames": len(frames),
+                    "excluded": [f["frame_key"] for f in excluded_frames],
+                    "excluded_pairs": sorted(_ex_pairs),
                     "geo_rejected": len(rejected),
                     "used_pairs": len(both),
                     **{("used_" + s): len(mono[s]["files"]) for s in want_sides},

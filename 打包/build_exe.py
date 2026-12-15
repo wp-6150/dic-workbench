@@ -44,7 +44,7 @@ ADD = [
     ("采集台", "采集台"),        # 采集台程序（包一打开就能用）
     ("标定", "标定"),             # 命令行标定（采集台处理后要调它）
 ]
-# 明确不打的：口令文件里有账号密码、数据/ 是 2.7 GB 原始照片、.venv/上传物/产物/out 都不该进包。
+# 明确不打的：数据/ 是 2.7 GB 原始照片、.venv/上传物/产物/out 都不该进包。
 
 
 def app_version() -> str:
@@ -111,6 +111,9 @@ def main() -> int:
         "--hidden-import", "web_capture",
         "--hidden-import", "pair_capture_v8",
         "--hidden-import", "process_api",
+        "--hidden-import", "traj_api",
+        "--hidden-import", "traj_core",
+        "--hidden-import", "traj_truth",
         "--hidden-import", "safe_io",
         "--hidden-import", "qc_release",
         "--collect-submodules", "cv2",

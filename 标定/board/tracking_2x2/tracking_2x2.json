@@ -1,0 +1,135 @@
+{
+ "schema": "dic-tracking-target/1",
+ "screen_px": [
+  3200,
+  2136
+ ],
+ "diagonal_in": 11.2,
+ "mm_per_px": 0.073941,
+ "target": {
+  "pattern": "2x2 checkerboard squares (top-left + bottom-right black; top-right + bottom-left white)",
+  "square_px": 200,
+  "square_mm": 14.79,
+  "block_px": 400,
+  "block_mm": 29.58,
+  "inner_corners": 1,
+  "tracked_corner": "block center: X-junction where the four squares meet"
+ },
+ "states": 5,
+ "spacing_px": 600.0,
+ "travel_px": 2400,
+ "travel_mm": 177.5,
+ "note": "图片上不写文字编号，避免假角点；显示时整屏 1:1，不要缩放。2×2 格只有 1 个内角点，不能用来标定；标定请用 checkerboard_3200x2136_10x7_128px.png。",
+ "files": [
+  {
+   "file": "tracking_2x2_01.png",
+   "index": 1,
+   "corner_px": [
+    400,
+    1068
+   ],
+   "corner_from_screen_center_px": [
+    -1200,
+    0
+   ],
+   "corner_from_screen_center_mm": [
+    -88.7,
+    0.0
+   ],
+   "block_bbox_px": [
+    200,
+    868,
+    600,
+    1268
+   ]
+  },
+  {
+   "file": "tracking_2x2_02.png",
+   "index": 2,
+   "corner_px": [
+    1000,
+    1068
+   ],
+   "corner_from_screen_center_px": [
+    -600,
+    0
+   ],
+   "corner_from_screen_center_mm": [
+    -44.4,
+    0.0
+   ],
+   "block_bbox_px": [
+    800,
+    868,
+    1200,
+    1268
+   ]
+  },
+  {
+   "file": "tracking_2x2_03.png",
+   "index": 3,
+   "corner_px": [
+    1600,
+    1068
+   ],
+   "corner_from_screen_center_px": [
+    0,
+    0
+   ],
+   "corner_from_screen_center_mm": [
+    0.0,
+    0.0
+   ],
+   "block_bbox_px": [
+    1400,
+    868,
+    1800,
+    1268
+   ]
+  },
+  {
+   "file": "tracking_2x2_04.png",
+   "index": 4,
+   "corner_px": [
+    2200,
+    1068
+   ],
+   "corner_from_screen_center_px": [
+    600,
+    0
+   ],
+   "corner_from_screen_center_mm": [
+    44.4,
+    0.0
+   ],
+   "block_bbox_px": [
+    2000,
+    868,
+    2400,
+    1268
+   ]
+  },
+  {
+   "file": "tracking_2x2_05.png",
+   "index": 5,
+   "corner_px": [
+    2800,
+    1068
+   ],
+   "corner_from_screen_center_px": [
+    1200,
+    0
+   ],
+   "corner_from_screen_center_mm": [
+    88.7,
+    0.0
+   ],
+   "block_bbox_px": [
+    2600,
+    868,
+    3000,
+    1268
+   ]
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "kind": "tracking",
+ "cols": 7,
+ "rows": 4,
+ "square_px": 240,
+ "squares": [
+  8,
+  5
+ ],
+ "screen_px": [
+  3200,
+  2136
+ ],
+ "diagonal_in": 11.2,
+ "refresh_hz": 60,
+ "device": "Xiaomi Pad 7 Pro 柔光版",
+ "mm_per_px": 0.073941,
+ "square_mm": 17.75,
+ "square_mm_exact": 17.7458,
+ "margins_px": {
+  "left": 640,
+  "right": 640,
+  "top": 468,
+  "bottom": 468
+ },
+ "quiet_zone_squares": {
+  "x": 2.67,
+  "y": 1.95
+ },
+ "grid_mm": [
+  142.0,
+  88.7
+ ],
+ "start_color": "black",
+ "note": "这是给「单相机棋盘格角点追踪」用的整屏图案，不是给标定拍片用的。内角点 7 列 × 4 行（= 8×5 个方格，列格数与行格数一奇一偶，板子转 180° 后黑白互换，便于跨帧判断方向）；图上不印任何文字或编号，避免假角点；白边各 ≥ 1 格。square_mm 是由 11.2 英寸对角线推算的名义值，真实方格边长请用尺子量屏幕上的方格后填进采集台。使用时整屏 1:1 显示，不要缩放。",
+ "png": "checkerboard_tracking_3200x2136_7x4_240px.png"
+}

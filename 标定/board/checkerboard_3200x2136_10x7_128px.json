@@ -1,0 +1,36 @@
+{
+ "cols": 10,
+ "rows": 7,
+ "square_mm": 9.5,
+ "square_mm_exact": 9.4644,
+ "square_px": 128,
+ "squares": [
+  11,
+  8
+ ],
+ "screen_px": [
+  3200,
+  2136
+ ],
+ "diagonal_in": 11.2,
+ "refresh_hz": 60,
+ "device": "Xiaomi Pad 7 Pro 柔光版",
+ "mm_per_px": 0.073941,
+ "margins_px": {
+  "left": 896,
+  "right": 896,
+  "top": 556,
+  "bottom": 556
+ },
+ "quiet_zone_squares": {
+  "x": 7.0,
+  "y": 4.34
+ },
+ "grid_mm": [
+  104.1,
+  75.7
+ ],
+ "start_color": "black",
+ "note": "cols/rows 是内角点数，方格数=内角点+1；square_mm 是由 11.2 英寸对角线推算的名义值，实物毫米数以尺子量出的为准。整屏 1:1 显示，不要缩放。",
+ "png": "checkerboard_3200x2136_10x7_128px.png"
+}

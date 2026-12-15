@@ -18,7 +18,6 @@
 依赖：Flask（本机 3.11 环境已有 3.1.3）+ v8 同目录
 用法：
     py -3.11 web_capture.py --auto                 浏览器开 http://127.0.0.1:8321
-    py -3.11 web_capture.py --auto --host 0.0.0.0  （可选）用自己手机/平板看拍摄画面
     py -3.11 web_capture.py --selftest             无相机自测（假帧跑通全部接口）
 """
 from __future__ import annotations
@@ -959,8 +958,7 @@ def apply_profile_override(path: Path) -> List[str]:
     return sorted(clean)
 
 
-def create_app(hub: Optional[Hub], probe_note: str = "", require_auth: bool = True,
-               out_root=None) -> Flask:
+def create_app(hub: Optional[Hub], probe_note: str = "", out_root=None) -> Flask:
     app = Flask(__name__)
     app.config["JSON_AS_ASCII"] = False
     if out_root is None:
@@ -973,6 +971,13 @@ def create_app(hub: Optional[Hub], probe_note: str = "", require_auth: bool = Tr
         app.register_blueprint(_process_bp)
     except Exception as _e:                      # 处理页坏了也不能拖累拍照页
         print("[警告] 数据处理页没挂上：%s" % _e)
+
+    # 轨迹追踪页（/trajectory）：实现全在 traj_api.py 里，同样坏了不拖累拍照页。
+    try:
+        from traj_api import bp as _traj_bp
+        app.register_blueprint(_traj_bp)
+    except Exception as _e:
+        print("[警告] 轨迹追踪页没挂上：%s" % _e)
 
     # ---- 相机"重新识别"（2026-12-01）------------------------------------------
     # 这个程序只在**启动那一刻**扫一次相机。相机插晚了、或者被 QQ/相机应用占用过之后才恢复，
@@ -1014,30 +1019,6 @@ def create_app(hub: Optional[Hub], probe_note: str = "", require_auth: bool = Tr
         hub.start()
         print("[重新识别] 相机已就绪：%s" % "  ".join("%s=编号%d" % (s, i) for s, i in zip(sides, idxs)))
         return jsonify({"ok": True, "map": {"L": idxs[0], "R": idxs[1]}})
-
-    # 口令层（2026-12-01）：采集台同样对同网段开放，且能写磁盘，所以也要账号密码。
-    # 账号与课设工作台共用一批（根目录「设置口令.bat」一次写两份文件）。
-    if require_auth:
-        try:
-            import auth as _auth_mod
-            _AUTH_USERS = _auth_mod.load_users()
-            if _AUTH_USERS:
-                print("[认证] 采集台已启用口令，账号 %d 个：%s"
-                      % (len(_AUTH_USERS), "、".join(_AUTH_USERS)))
-            else:
-                print("[认证] 采集台没有 auth.json：当前**任何人都能访问**"
-                      "（要给同学用请先双击课设工作台根目录的「设置口令.bat」）")
-
-            @app.before_request
-            def _require_login():
-                if _auth_mod.is_local(request.remote_addr) or \
-                        _auth_mod.check_basic(request.headers.get("Authorization"), _AUTH_USERS):
-                    return None
-                return Response("需要登录", status=401,   # Flask 这边叫 status，不叫 status_code
-                                # HTTP 头只能放 ASCII，realm 写中文会让 401 变 500
-                                headers={"WWW-Authenticate": 'Basic realm="DIC Capture"'})
-        except Exception as _e:
-            print("[警告] 口令层没装上（本次不设防）：%s" % _e)
 
     @app.get("/")
     def index():
@@ -1173,7 +1154,7 @@ def offline_selftest() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="web_capture_selftest_"))
     hub = Hub(caps, sides, idxs, infos, tmp, note="selftest")
     hub.start()
-    app = create_app(hub, require_auth=False)   # 自测在本机跑，不设防，免得测试自己 401
+    app = create_app(hub)
     port = 8399
     th = threading.Thread(target=lambda: app.run(host="127.0.0.1", port=port,
                                                  threaded=True, use_reloader=False),
@@ -1373,12 +1354,16 @@ def main() -> int:
     ap.add_argument("--right", type=int, default=None)
     ap.add_argument("--auto", action="store_true", help="自动找两台满分辨率相机")
     ap.add_argument("--out", default=None, help="输出根目录")
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="此版本只在本机使用（只接受 127.0.0.1 / localhost / ::1）")
     ap.add_argument("--port", type=int, default=8321)
     ap.add_argument("--note", default="")
     ap.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
     ap.add_argument("--selftest", action="store_true", help="无相机自测")
     args = ap.parse_args()
+
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        raise SystemExit("此版本只在本机使用，不接受 --host %s" % args.host)
 
     if args.selftest:
         return offline_selftest()
@@ -1450,7 +1435,7 @@ def main() -> int:
         print("相机未就绪：%s" % note)
 
     app = create_app(hub, note, out_root=out_root)
-    url = "http://%s:%d" % ("127.0.0.1" if args.host == "0.0.0.0" else args.host, args.port)
+    url = "http://%s:%d" % (args.host, args.port)
     print()
     print("地址：     %s" % url)
     print("数据目录： %s" % out_root)

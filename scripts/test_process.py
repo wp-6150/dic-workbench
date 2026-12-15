@@ -108,7 +108,9 @@ def main() -> int:
                 "framesScroll:(document.getElementById('frames')||{}).scrollHeight,"
                 "framesClient:(document.getElementById('frames')||{}).clientHeight,"
                 "boardCollapsed:document.getElementById('boardBody').offsetParent===null,"
-                "summary:document.getElementById('boardSummary').innerText.trim()})"},
+                "summary:document.getElementById('boardSummary').innerText.trim(),"
+                "pairRows:document.querySelectorAll('#frames .frame.pair').length,"
+                "statsText:document.getElementById('stats').innerText.replace(/\\s+/g,' ').slice(0,200)})"},
             {"op": "eval", "label": "canvas", "js":
                 "(()=>{const cv=document.getElementById('sc');if(!cv||!cv.width)return '{}';"
                 "const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;"
@@ -125,6 +127,13 @@ def main() -> int:
             {"op": "click", "sel": "#btnBoardEdit", "settle": 700},
             {"op": "eval", "label": "boardopen", "js": "String(document.getElementById('boardBody').offsetParent!==null)"},
             {"op": "shot", "path": os.path.join(SHOTS, "04-数据处理-改参数展开.png")},
+            # 换一个非 X 档（B 档）的已标定会话：导出内参 / 轨迹入口按标定状态出现，不该只看 X 档才显示
+            {"op": "type", "sel": "#sess", "text": "20261209T155529_R0L2", "settle": 6000},
+            {"op": "eval", "label": "monoGate", "js":
+                "JSON.stringify({gateHidden:document.getElementById('gateBox').hidden,"
+                "expVisible:!!(document.getElementById('btnExportInt')&&document.getElementById('btnExportInt').offsetParent),"
+                "expText:(document.getElementById('btnExportInt')||{}).innerText||'',"
+                "stats:document.getElementById('stats').innerText.replace(/\\s+/g,' ').slice(0,160)})"},
             {"op": "console"},
         ])
         first = json.loads(B.ev(res, "first") or "{}")
@@ -165,6 +174,25 @@ def main() -> int:
               s.get("boardCollapsed") is True and "棋盘格" in (s.get("summary") or ""),
               "summary=%s" % (s.get("summary") or "")[:50])
         c.add("点「改参数」它才展开", B.ev(res, "boardopen") == "true", "展开=%s" % B.ev(res, "boardopen"))
+        c.add("统计写「综合误差」且双目照片按一对一行显示",
+              "综合误差" in (s.get("statsText") or "") and (s.get("pairRows") or 0) >= 1,
+              "一对一行 %s 行｜%s" % (s.get("pairRows"), (s.get("statsText") or "")[:70]))
+        mg = json.loads(B.ev(res, "monoGate") or "{}")
+        c.add("B 档（非 X）已标定会话也显示「导出内参」入口",
+              mg.get("gateHidden") is False and mg.get("expVisible") is True
+              and "导出内参" in (mg.get("expText") or ""),
+              "hidden=%s｜%s" % (mg.get("gateHidden"), mg.get("expText")))
+        c.add("单目会话统计也写「综合误差」", "综合误差" in (mg.get("stats") or ""),
+              (mg.get("stats") or "")[:70])
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/process/export-intrinsics?session=20261209T155529_R0L2" % proc,
+                                        timeout=20) as r:
+                ex = json.loads(r.read().decode("utf-8"))
+            c.add("导出内参接口返回内参 JSON（含相机与档位）",
+                  ex.get("schema") == "dic-intrinsics/1" and "L" in (ex.get("cameras") or {})
+                  and bool(ex.get("grade")), str(list(ex.keys())[:6]))
+        except Exception as e:
+            c.add("导出内参接口返回内参 JSON（含相机与档位）", False, str(e))
         errs = [x for x in res.get("results") or [] if x.get("op") == "console"]
         c.add("数据处理页控制台零报错", not (errs and errs[-1].get("errors")),
               str((errs[-1].get("errors") if errs else [])[:2]))

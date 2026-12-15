@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -387,6 +388,88 @@ def _K_of(m: dict) -> np.ndarray:
                      [0.0, 0.0, 1.0]], float)
 
 
+def _pair_view(payload) -> dict:
+    """把逐张重投影误差合成「一对一根柱」的综合误差 + 综合统计量（口径唯一出处）。
+
+    综合误差 = 同一对左右两侧误差的均方根（只有一侧就用这一侧）。
+    每对误差取 frames[].reproj_err_px（单目标定的逐张重投影误差，左右各一），
+    只有某侧缺这个数时才退到 stereo.per_pair_err_px 里的同侧误差。
+    返回 {"pairs": [{pair_key, sides, frame_keys, err_L, err_R, err}], "stats": {...}}。
+    """
+    payload = payload or {}
+    frames = [f for f in (payload.get("frames") or []) if isinstance(f, dict)]
+    st = payload.get("stereo") or {}
+    per_err = {}
+    for it in (st.get("per_pair_err_px") or []):
+        if isinstance(it, dict) and it.get("pair"):
+            per_err[str(it["pair"])] = it
+    groups, order = {}, []
+    for f in frames:
+        k = str(f.get("pair_key") or f.get("frame_key") or "")
+        if not k:
+            continue
+        if k not in groups:
+            groups[k] = {}
+            order.append(k)
+        groups[k][f.get("side") or "?"] = f
+
+    def _order(k):
+        f0 = next(iter(groups[k].values()))
+        seq = f0.get("pair_seq")
+        return (0, seq, k) if isinstance(seq, (int, float)) else (1, 0, k)
+
+    pairs = []
+    for k in sorted(order, key=_order):
+        sides = groups[k]
+        e = {"L": None, "R": None}
+        pe = per_err.get(k) or {}
+        for s in ("L", "R"):
+            if s in sides and isinstance(sides[s].get("reproj_err_px"), (int, float)):
+                e[s] = float(sides[s]["reproj_err_px"])
+            if e[s] is None:
+                v = pe.get("err_%s_px" % s)
+                if isinstance(v, (int, float)):
+                    e[s] = float(v)
+        vals = [v for v in e.values() if v is not None]
+        if not vals:
+            continue
+        comb = math.sqrt(sum(v * v for v in vals) / len(vals))
+        pairs.append({"pair_key": k,
+                      "sides": [s for s in ("L", "R") if s in sides],
+                      "frame_keys": {s: sides[s].get("frame_key") for s in ("L", "R") if s in sides},
+                      "err_L": e["L"], "err_R": e["R"], "err": comb})
+    vals = [p["err"] for p in pairs]
+    if vals:
+        arr = np.asarray(vals, float)
+        ps = {"n": int(arr.size), "mean": float(arr.mean()), "median": float(np.median(arr)),
+              "max": float(arr.max()), "p90": float(np.percentile(arr, 90)),
+              "std": float(arr.std(ddof=1)) if arr.size > 1 else 0.0,
+              "over_px": DIAG_OVER_PX, "over_count": int((arr > DIAG_OVER_PX).sum())}
+    else:
+        ps = {"n": 0, "over_px": DIAG_OVER_PX, "over_count": 0}
+    return {"pairs": pairs, "stats": ps}
+
+
+def _excluded_pair_keys(cal: dict) -> list:
+    """从结果里收集人工剔除的 pair_key（兼容老结果的 source.excluded）—— 重跑标定时继续剔掉。"""
+    cal = cal or {}
+    pool = list(cal.get("frames") or []) + list(cal.get("excluded_frames") or [])
+    k2p = {f.get("frame_key"): f.get("pair_key") for f in pool if isinstance(f, dict)}
+    out = set()
+    for f in (cal.get("excluded_frames") or []):
+        if isinstance(f, dict) and f.get("pair_key"):
+            out.add(str(f["pair_key"]))
+    for k in ((cal.get("quality") or {}).get("excluded") or []):
+        p = k2p.get(k) or re.sub(r"_[LR]$", "", str(k), flags=re.I)
+        if p:
+            out.add(str(p))
+    for x in ((cal.get("source") or {}).get("excluded") or []):
+        p = k2p.get(x) or re.sub(r"_(L|R)$", "", str(x).strip(), flags=re.I)
+        if p:
+            out.add(str(p))
+    return sorted(out)
+
+
 def _pair_errors(keys, objs, imgL, imgR, KL, DL, KR, DR, R, T) -> list:
     """逐对双目误差：解左位姿 → 用 R、T 推右位姿 → 两边各投影回原图（与 calib_cli 同一套算法）。"""
     out = []
@@ -643,7 +726,9 @@ def api_import():
                     "log": log, "out": str(out), "dir": str(d),
                     "result_path": str(out / "calibration.json"),
                     "image_count": n, "result": result,
-                    "stats": _err_stats((result or {}).get("frames") or [])})
+                    "stats": _err_stats((result or {}).get("frames") or []),
+                    "pairs": _pair_view(result or {})["pairs"],
+                    "pair_stats": _pair_view(result or {})["stats"]})
 
 
 def _expand_excluded_to_pairs(frames, excl):
@@ -660,14 +745,17 @@ def _expand_excluded_to_pairs(frames, excl):
 
 @bp.post("/api/process/recalibrate")
 def api_recalibrate():
-    """剔除若干张后重新标定，并给出"前后对照"。
+    """剔除（或恢复）若干张后重新标定，并给出"前后对照"。
 
     为什么不重新检测角点：结果文件里已经存着每一张的角点，剔图重算＝用同一批角点去掉几张再解，
-    数学上完全等价，但**从两分钟变一秒**。想重新检测（比如之前有几张没检出）就重跑一次导入/会话标定。
+    数学上完全等价，但**从两分钟变一秒**。被剔的照片会写进 excluded_frames（连名字带角点），
+    重新打开页面时仍以「已删除」置底显示；点了恢复的才需要现检出它的角点。
+    结果除了在 产物/剔除-* 留一份历史，还会写回会话自己的 calib/calibration.json ——
+    重新打开会话看到的就是这次重算后的状态，不用再把剔除/重算做一遍。
     """
     from datetime import datetime
     body = request.get_json(silent=True) or {}
-    excl = {str(x) for x in (body.get("excluded") or [])}
+    want = {str(x) for x in (body.get("excluded") or [])}
 
     sess = (body.get("session") or "").strip()
     rp = (body.get("result_path") or "").strip()
@@ -675,6 +763,8 @@ def api_recalibrate():
         src, _sdir = _resolve_source(sess, rp)
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)})
+    if not src.is_file():
+        return jsonify({"ok": False, "error": "这个会话还没有标定结果，先点「开始标定」"})
 
     cal = json.loads(src.read_text(encoding="utf-8"))
     cols = int(body.get("cols") or cal["board"]["cols"])
@@ -682,13 +772,45 @@ def api_recalibrate():
     square = float(body.get("square") or cal["board"]["square_mm"])
     size = tuple(cal["image_size"])
     frames = cal.get("frames") or []
+    old_ex = [f for f in (cal.get("excluded_frames") or []) if isinstance(f, dict)]
+
+    # 全量池 = 现在参与标定的 + 之前剔除的（后者恢复时要用它存着的角点，没有就现检）
+    pool, seen = [], set()
+    for f in list(frames) + old_ex:
+        fk = f.get("frame_key")
+        if not fk or fk in seen:
+            continue
+        pool.append(dict(f))
+        seen.add(fk)
+    key2pair = {f.get("frame_key"): f.get("pair_key") for f in pool}
     # 剔除的单位是「一对」：点掉左图，右图跟着走（双目）；单目里每对只有一张，等于原样
-    excl, excl_pairs = _expand_excluded_to_pairs(frames, excl)
-    keep = [f for f in frames if f.get("frame_key") not in excl]
+    want_pairs = {key2pair.get(k) for k in want if key2pair.get(k)}
+    excl = {f.get("frame_key") for f in pool if f.get("pair_key") in want_pairs}
+
+    # 之前已删、这次不在 excluded 里的 → 视为恢复；缺角点的从原图现检一次
+    mod = _cli_module()
+    restore = [f for f in pool if f.get("frame_key") not in excl and not f.get("corners")]
+    for f in restore:
+        sdir = _sdir
+        if sdir is None:
+            cand = (cal.get("source") or {}).get("session") or ""
+            sdir = Path(cand) if cand and Path(cand).is_dir() else None
+        p = (sdir / f.get("file")) if (sdir and f.get("file")) else None
+        corners = None
+        if p is not None and p.is_file():
+            gray = mod.imread_gray(str(p))
+            if gray is not None:
+                corners, _how = mod.detect_corners(gray, (cols, rows))
+        if corners is None:
+            return jsonify({"ok": False, "error":
+                            "恢复 %s 失败：这张照片检不出 %d×%d 内角点（或原图找不到）"
+                            % (f.get("frame_key"), cols, rows)})
+        f["corners"] = [[float(x), float(y)] for x, y in np.asarray(corners).reshape(-1, 2)]
+
+    keep = [f for f in pool if f.get("frame_key") not in excl]
     if len(keep) < 4:
         return jsonify({"ok": False, "error": "剔除后只剩 %d 张，至少留 4 张（实用上 12 张以上）" % len(keep)})
 
-    mod = _cli_module()
     objp = mod.board_object_points(cols, rows, square)
     new_frames, new_mono, poses = [], {}, {}
     for side in sorted({f["side"] for f in keep}):
@@ -746,6 +868,15 @@ def api_recalibrate():
             except Exception as e:
                 stereo, stereo_error = None, "双目重算失败：%s: %s" % (type(e).__name__, e)
 
+    # 被剔除的照片：连同名字/配对/角点留在结果里（重新打开时置底显示「已删除」，恢复时不必重拍）
+    excluded_records = []
+    for f in pool:
+        if f.get("frame_key") in excl:
+            g = dict(f)
+            g["reason"] = "excluded"
+            excluded_records.append(g)
+    excluded_records.sort(key=lambda f: (str(f.get("side") or ""), f.get("pair_seq") or 0))
+
     payload = dict(cal)
     payload.update({
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -755,26 +886,44 @@ def api_recalibrate():
                   "given": {"cols": cols, "rows": rows, "square_mm": square,
                             "how": "剔除重算（沿用原结果里的角点）",
                             "note": "剔除 %d 对（%d 张）：%s" % (
-                                len(excl_pairs), len(excl),
-                                "、".join(sorted(excl_pairs)) or "无")}},
+                                len(want_pairs), len(excl),
+                                "、".join(sorted(str(x) for x in want_pairs)) or "无")}},
         "mono": new_mono,
         "stereo": stereo,
         "frames": new_frames,
+        "excluded_frames": excluded_records,
         "quality": {"side_mode": ("stereo" if len(new_mono) == 2 else "mono-" + list(new_mono)[0]),
                     "used_frames": len(new_frames),
-                    "excluded": sorted(excl)},
+                    "excluded": sorted(excl),
+                    "excluded_pairs": sorted(str(x) for x in want_pairs),
+                    "used_pairs": len((stereo or {}).get("used_pairs") or [])},
     })
-    # 命名：会话结果在 <会话>/calib/calibration.json → 用会话名；导入结果在 产物/导入-x/... → 用导入目录名
+    gm = _grade_module()
+    try:
+        payload["grade"] = gm.grade_for_payload(payload) if gm is not None else None
+    except Exception:
+        payload["grade"] = None
+
+    # 产物里留一份历史；会话自己的结果才是「重新打开看到的那份」
     label = src.parent.name if src.parent.name != "calib" else src.parent.parent.name
     out = OUT_BASE / ("剔除-%s-%s" % (label, datetime.now().strftime("%Y%m%d-%H%M%S")))
     out.mkdir(parents=True, exist_ok=True)
-    (out / "calibration.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    archive_cal = out / "calibration.json"
+    archive_cal.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     import csv as _csv
     with open(out / "per_image.csv", "w", encoding="utf-8-sig", newline="") as fh:
         w = _csv.DictWriter(fh, fieldnames=["side", "file", "err_px"])
         w.writeheader()
         for f in sorted(new_frames, key=lambda x: -x["reproj_err_px"]):
             w.writerow({"side": f["side"], "file": f.get("pair_key"), "err_px": round(f["reproj_err_px"], 4)})
+
+    canonical, persisted = archive_cal, False
+    if sess or src.parent.name == "calib":
+        sdir = _sdir or src.parent.parent
+        session_cal = sdir / "calib" / "calibration.json"
+        session_cal.parent.mkdir(parents=True, exist_ok=True)
+        _write_json(session_cal, payload)
+        canonical, persisted = session_cal, True
 
     def stat(cal_obj, frames_obj):
         mm = cal_obj.get("mono") or {}
@@ -784,14 +933,17 @@ def api_recalibrate():
                 "jitter": {s: (mm[s].get("fx_crossval") or {}).get("fx_rel_std_pct") for s in mm},
                 "max_err": max((f["reproj_err_px"] for f in frames_obj), default=0)}
 
+    view = _pair_view(payload)
     return jsonify({"ok": True, "out": str(out), "result": payload,
-                    "result_path": str(out / "calibration.json"),
+                    "result_path": str(canonical),
+                    "archive_path": str(out),
+                    "persisted": persisted,
                     "before": stat(cal, frames), "after": stat(payload, new_frames),
                     "stats": _err_stats(new_frames),
+                    "pairs": view["pairs"], "pair_stats": view["stats"],
                     "stereo_error": stereo_error,
                     "excluded": sorted(excl), "excluded_count": len(excl),
-                    "excluded_pairs": len(excl_pairs)})
-
+                    "excluded_pairs": len(want_pairs)})
 
 @bp.get("/api/process/raw")
 def api_raw():
@@ -829,6 +981,10 @@ def api_sessions():
     cards = []
     for d in sorted(DATA_ROOT.iterdir(), key=lambda p: p.name, reverse=True):
         if d.is_dir() and (d / "raw").is_dir():
+            # 已知真值的直线移动验证会话只给「轨迹追踪」用，不在标定数据处理页列出来（免得误选去标定）
+            sj, _e = _load_json(d / "session.json")
+            if isinstance(sj, dict) and sj.get("truth_motion"):
+                continue
             cards.append(_session_card(d))
     return jsonify({"ok": True, "root": str(DATA_ROOT), "sessions": cards})
 
@@ -925,8 +1081,69 @@ def api_result():
     return jsonify({"ok": True, "calibration": payload,
                     "result_path": str(cal),
                     "grade": _grade_of(payload),     # 与卡片同一套口径（老结果文件也现算）
-                    "stats": _err_stats(payload.get("frames") or [])})
+                    "stats": _err_stats(payload.get("frames") or []),
+                    "pairs": _pair_view(payload)["pairs"],
+                    "pair_stats": _pair_view(payload)["stats"]})
 
+
+@bp.get("/api/process/export-intrinsics")
+def api_export_intrinsics():
+    """导出内参（JSON）：fx/fy/cx/cy、畸变、双目 R/T/基线，外加档位。session 或 result_path 二选一。
+
+    有的会话判 X 档也能导出（页面已确认放行），这里不拿档位挡路 —— 挡不挡是界面的事，
+    文件本身是“这份标定算出来的参数”，导出来照样得写清 source 与 grade。
+    """
+    from datetime import datetime
+    try:
+        src, sdir = _resolve_source((request.args.get("session") or "").strip(),
+                                    (request.args.get("result_path") or "").strip())
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    if not src.is_file():
+        return jsonify({"ok": False, "error": "这个会话还没有标定结果，先标定再导出内参"}), 404
+    try:
+        cal = json.loads(src.read_text(encoding="utf-8"))
+    except Exception as e:
+        return jsonify({"ok": False, "error": "结果文件坏了：%s" % e}), 400
+    mono = cal.get("mono") or {}
+    if not mono:
+        return jsonify({"ok": False, "error": "这份结果里没有内参，导不出来"}), 400
+
+    def _cam(m):
+        K = _K_of(m)
+        return {"camera_index": m.get("camera_index"),
+                "fx": float(m["fx"]), "fy": float(m["fy"]),
+                "cx": float(m["cx"]), "cy": float(m["cy"]),
+                "K": [[float(x) for x in row] for row in K],
+                "dist": [float(x) for x in (m.get("dist") or [])],
+                "rms_px": m.get("rms_px"),
+                "used_files": m.get("used_files") or []}
+
+    st = cal.get("stereo") or None
+    stereo = None
+    if isinstance(st, dict) and st.get("R") is not None:
+        stereo = {"R": st.get("R"), "T_mm": st.get("T_mm"),
+                  "baseline_mm": st.get("baseline_mm"), "rms_px": st.get("rms_px"),
+                  "rel_rotation_deg": st.get("rel_rotation_deg"),
+                  "used_pairs": st.get("used_pairs") or []}
+    raw_sess = (cal.get("source") or {}).get("session") or (str(sdir) if sdir else None) or src.parent.name
+    sess_name = os.path.basename(str(raw_sess).rstrip("\\/")) or src.parent.name
+    data = {
+        "schema": "dic-intrinsics/1",
+        "exported_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "session": str(sess_name),
+        "calibrated_at": cal.get("created_at"),
+        "image_size": cal.get("image_size"),
+        "board": cal.get("board"),
+        "cameras": {s: _cam(m) for s, m in sorted(mono.items())},
+        "stereo": stereo,
+        "grade": _grade_of(cal),
+        "source_calibration": str(src),
+    }
+    raw = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    safe = re.sub(r"[^0-9A-Za-z._-]+", "_", str(sess_name)).strip("_") or "session"
+    return send_file(io.BytesIO(raw), mimetype="application/json", as_attachment=True,
+                     download_name="intrinsics_%s.json" % safe)
 
 @bp.get("/api/process/image")
 def api_image():
@@ -1185,6 +1402,7 @@ def api_stereo_from_mono():
                     "result": payload, "pairs": len(keys),
                     "baseline_mm": baseline, "rms_px": float(s_rms),
                     "per_pair_err_px": per_pair, "pair_session": chosen.name,
+                    "pair_view": _pair_view(payload),
                     "log": "左目内参 %s（%d 张）｜右目内参 %s（%d 张）\n%s\n配对 %d 对｜基线 %.3f mm｜双目 RMS %.4f px"
                            % (dL.name, len(calL.get("frames") or []), dR.name, len(calR.get("frames") or []),
                               probe_note, len(keys), baseline, float(s_rms))})
@@ -1349,9 +1567,14 @@ def api_calibrate():
     if not CALIB_CLI.is_file():
         return jsonify({"ok": False, "error": "找不到标定程序：%s" % CALIB_CLI})
     board_warning = _board_mismatch(d, cols, rows, square)
+    # 之前人工剔除的照片要继续剔掉：界面「开始标定」不能把已经删掉的废片又放回来
+    old_cal, _e = _load_json(d / "calib" / "calibration.json")
+    keep_ex = _excluded_pair_keys(old_cal or {})
     argv = ["--session", str(d), "--cols", str(cols), "--rows", str(rows),
             "--square", str(square), "--side", side,
             "--board-note", body.get("note") or "界面手工输入"]
+    if keep_ex:
+        argv += ["--exclude", ",".join(keep_ex)]
     ok, log = run_calibration(argv)
     if ok:                                     # 成功路径的字段一个不少（ok/error/log），只往后加
         return jsonify({"ok": True, "error": None, "log": log,

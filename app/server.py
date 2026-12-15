@@ -30,7 +30,6 @@ import os
 import sys
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 # 讲义配图里有 .webp（迭代20 换回正确的那份 docx 后出现的）。
@@ -66,22 +65,6 @@ from common import _read_json  # noqa: E402
 app = FastAPI(title="DIC 课设工作台", docs_url=None, redoc_url=None)
 
 
-# ---- 口令层（2026-12-01）--------------------------------------------------
-# 默认只绑 127.0.0.1，但写接口（编辑实验、上传方案）仍留一层兜底：万一有人用 --host 开放，也还有口令。
-# 账号在 data/auth.json（用根目录的「设置口令.bat」写），没有这个文件就不设防。
-import auth as _auth  # noqa: E402  （app/auth.py，与本文件同目录）
-
-_AUTH_USERS = _auth.load_users(os.path.join(DATA, "auth.json"))
-
-
-@app.middleware("http")
-async def _require_login(request: Request, call_next):
-    if not _auth.is_local(request.client.host if request.client else None) and \
-            not _auth.check_basic(request.headers.get("authorization"), _AUTH_USERS):
-        return Response("需要登录（账号密码是「设置口令.bat」里设的那份）", status_code=401,
-                        # 注意：HTTP 头只能放 ASCII。realm 里写中文会让这条 401 自己变成 500（已踩过）。
-                        headers={"WWW-Authenticate": 'Basic realm="DIC Workbench"'})
-    return await call_next(request)
 
 
 @app.middleware("http")
@@ -134,10 +117,12 @@ def main():
     import uvicorn
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1",
-                    help="只给本机用。分享给同学请直接发打包好的 exe，不要把服务开放到网络上")
+                    help="此版本只在本机使用（只接受 127.0.0.1 / localhost / ::1）")
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--reload", action="store_true")
     args = ap.parse_args()
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        sys.exit("此版本只在本机使用，不接受 --host %s" % args.host)
 
     # 打包成 exe 时，可写目录一开始是空的 —— 先把种子数据从 exe 内部补过来。
     # 源码形态（启动.bat）下这是空操作：两边本来就是同一个目录。
@@ -163,10 +148,6 @@ def main():
     print("=" * 62)
     print("  DIC 课设工作台")
     print("  打开这个地址  http://127.0.0.1:%d" % args.port)
-    if _AUTH_USERS:
-        print("  访问口令      已启用，账号 %d 个：%s" % (len(_AUTH_USERS), "、".join(_AUTH_USERS)))
-    else:
-        print("  访问口令      **没设**：谁连进来都能改数据，给同学用之前先双击「设置口令.bat」")
     print(f"  数据库 {db.DB_PATH}")
     print("=" * 62)
     # 关工作台时顺带把采集台也关掉：它开着就一直占着两台相机，下次启动会"打不开"。

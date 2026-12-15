@@ -85,6 +85,14 @@
   .frame .er{font-variant-numeric:tabular-nums;font-size:12px;color:var(--dim)}
   .frame .er.bad{color:var(--bad);font-weight:600}
   .frame .ex{font-size:11px;color:var(--dim)}
+  /* 双目按一对一行：左/右两个小按钮切换看哪张；已删除的统一放在列表最下面 */
+  .frame .sb{font:inherit;font-size:11px;line-height:15px;padding:0 5px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--dim);cursor:pointer}
+  .frame .sb:hover{border-color:#c3c9d2}
+  .frame .sb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .frame.del{color:var(--dim)}
+  .side-h.del-h{border-top:1px solid var(--line);margin-top:2px;padding-top:5px}
+  .frame .sb-restore{font:inherit;font-size:11px;line-height:15px;padding:0 5px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--dim);cursor:pointer}
+  .frame .sb-restore:hover{border-color:#c3c9d2;color:var(--fg)}
 
   /* 中间：大图 */
   .card.mid{min-height:0}
@@ -242,10 +250,10 @@
         <select id="sess" style="width:100%"></select>
         <div id="sessInfo" class="hint" style="margin-top:4px"></div>
         <div class="row mt" id="gateBox" hidden>
-          <span class="hint">后续入口</span>
-          <button class="mini chip" data-entry="export">导出</button>
+          <span class="hint">标定完成</span>
+          <button class="mini chip" data-entry="export" id="btnExportInt">导出内参</button>
           <button class="mini chip" data-entry="rebuild">重建</button>
-          <button class="mini chip" data-entry="trajectory">轨迹</button>
+          <button class="mini chip" data-entry="trajectory" id="btnTraj">轨迹</button>
           <span class="hint" id="gateNote"></span>
         </div>
         <div id="gateAsk" hidden style="margin-top:4px">
@@ -341,9 +349,9 @@
     </div>
 
     <div class="card" id="paneChart">
-      <h2>重投影误差<span class="sp"></span><span class="hint">点柱子跳到照片</span></h2>
+      <h2>重投影误差<span class="sp"></span><span class="hint">左右合并，一对一根柱；点柱子跳到那一对</span></h2>
       <div class="body fig" style="padding-top:2px">
-        <div class="lbl"><span id="chartThr"></span><b>拖动灰色横条选择要剔除的照片</b></div>
+        <div class="lbl"><span id="chartThr"></span><b>拖动灰色横条选择要剔除的照片（双目按一对）</b></div>
         <canvas id="sc"></canvas>
         <div class="nums" id="chartNums"></div>
       </div>
@@ -370,7 +378,9 @@ const state = {
   diagLoading: false, boardOpen: false, importOpen: false,
   mergedFrom: null, chartGeom: null, cutPx: null, bandDrag: false, bandMoved: false, excludedNote: '',
   logPinned: false, failNote: '', gate: null,  // 失败钉日志/阶段条写真实原因；gate = X 档放行闸
-  selRej: null                                  // 正在看的那张"被角点自检剔掉"的照片
+  selRej: null,                                 // 正在看的那张"被角点自检剔掉"的照片
+  pairs: [], pairStats: null, grade: null,      // 左右一对的综合误差（后端 _pair_view 给）；grade 是判档口径
+  pendingEntry: ''                              // X 档确认放行后接着要做的事（导出内参 / 轨迹）
 };
 
 /* 误差阈值只有一个出处：后端 process_api.DIAG_OVER_PX，经接口 over_px 下发。
@@ -379,6 +389,77 @@ const state = {
 function OP(){
   const v = state.overPx;
   return (typeof v === 'number' && isFinite(v)) ? v : null;
+}
+
+/* ---------------- 左右一对（综合误差） ----------------
+   后端 _pair_view 把一对的左右两张误差合成一个数（均方根），一对一根柱；
+   老后端没给 pairs 时这里按同一口径就地算一份，页面不空等。 */
+function pairList(){
+  if(Array.isArray(state.pairs) && state.pairs.length) return state.pairs;
+  const g = {}, order = [];
+  (state.frames || []).forEach(function(f, i){
+    const k = f.pair_key || f.frame_key;
+    if(!k) return;
+    if(!g[k]){ g[k] = {pair_key: k, sides: [], frame_keys: {}}; order.push(k); }
+    const p = g[k];
+    if(p.sides.indexOf(f.side) < 0) p.sides.push(f.side);
+    p.frame_keys[f.side] = f.frame_key;
+    if(typeof f.reproj_err_px === 'number'){
+      if(f.side === 'L') p.err_L = f.reproj_err_px;
+      else if(f.side === 'R') p.err_R = f.reproj_err_px;
+      else p.err = f.reproj_err_px;
+    }
+  });
+  return order.map(function(k){
+    const p = g[k];
+    const vals = [p.err_L, p.err_R].filter(function(v){ return typeof v === 'number'; });
+    if(typeof p.err !== 'number'){
+      p.err = vals.length ? Math.sqrt(vals.reduce(function(a, b){ return a + b * b; }, 0) / vals.length) : null;
+    }
+    return p;
+  });
+}
+function pairStatsOf(pairs){
+  const vals = pairs.map(function(p){ return p.err; }).filter(function(v){ return typeof v === 'number'; });
+  if(!vals.length) return {n: 0, over_px: OP(), over_count: 0};
+  const s = vals.slice().sort(function(a, b){ return a - b; });
+  const mean = vals.reduce(function(a, b){ return a + b; }, 0) / vals.length;
+  const sd = vals.length > 1
+    ? Math.sqrt(vals.reduce(function(a, b){ return a + (b - mean) * (b - mean); }, 0) / (vals.length - 1)) : 0;
+  const thr = OP();
+  return {n: vals.length, mean: mean, median: s[Math.floor(s.length / 2)], max: s[s.length - 1],
+          p90: s[Math.min(s.length - 1, Math.floor(s.length * 0.9))], std: sd,
+          over_px: thr, over_count: thr === null ? 0 : vals.filter(function(v){ return v > thr; }).length};
+}
+function pairMode(){ return pairList().some(function(p){ return (p.sides || []).length > 1; }); }
+function pairFrameIdx(p, side){
+  const k = (p.frame_keys || {})[side];
+  if(!k) return -1;
+  return (state.frames || []).findIndex(function(f){ return f.frame_key === k; });
+}
+function pairSelected(p){
+  if(state.sel == null) return false;
+  const f = state.frames[state.sel];
+  return !!(f && f.pair_key === p.pair_key);
+}
+function selectPair(p){
+  let i = pairFrameIdx(p, 'L');
+  if(i < 0) i = pairFrameIdx(p, 'R');
+  if(i >= 0) selectFrame(i);
+}
+/* 已删除（人工剔除、存在 calibration.json 的 excluded_frames 里）：统一置底，按一对归组。 */
+function deletedList(){
+  const r = (state.cal && state.cal.excluded_frames) || [];
+  if(!Array.isArray(r)) return [];
+  const g = {}, order = [];
+  r.forEach(function(f){
+    if(!f || typeof f !== 'object') return;
+    const k = f.pair_key || f.frame_key || '?';
+    if(!g[k]){ g[k] = {pair_key: k, frames: [], sides: []}; order.push(k); }
+    g[k].frames.push(f);
+    if(f.side && g[k].sides.indexOf(f.side) < 0) g[k].sides.push(f.side);
+  });
+  return order.map(function(k){ return g[k]; });
 }
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
@@ -484,7 +565,7 @@ function renderStage(){
   /* ④ 双目标定：基线与双目 RMS；只标了单目就说清只做了单目 */
   $('stStep4In').textContent = '左右配对照片 + ' + (mono.length ? mono.join('/') + ' 两侧内参' : '两侧内参');
   $('stStep4Out').innerHTML = (cal && cal.stereo)
-    ? '基线 ' + fx(cal.stereo.baseline_mm, 1) + ' mm · RMS ' + fx(cal.stereo.rms_px, 3)
+    ? '基线 ' + fx(cal.stereo.baseline_mm, 1) + ' mm · 综合误差 ' + fx(cal.stereo.rms_px, 3) + ' px'
     : (mono.length ? '只做了单目' : '待双目标定');
 
   /* ⑤ 结果落盘：结果文件 + 内参 fx 与双目基线 */
@@ -501,19 +582,12 @@ function renderStage(){
 
   let e;
   const f3 = function(v){ return (v==null ? '—' : Number(v).toFixed(3)); };
-  if(st && st.n){
-    const sides = Object.keys(st.per_side || {});
-    if(sides.length > 1){
-      e = sides.map(function(s){
-        const p = st.per_side[s];
-        return s + ' 均 ' + f3(p.mean) + ' / 中 ' + f3(p.median) + ' / 最 ' + f3(p.max);
-      }).join('<br>');
-    } else {
-      e = '均 ' + f3(st.mean) + ' / 中 ' + f3(st.median) + ' / 最 ' + f3(st.max);
-    }
-    e += '<br><span class="hint">超过 ' + st.over_px + ' px：' + st.over_count + ' / ' + st.n + ' 张'
-       + (state.frames.length > st.n ? '（共 ' + state.frames.length + ' 张，只有 ' + st.n + ' 张有单目误差）' : '')
-       + '</span>';
+  /* 综合误差（左右合并、一对一个数）：阶段条读的也是这一份，不再把左右分开写 */
+  const ps = state.pairStats || (fr.length ? pairStatsOf(pairList()) : null);
+  const punit = pairMode() ? '对' : '张';
+  if(ps && ps.n){
+    e = '综合 均 ' + f3(ps.mean) + ' / 中 ' + f3(ps.median) + ' / 最 ' + f3(ps.max);
+    e += '<br><span class="hint">超过 ' + ps.over_px + ' px：' + ps.over_count + ' / ' + ps.n + ' ' + punit + '</span>';
   } else e = '—（还没标定）';
   $('stErr').innerHTML = e;
 
@@ -601,30 +675,61 @@ function gateOf(s){
           metric: String(g.metric || ''), hint: String(g.hint || '')};
 }
 function renderGate(){
-  const s = state.cur, gate = gateOf(s), box = $('gateBox');
+  const s = state.cur, gate = state.mode === 'session' ? gateOf(s) : null, box = $('gateBox');
   state.gate = gate;
-  if(!gate){ box.hidden = true; $('gateAsk').hidden = true; return; }
+  /* 「导出内参 / 轨迹」按标定状态出现：选中会话已标定、或导入/合并出了结果就显示；
+     判 X 档只是多一层“先确认一次”，不再把整块入口藏起来（以前只有 X 档才显示 → 有时不见）。 */
+  if(!state.cal){ box.hidden = true; $('gateAsk').hidden = true; return; }
   box.hidden = false;
-  const ack = ackedAt(s.name);
+  const ack = s ? ackedAt(s.name) : null;
   Array.prototype.forEach.call(box.querySelectorAll('.chip'), function(b){
-    b.classList.toggle('limited', !ack);
-    b.title = ack ? ('已确认放行（' + esc(ack.at) + '）') : gate.hint;
+    b.classList.toggle('limited', !!gate && !ack);
+    b.title = gate ? (ack ? ('已确认放行（' + ack.at + '）') : gate.hint) : '';
   });
-  $('gateNote').innerHTML = ack
-    ? '<span class="ack">已确认放行</span> ' + esc(ack.level) + (ack.value == null ? '' : ' · ' + ack.value.toFixed(3) + ' px')
-    : '<span style="color:var(--warn)">受限</span> · 点一下先确认';
-  $('gateWhy').textContent = gate.hint;
+  $('gateNote').innerHTML = gate
+    ? (ack ? '<span class="ack">已确认放行</span> ' + esc(ack.level) + (ack.value == null ? '' : ' · ' + ack.value.toFixed(3) + ' px')
+           : '<span style="color:var(--warn)">受限</span> · 点一下先确认')
+    : '';
+  $('gateWhy').textContent = gate ? gate.hint : '';
+  $('gateAsk').hidden = true;
+}
+function doExportIntrinsics(){
+  let q = '';
+  if(state.mode === 'session' && state.cur) q = 'session=' + encodeURIComponent(state.cur.name);
+  else if(state.resultPath) q = 'result_path=' + encodeURIComponent(state.resultPath);
+  if(!q){ $('gateNote').textContent = '还没有标定结果，先标定'; return; }
+  const a = document.createElement('a');
+  a.href = '/api/process/export-intrinsics?' + q;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  $('gateNote').innerHTML = '<span class="ack">已下载内参 JSON</span>';
+}
+function runEntry(entry){
+  if(entry === 'export'){ doExportIntrinsics(); return; }
+  if(entry === 'trajectory'){
+    if(!(state.mode === 'session' && state.cur)){
+      $('gateNote').textContent = '轨迹追踪要选一个采集会话（导入/合并的结果没有原始照片）';
+      return;
+    }
+    window.location.href = '/trajectory?session=' + encodeURIComponent(state.cur.name);
+    return;
+  }
+  $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · ' + esc(entry) + ' 在对应页面继续';
 }
 function clickEntry(entry){
   const s = state.cur, gate = state.gate;
-  if(!s || !gate) return;
-  if(ackedAt(s.name)){
-    $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · ' + esc(entry) + ' 在对应页面继续';
+  if(!state.cal) return;
+  const needsAck = !!(state.mode === 'session' && gate && s && !ackedAt(s.name));
+  if(needsAck){
+    state.pendingEntry = entry;
+    $('gateAsk').hidden = false;           // 先摊开原因，不许静默放行
+    $('gateWhy').textContent = '这个会话判 ' + gate.level + ' · ' + gate.hint
+      + '　确认后仍可' + entry + '。';
     return;
   }
-  $('gateAsk').hidden = false;           // 先摊开原因，不许静默放行
-  $('gateWhy').textContent = '这个会话判 ' + gate.level + ' · ' + gate.hint
-    + '　确认后仍可' + entry + '。';
+  runEntry(entry);
 }
 
 /* ---------------- 标定进度：张数 + 历史耗时估算 ----------------
@@ -741,6 +846,7 @@ function onSess(){
   state.mergedFrom = null; state.diagList = []; state.diagMap = {}; state.boardOpen = false;
   state.logPinned = false; state.failNote = '';
   state.selRej = null;
+  state.pairs = []; state.pairStats = null; state.grade = null; state.pendingEntry = '';
   renderCornerNote(null);
   $('cmpCard').hidden = true;
   const s = state.sessions.find(function(x){ return x.name === $('sess').value; });
@@ -781,13 +887,18 @@ async function loadResult(){
   if(!d.ok){
     $('stats').innerHTML = '<span class="hint">' + esc(d.error) + '</span>';
     state.cal = null; state.stats = null; state.frames = []; state.resultPath = null;
+    state.pairs = []; state.pairStats = null; state.grade = null;
+    renderGate();
     renderCharts(); renderFrames(); renderHigh(); syncBoardPanel(); renderStage(); return;
   }
   const cal = d.calibration;
   state.cal = cal; state.stats = d.stats || null; state.resultPath = d.result_path || null;
+  state.grade = d.grade || cal.grade || null;
+  state.pairs = d.pairs || []; state.pairStats = d.pair_stats || null;
   fillBoard(cal.board);
   state.frames = (cal.frames || []).slice();
   state.sel = null;
+  renderGate();
   renderStats(cal); renderFrames(); renderCharts(); renderStage(); syncBoardPanel();
   loadDiagnostics();
 }
@@ -817,6 +928,15 @@ function renderStats(cal){
   const sides = Object.keys(mono);
   const span = sides.length + 1;                 // 名字列 + 每侧一列
   const how = ((b.given || {}).how) || '—';
+  /* 综合误差：左右合并成一个数，口径与档位一致（双目取 stereo.rms_px，单目取该侧 rms_px）。
+     以前把左、右 RMS 分成两列显示，现在并成一个「综合误差」指标。 */
+  const g = state.grade || cal.grade || null;
+  let gv = null, gm = '';
+  if(g && typeof g.value === 'number' && isFinite(g.value)){ gv = g.value; gm = g.metric || ''; }
+  else if(cal.stereo && typeof cal.stereo.rms_px === 'number'){ gv = cal.stereo.rms_px; gm = 'stereo'; }
+  else { const ks = Object.keys(mono); if(ks.length === 1){ gv = mono[ks[0]].rms_px; gm = 'mono-' + ks[0]; } }
+  const gLabel = gm === 'stereo' ? '左右合并 · 双目整体 RMS' : (gm ? ('单目 ' + gm.replace('mono-', '')) : '');
+  const delPairs = deletedList().length;
   let h = '<table class="st"><colgroup><col style="width:58px">'
         + sides.map(function(){ return '<col>'; }).join('') + '</colgroup><tbody>';
   h += '<tr><td class="k">棋盘格</td><td colspan="' + span + '" class="w">'
@@ -824,7 +944,7 @@ function renderStats(cal){
   h += '<tr><td class="k">参数来源</td><td colspan="' + span + '" class="w" title="' + esc(how) + '">'
      + esc(shortHow(how)) + '</td></tr>';
   if(sides.length){
-    /* 左右两台相机并成两列：5 行变 1 行 5 行 */
+    /* 左右两台相机并成两列：fx/cx/抖动/畸变各一行；误差不按侧分列，统一进「综合误差」 */
     h += '<tr><th></th>' + sides.map(function(s){ return '<th>' + esc(s) + ' 目</th>'; }).join('') + '</tr>';
     const row = function(name, fn, wrap){
       const cls = wrap ? ' class="w"' : ' class="v"';
@@ -837,7 +957,9 @@ function renderStats(cal){
     };
     h += row('fx / fy', function(m){ return m.fx.toFixed(1) + '/' + m.fy.toFixed(1); });
     h += row('cx / cy', function(m){ return m.cx.toFixed(1) + '/' + m.cy.toFixed(1); });
-    h += row('RMS', function(m){ return m.rms_px.toFixed(4) + ' px'; });
+    h += '<tr><td class="k">综合误差</td><td colspan="' + sides.length + '" class="w"'
+       + ' title="' + esc(gLabel) + '">'
+       + (gv == null ? '—' : (Number(gv).toFixed(4) + ' px（' + esc(gLabel) + '）')) + '</td></tr>';
     h += row('fx 抖动', function(m){
       const cv = m.fx_crossval || {};
       return cv.fx_rel_std_pct == null ? '' : cv.fx_rel_std_pct.toFixed(3) + ' %';
@@ -857,9 +979,10 @@ function renderStats(cal){
   const st = cal.stereo;
   h += '<tr class="hd"><td class="k">双目</td><td colspan="' + span + '" class="w">'
     + (st
-        ? ('基线 ' + st.baseline_mm.toFixed(2) + ' mm · RMS ' + st.rms_px.toFixed(4) + ' px · 转角 '
+        ? ('基线 ' + st.baseline_mm.toFixed(2) + ' mm · 转角 '
            + (st.rel_rotation_deg == null ? '—' : st.rel_rotation_deg.toFixed(2) + '°')
-           + ' · ' + ((st.used_pairs || []).length) + ' 对')
+           + ' · ' + ((st.used_pairs || []).length) + ' 对'
+           + (delPairs ? '（已删除 ' + delPairs + ' 对）' : ''))
         : '未做（单目模式）')
     + '</td></tr>';
   h += '</tbody></table>';
@@ -886,21 +1009,24 @@ function fitCanvas(cv, cssH){
        误差大于这条线的柱子变深蓝 —— 这些就是会被剔除的照片；
      · 点某根柱子仍然跳到那张照片。
    与 MATLAB 的唯一差别：它用框选，我们用一根能上下拖的线（鼠标上下拖更稳，不会误选一大片）。 */
-function drawErrChart(fr, st){
+function drawErrChart(pairs, ps){
   /* 图高按卡片剩余空间算：右栏宽裕时图就长高，挤的时候最低 96px（不硬塞字号） */
   const host = $('sc').parentElement;
   const avail = host ? Math.max(96, Math.round(host.clientHeight) - 42) : 132;
   $('sc').style.height = avail + 'px';
   const f = fitCanvas($('sc'), avail), ctx = f.ctx, w = f.w, h = f.h;
   const padL = 58, padR = 14, padT = 30, padB = 30;
+  /* 一行 = 一对（双目左右合并成一个综合误差）；单目会话里一对只有一张，等于原来的一根柱一张。 */
   const items = [];
-  fr.forEach(function(x, i){
-    if(typeof x.reproj_err_px === 'number') items.push({idx: i, key: x.frame_key, v: x.reproj_err_px});
+  (pairs || []).forEach(function(p){
+    if(typeof p.err === 'number' && isFinite(p.err)){
+      items.push({key: p.pair_key, v: p.err, sides: p.sides || [], frame_keys: p.frame_keys || {}});
+    }
   });
   state.chartGeom = null;
   ctx.font = '11px sans-serif';
   if(!items.length){ ctx.fillStyle = '#9aa4af'; ctx.fillText('还没有误差数据', padL, h / 2); return; }
-  const mean = (st && typeof st.mean === 'number') ? st.mean : null;
+  const mean = (ps && typeof ps.mean === 'number') ? ps.mean : null;
   const vals = items.map(function(x){ return x.v; });
   const peak = Math.max.apply(null, vals.concat(mean == null ? [] : [mean]));
   /* 默认红线贴着最高那根柱子（MATLAB 就是这样）：一上来不选任何人，往下拖才开始剔除。 */
@@ -920,11 +1046,12 @@ function drawErrChart(fr, st){
     ctx.fillText(v.toFixed(1), padL - 5, y + 4);
   }
   ctx.textAlign = 'left';
+  const selF = (state.sel != null && state.frames) ? state.frames[state.sel] : null;
   items.forEach(function(x, k){
     const y0 = Y(x.v);
     ctx.fillStyle = x.v > cut ? '#1f4fa8' : '#4aa3e0';
     ctx.fillRect(X(k) - bw / 2, y0, bw, Math.max(1, padT + plotH - y0));
-    if(state.sel === x.idx){          // 当前选中的那张：描一圈深色，和左边列表对得上
+    if(selF && selF.pair_key === x.key){   // 当前选中的那一对：描一圈深色，和左边列表对得上
       ctx.strokeStyle = '#1b1f24'; ctx.lineWidth = 1.5;
       ctx.strokeRect(X(k) - bw / 2 - 0.5, y0 - 0.5, bw + 1, Math.max(1, padT + plotH - y0) + 0.5);
       ctx.lineWidth = 1;
@@ -941,7 +1068,6 @@ function drawErrChart(fr, st){
   ctx.textAlign = 'left';
   /* 后端「判高阈值」（process_api.DIAG_OVER_PX）落在范围内时画一条灰点线做参照 ——
      它只决定「误差过高」那张表，不会被拖动改掉。 */
-  /* 阈值只有一个出处：后端 process_api.DIAG_OVER_PX，经接口 over_px 下发。页面不设默认值。 */
   const overPx = OP();
   if(overPx !== null && overPx <= top){
     const yOver = Y(overPx);
@@ -972,13 +1098,13 @@ function drawErrChart(fr, st){
   ctx.fillStyle = '#6a737d';
   ctx.save(); ctx.translate(13, padT + plotH / 2); ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'center'; ctx.font = '10px sans-serif';
-  ctx.fillText('平均误差（像素）', 0, 0); ctx.restore();
+  ctx.fillText('综合误差（像素）', 0, 0); ctx.restore();
   ctx.font = '11px sans-serif';
   const xstep = Math.max(1, Math.ceil(items.length / 6));
   ctx.textAlign = 'center';
   for(let k = 1; k <= items.length; k += xstep) ctx.fillText(String(k), X(k - 1), h - 16);
-  if((items.length - 1) % xstep) ctx.fillText(String(items.length), w - padR, h - 16);  // 末张总要标出来
-  ctx.fillText('图像序号', padL + plotW / 2, h - 3);
+  if((items.length - 1) % xstep) ctx.fillText(String(items.length), w - padR, h - 16);
+  ctx.fillText(pairMode() ? '配对序号' : '图像序号', padL + plotW / 2, h - 3);
   ctx.textAlign = 'left';
   state.chartGeom = {padL: padL, plotW: plotW, plotH: plotH, padT: padT, top: top, n: items.length,
                      items: items, yCut: yCut, cut: cut};
@@ -986,22 +1112,22 @@ function drawErrChart(fr, st){
 
 
 function renderCharts(){
-  const fr = state.frames || [];
-  const st = state.stats || {};
-  drawErrChart(fr, st);
+  const pairs = pairList();
+  const ps = state.pairStats || pairStatsOf(pairs);
+  drawErrChart(pairs, ps);
   const f3 = function(v){ return v == null ? '—' : Number(v).toFixed(3); };
   const g = state.chartGeom;
   const cut = g ? g.cut : (OP() !== null ? OP()
-    : (fr.length ? Math.max.apply(null, fr.map(function(x){ return x.reproj_err_px || 0; })) : 0));
+    : (pairs.length ? Math.max.apply(null, pairs.map(function(x){ return typeof x.err === 'number' ? x.err : 0; })) : 0));
   const picked = g ? g.items.filter(function(x){ return x.v > cut; }).length : 0;
-  /* 判高阈值跟着接口的 over_px 走（不另抄常量） */
-  const overNow = (typeof st.over_px === 'number') ? st.over_px : OP();
+  const overNow = (typeof ps.over_px === 'number') ? ps.over_px : OP();
   $('chartThr').textContent = overNow === null ? '' : '判高阈值 ' + overNow + ' px　';
-  $('chartNums').innerHTML = '均值 <b>' + f3(st.mean) + '</b>　中位 <b>' + f3(st.median)
-    + '</b>　P90 <b>' + f3(st.p90) + '</b>　σ <b>' + f3(st.std) + '</b>　'
+  const unit = pairMode() ? '对' : '张';
+  $('chartNums').innerHTML = '均值 <b>' + f3(ps.mean) + '</b>　中位 <b>' + f3(ps.median)
+    + '</b>　P90 <b>' + f3(ps.p90) + '</b>　σ <b>' + f3(ps.std) + '</b>　'
     + (state.cutPx == null
-        ? '拖动线 <b>' + cut.toFixed(2) + '</b> px（默认贴着最高柱），选中 <b>' + picked + '</b> 张'
-        : '拖动线 <b>' + cut.toFixed(2) + '</b> px（你拖的），选中 <b>' + picked + '</b> 张　松手即重设剔除');
+        ? '拖动线 <b>' + cut.toFixed(2) + '</b> px（默认贴着最高柱），选中 <b>' + picked + '</b> ' + unit
+        : '拖动线 <b>' + cut.toFixed(2) + '</b> px（你拖的），选中 <b>' + picked + '</b> ' + unit + '　松手即重设剔除');
 }
 
 /* ---------------- 角点几何自检（corner_check / corner_rejected） ----------------
@@ -1058,61 +1184,112 @@ function renderCornerNote(f, extra){
 function renderFrames(){
   const fr = state.frames || [];
   const rej = rejectedList();
+  const dels = deletedList();
+  const delN = dels.reduce(function(a, g){ return a + g.frames.length; }, 0);
   const over = function(f){ const t = OP(); return t !== null && typeof f.reproj_err_px === 'number' && f.reproj_err_px > t; };
   const bad = fr.filter(over).length;
   const geo = fr.filter(geoBad).length + rej.length;
-  $('framesBadge').textContent = fr.length || rej.length
-    ? (fr.length + ' 张 · 超阈值 ' + bad + ' 张' + (geo ? ' · 角点异常 ' + geo + ' 张' : '')) : '';
-  if(!fr.length && !rej.length){
+  const paired = pairMode();
+  const pairs = pairList();
+  const badge = [];
+  if(paired && fr.length) badge.push(pairs.length + ' 对（' + fr.length + ' 张）');
+  else if(fr.length) badge.push(fr.length + ' 张');
+  if(bad) badge.push('超阈值 ' + bad + ' 张');
+  if(geo) badge.push('角点异常 ' + geo + ' 张');
+  if(delN || rej.length) badge.push('已删除 ' + (delN + rej.length) + ' 张');
+  $('framesBadge').textContent = badge.join(' · ');
+  if(!fr.length && !rej.length && !dels.length){
     $('frames').innerHTML = '<div class="hint" style="padding:8px 10px">没有可显示的照片记录</div>'; return;
   }
-  /* 行 = 参与标定的照片 + 被几何自检剔掉的照片（后者结果文件里只留了文件名与离群点索引） */
-  const rows = fr.map(function(f, i){ return {f: f, i: i, rej: null}; });
-  rej.forEach(function(r){ rows.push({f: null, i: -1, rej: r}); });
-  /* 被剔的那张排回它自己的位置（P0002 就该在第 2 行），别整个吊在列表尾巴上 */
-  const seqOf = function(x){
-    if(x.rej){ const m = String(x.rej.file).match(/(\d+)/); return m ? parseInt(m[1], 10) : 0; }
-    return (x.f && x.f.pair_seq != null) ? x.f.pair_seq : 0;
-  };
-  rows.sort(function(a, b){ return seqOf(a) - seqOf(b); });
-  const groups = {};
-  rows.forEach(function(x){
-    const side = x.rej ? (x.rej.side || '?') : (x.f.side || '?');
-    (groups[side] || (groups[side] = [])).push(x);
-  });
-  const lastRej = state.selRej;
   let h = '';
-  Object.keys(groups).sort().forEach(function(side){
-    h += '<div class="side-h">' + side + ' 目（' + groups[side].length + ' 张）</div>';
-    groups[side].forEach(function(x){
-      if(x.rej){                                  // 被自检剔掉的那张
-        const r = x.rej, on = lastRej === r.file;
-        h += '<div class="frame' + (on ? ' on' : '') + '" data-rej="' + esc(r.file) + '"'
-           + ' title="' + esc(cornerNoteFor(null, {outliers: r.outliers, maxDev: r.maxDev,
-                                                     rejected: true, hasCorners: r.corners.length > 0})) + '">'
-           + '<span class="nm">' + esc(r.file) + '</span>'
-           + '<span class="mk geo">角点异常</span>'
-           + '<span class="ex">已挡在标定外</span></div>';
-        return;
-      }
-      const f = x.f, off = state.excluded.has(f.frame_key);
-      const why = state.diagMap[f.frame_key] || '';
-      h += '<div class="frame' + (state.sel === x.i ? ' on' : '') + '" data-i="' + x.i + '"'
+  if(paired){
+    /* 双目：一对一行；左右两个小按钮切换看哪张图；误差是这一对的综合误差。 */
+    h += '<div class="side-h">参与标定（' + pairs.length + ' 对）</div>';
+    pairs.forEach(function(p){
+      const sides = p.sides || [];
+      const idxs = {};
+      sides.forEach(function(s){ idxs[s] = pairFrameIdx(p, s); });
+      const keys = sides.map(function(s){ return (p.frame_keys || {})[s]; }).filter(Boolean);
+      const off = keys.length && keys.every(function(k){ return state.excluded.has(k); });
+      const onRow = pairSelected(p);
+      const anyGeo = sides.some(function(s){ const i = idxs[s]; return i >= 0 && geoBad(state.frames[i]); });
+      const anyOver = sides.some(function(s){ const i = idxs[s]; return i >= 0 && over(state.frames[i]); });
+      const es = sides.map(function(s){ const i = idxs[s]; return i >= 0 ? state.frames[i].reproj_err_px : null; });
+      const why = sides.map(function(s, k){
+        return (s === 'L' ? '左 ' : '右 ') + (typeof es[k] === 'number' ? es[k].toFixed(3) : '—');
+      }).join(' / ') + (typeof p.err === 'number' ? ' → 综合 ' + p.err.toFixed(3) + ' px' : '');
+      h += '<div class="frame pair' + (onRow ? ' on' : '') + '" data-pair="' + esc(p.pair_key) + '"'
          + (off ? ' style="opacity:.45;text-decoration:line-through"' : '')
-         + (why ? ' title="' + esc(why) + '"' : '') + '>'
-         + '<span class="nm">' + esc(f.frame_key) + '</span>'
+         + ' title="' + esc(why) + '">'
+         + '<span class="nm">' + esc(p.pair_key) + '</span>'
+         + sides.map(function(s){
+             const i = idxs[s], sd = state.sel === i;
+             return '<button class="sb' + (sd ? ' on' : '') + '" data-i="' + i + '" data-side="' + esc(s) + '" title="看'
+               + (s === 'L' ? '左' : '右') + '图">' + (s === 'L' ? '左' : '右') + '</button>';
+           }).join('')
          + (off ? '<span class="ex">已剔</span>' : '')
-         + (geoBad(f) ? '<span class="mk geo">角点异常</span>' : '')
-         + (over(f) ? '<span class="mk err">误差过高</span>' : '')
-         + '<span class="er' + (over(f) ? ' bad' : '') + '">'
-         + (typeof f.reproj_err_px === 'number' ? f.reproj_err_px.toFixed(2) : '—') + '</span></div>';
+         + (anyGeo ? '<span class="mk geo">角点异常</span>' : '')
+         + (anyOver ? '<span class="mk err">误差过高</span>' : '')
+         + '<span class="er' + (anyOver ? ' bad' : '') + '">'
+         + (typeof p.err === 'number' ? p.err.toFixed(2) : '—') + '</span></div>';
     });
-  });
+  } else {
+    const groups = {};
+    fr.forEach(function(f, i){
+      const side = f.side || '?';
+      (groups[side] || (groups[side] = [])).push({f: f, i: i});
+    });
+    Object.keys(groups).sort().forEach(function(side){
+      h += '<div class="side-h">' + side + ' 目（' + groups[side].length + ' 张）</div>';
+      groups[side].forEach(function(x){
+        const f = x.f, off = state.excluded.has(f.frame_key);
+        const why = state.diagMap[f.frame_key] || '';
+        h += '<div class="frame' + (state.sel === x.i ? ' on' : '') + '" data-i="' + x.i + '"'
+           + (off ? ' style="opacity:.45;text-decoration:line-through"' : '')
+           + (why ? ' title="' + esc(why) + '"' : '') + '>'
+           + '<span class="nm">' + esc(f.frame_key) + '</span>'
+           + (off ? '<span class="ex">已剔</span>' : '')
+           + (geoBad(f) ? '<span class="mk geo">角点异常</span>' : '')
+           + (over(f) ? '<span class="mk err">误差过高</span>' : '')
+           + '<span class="er' + (over(f) ? ' bad' : '') + '">'
+           + (typeof f.reproj_err_px === 'number' ? f.reproj_err_px.toFixed(2) : '—') + '</span></div>';
+      });
+    });
+  }
+  /* 已删除的照片统一放在列表最下面：人工剔除的（可恢复）在前，角点自检挡下的在后 */
+  if(dels.length || rej.length){
+    h += '<div class="side-h del-h">已删除（' + (delN + rej.length) + ' 张）</div>';
+    dels.forEach(function(g){
+      const names = g.frames.map(function(f){ return f.file || f.frame_key; }).join('、');
+      h += '<div class="frame del" data-del="' + esc(g.pair_key) + '" title="已删除：' + esc(names) + '">'
+         + '<span class="nm">' + esc(g.pair_key) + '</span>'
+         + '<span class="ex">已删除</span>'
+         + ((g.sides || []).length > 1 ? '<span class="hint">' + esc(g.sides.join('+')) + '</span>' : '')
+         + '<button class="sb-restore" data-restore="' + esc(g.pair_key) + '" title="把这一对放回标定并重算">恢复</button>'
+         + '</div>';
+    });
+    rej.forEach(function(r){
+      h += '<div class="frame del" data-rej="' + esc(r.file) + '"'
+         + ' title="' + esc(cornerNoteFor(null, {outliers: r.outliers, maxDev: r.maxDev, rejected: true, hasCorners: r.corners.length > 0})) + '">'
+         + '<span class="nm">' + esc(r.file) + '</span>'
+         + '<span class="mk geo">角点异常</span>'
+         + '<span class="ex">已删除 · 挡在标定外</span></div>';
+    });
+  }
   $('frames').innerHTML = h;
   Array.prototype.forEach.call($('frames').querySelectorAll('.frame'), function(el){
-    el.onclick = function(){
-      if(el.dataset.rej != null) selectRejected(el.dataset.rej);
-      else selectFrame(+el.dataset.i);
+    el.onclick = function(ev){
+      const sb = ev.target.closest ? ev.target.closest('.sb') : null;
+      if(sb){ ev.stopPropagation(); const si = +sb.dataset.i; if(si >= 0) selectFrame(si); return; }
+      const rb = ev.target.closest ? ev.target.closest('[data-restore]') : null;
+      if(rb){ ev.stopPropagation(); restorePair(rb.dataset.restore); return; }
+      if(el.dataset.rej != null){ selectRejected(el.dataset.rej); return; }
+      if(el.dataset.pair != null){
+        const p = pairList().filter(function(x){ return x.pair_key === el.dataset.pair; })[0];
+        if(p) selectPair(p);
+        return;
+      }
+      if(el.dataset.i != null) selectFrame(+el.dataset.i);
     };
   });
 }
@@ -1140,7 +1317,14 @@ function selectFrame(i){
   if(!f) return;
   renderCornerNote(f);
   Array.prototype.forEach.call($('frames').querySelectorAll('.frame'), function(el){
-    el.classList.toggle('on', +el.dataset.i === i);
+    if(el.dataset.pair != null){
+      el.classList.toggle('on', f.pair_key === el.dataset.pair);
+      Array.prototype.forEach.call(el.querySelectorAll('.sb'), function(sb){
+        sb.classList.toggle('on', +sb.dataset.i === i);
+      });
+    } else if(el.dataset.i != null){
+      el.classList.toggle('on', +el.dataset.i === i);
+    }
   });
   const why = state.diagMap[f.frame_key];
   $('frameInfo').textContent = f.frame_key + '　side=' + f.side
@@ -1157,7 +1341,7 @@ function selectFrame(i){
   img.style.display = 'block';
   img.src = imgSrcOf(f);
   /* 选中的那张在误差图上描个深色边框（原来这里重画散点，散点已经换成柱状图了） */
-  if(state.cal) drawErrChart(state.frames || [], state.stats || {});
+  if(state.cal) renderCharts();
 }
 
 function selectRejected(name){
@@ -1375,22 +1559,16 @@ function renderCompare(before, after){
   $('cmpCard').hidden = false;
 }
 
-async function recalibrate(){
-  if(!state.frames.length) return;
-  if(!state.excluded.size){
-    $('btnRecal').textContent = '先剔几对';
-    setTimeout(function(){ $('btnRecal').textContent = '剔除并重算'; }, 1500);
-    return;
-  }
-  const n = state.excluded.size;
-  const np = excludedPairCount();
+async function doRecalibrate(excludedKeys, isRestore){
+  if(!excludedKeys.size && !isRestore) return;
+  const n = excludedKeys.size;
   const keep = Math.max(0, state.frames.length - n);
   $('btnRecal').disabled = true;
-  state.busy = '剔除并重算中…（剔掉 ' + np + ' 对 / ' + n + ' 张）';
+  state.busy = '剔除并重算中…（剔除 ' + n + ' 张）';
   startProgress(keep);
   renderStage();
   try{
-    const body = {excluded: Array.from(state.excluded)};
+    const body = {excluded: Array.from(excludedKeys)};
     if(state.mode === 'session' && state.cur) body.session = state.cur.name;
     else body.result_path = state.resultPath;
     const d = await api('/api/process/recalibrate', {method: 'POST',
@@ -1399,16 +1577,29 @@ async function recalibrate(){
                alert('重算没成功：' + (d.error || '')); return; }
     state.cal = d.result;
     state.stats = d.stats || null;
+    state.pairs = d.pairs || [];
+    state.pairStats = d.pair_stats || null;
+    state.grade = (d.result && d.result.grade) || null;
     state.frames = (d.result.frames || []).slice();
     state.resultPath = d.result_path || state.resultPath;
     state.excluded = new Set();
     state.sel = null;
-    state.excludedNote = '已剔 ' + (d.excluded_pairs || 0) + ' 对（'
-      + (d.excluded_count || 0) + ' 张）后重算';
+    state.excludedNote = '已删除 ' + (d.excluded_pairs || 0) + ' 对（'
+      + (d.excluded_count || 0) + ' 张）后重算，结果已存回会话';
     renderStats(state.cal); renderFrames(); renderCharts(); renderCompare(d.before, d.after);
     state.busy = '';
-    finishProgress(true, keep);
+    finishProgress(true, state.frames.length);
     renderStage();
+    /* 会话卡片（档位/已标定）从后端重读一次，入口跟着新结果走 */
+    try{
+      const sd = await api('/api/process/sessions');
+      if(sd && sd.ok){
+        state.sessions = sd.sessions || [];
+        const nm = state.cur && state.cur.name;
+        if(nm) state.cur = state.sessions.filter(function(x){ return x.name === nm; })[0] || state.cur;
+        renderGate();
+      }
+    }catch(e){}
     loadDiagnostics();
     if(d.stereo_error){
       $('highBadge').textContent = '双目没算出来';
@@ -1420,6 +1611,33 @@ async function recalibrate(){
   }finally{
     $('btnRecal').disabled = false;
   }
+}
+
+async function recalibrate(){
+  if(!state.frames.length) return;
+  /* 送出去的 excluded 必须是完整清单：这次新剔的 + 之前已经删掉的那几对（它们不在 frames 里，
+     漏了就会被后端当成“恢复”而放回来）。 */
+  const keys = new Set(state.excluded);
+  deletedList().forEach(function(g){
+    g.frames.forEach(function(f){ if(f.frame_key) keys.add(f.frame_key); });
+  });
+  if(!keys.size){
+    $('btnRecal').textContent = '先剔几对';
+    setTimeout(function(){ $('btnRecal').textContent = '剔除并重算'; }, 1500);
+    return;
+  }
+  return doRecalibrate(keys, false);
+}
+
+/* 已删除列表里点「恢复」：把那一对从剔除清单里拿掉，其余已删的保持不变，再重算一次。 */
+async function restorePair(pairKey){
+  if(!state.cal) return;
+  const keys = new Set(state.excluded);
+  deletedList().forEach(function(g){
+    if(g.pair_key === pairKey) return;
+    g.frames.forEach(function(f){ if(f.frame_key) keys.add(f.frame_key); });
+  });
+  return doRecalibrate(keys, true);
 }
 
 /* ---------------- 标定 ---------------- */
@@ -1548,10 +1766,13 @@ async function runImport(){
     if(d.ok && d.result){
       state.mode = 'import'; state.importDir = d.dir; state.cal = d.result;
       state.stats = d.stats || null;
+      state.pairs = d.pairs || []; state.pairStats = d.pair_stats || null;
+      state.grade = (d.result && d.result.grade) || null;
       state.frames = (d.result.frames || []).slice();
       state.excluded = new Set(); state.sel = null;
       state.resultPath = d.result_path || (d.out + '/calibration.json');
       $('cmpCard').hidden = true;
+      renderGate();
       $('impMsg').innerHTML = '<span style="color:var(--ok)">完成：' + state.frames.length + ' 张，结果存到 ' + esc(d.out) + '</span>';
       fillBoard(d.result.board);
       state.boardOpen = false;
@@ -1609,11 +1830,15 @@ async function runMerge(){
     finishProgress(true, (d.result.frames || []).length);
     state.mode = 'merged'; state.mergedFrom = {L: body.left_session, R: body.right_session};
     state.cal = d.result; state.stats = null;
+    state.pairs = (d.pair_view && d.pair_view.pairs) || [];
+    state.pairStats = (d.pair_view && d.pair_view.stats) || null;
+    state.grade = (d.result && d.result.grade) || null;
     state.frames = (d.result.frames || []).slice();
     state.resultPath = d.result_path; state.excluded = new Set(); state.sel = null;
     $('cmpCard').hidden = true;
     // 合并结果自己算一份误差统计（后端只给 frames 与 stereo）
     state.stats = statsOfFrames(state.frames);
+    renderGate();
     fillBoard(d.result.board);
     state.boardOpen = false;
     renderStats(d.result); renderFrames(); renderCharts(); syncBoardPanel(); renderStage();
@@ -1683,8 +1908,9 @@ $('gateOk').onclick = function(){
   if(s && state.gate){
     setAck(s.name, state.gate);          // 确认一次 → 留痕
     $('gateAsk').hidden = true;
+    const entry = state.pendingEntry; state.pendingEntry = '';
     renderGate();
-    $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · 导出 / 重建 / 轨迹 在对应页面继续';
+    if(entry) runEntry(entry);
   }
 };
 $('gateNo').onclick = function(){ $('gateAsk').hidden = true; };
@@ -1700,8 +1926,15 @@ function applyCutToExcluded(){
   const g = state.chartGeom; if(!g) return;
   const cut = (typeof state.cutPx === 'number') ? state.cutPx
     : (OP() !== null ? OP() : 0);
-  state.excluded = expandToPairs(g.items.filter(function(x){ return x.v > cut; })
-                                        .map(function(x){ return x.key; }));
+  /* 选中的是「一对一根柱」：柱子带的是这一对左右两张的 frame_key，直接收进剔除集合 */
+  const set = new Set();
+  g.items.filter(function(x){ return x.v > cut; }).forEach(function(x){
+    (x.sides || []).forEach(function(s){
+      const k = (x.frame_keys || {})[s];
+      if(k) set.add(k);
+    });
+  });
+  state.excluded = set;
   renderCharts(); renderFrames(); renderStage();
 }
 $('sc').addEventListener('pointerdown', function(ev){
@@ -1717,7 +1950,7 @@ $('sc').addEventListener('pointermove', function(ev){
   const v = chartValueAt(ev.clientY); if(v == null) return;
   state.bandMoved = true;
   state.cutPx = Math.round(v * 100) / 100;
-  drawErrChart(state.frames || [], state.stats || {});
+  drawErrChart(pairList(), state.pairStats || pairStatsOf(pairList()));
 });
 $('sc').addEventListener('pointerup', function(ev){
   if(!state.bandDrag) return;
@@ -1732,7 +1965,10 @@ $('sc').onclick = function(ev){
   const r = ev.target.getBoundingClientRect();
   const t = g.n <= 1 ? 0 : (ev.clientX - r.left - g.padL) / g.plotW;
   const k = Math.max(0, Math.min(g.n - 1, Math.round(t * g.n - 0.5)));
-  selectFrame(g.items[k].idx);
+  const it = g.items[k];
+  if(!it) return;
+  const p = pairList().filter(function(x){ return x.pair_key === it.key; })[0];
+  if(p) selectPair(p); else if(typeof it.idx === 'number') selectFrame(it.idx);
 };
 ['showCorners', 'showGrid', 'showNum'].forEach(function(id){
   $(id).onchange = function(){ if(state.sel != null) drawOverlay(state.frames[state.sel]); };

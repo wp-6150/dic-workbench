@@ -161,99 +161,16 @@ def match_corners(corners, cols, rows, pred, max_jump_px):
     return best[0].astype(np.float32), best[1], best[2]
 
 
-def _pose_candidates(obj, img, K, D, prev):
-    """收集候选位姿：IPPE 的全部解 + 无初值迭代解 + 以上一帧为初值的迭代解（后两者只为连续性/兜底）。"""
-    cands = []
-    try:
-        _, rvs, tvs, _ = cv2.solvePnPGeneric(obj, img, K, D, flags=cv2.SOLVEPNP_IPPE)
-        rvs = list(rvs) if rvs is not None else []
-        tvs = list(tvs) if tvs is not None else []
-        for rv, tv in zip(rvs[:4], tvs[:4]):
-            cands.append((np.asarray(rv, float).reshape(3, 1), np.asarray(tv, float).reshape(3, 1)))
-    except cv2.error:
-        pass
-    try:
-        ok, rv, tv = cv2.solvePnP(obj, img, K, D, flags=cv2.SOLVEPNP_ITERATIVE)
-        if ok:
-            cands.append((np.asarray(rv, float).reshape(3, 1), np.asarray(tv, float).reshape(3, 1)))
-    except cv2.error:
-        pass
-    if prev is not None:
-        try:
-            ok, rv, tv = cv2.solvePnP(obj, img, K, D, rvec=prev[0].astype(np.float64).copy(),
-                                      tvec=prev[1].astype(np.float64).copy(), useExtrinsicGuess=True,
-                                      flags=cv2.SOLVEPNP_ITERATIVE)
-            if ok:
-                cands.append((np.asarray(rv, float).reshape(3, 1), np.asarray(tv, float).reshape(3, 1)))
-        except cv2.error:
-            pass
-    return cands
-
-
-def solve_pose(obj, corners, K, D, prev=None):
-    """解棋盘格在相机系的位姿 (rvec, tvec) 与重投影 RMS（px）。返回 (rvec, tvec, rms, why)。
-
-    规则：角点必须全在相机前方（Z>0，滤掉镜像假解）；先比重投影 RMS（差 0.05 px 以内算打平）；
-    打平时优先离上一帧位姿最近的解（连续性），没有上一帧就取旋转量更小（更接近正对镜头）的解。
-    """
-    obj32 = np.ascontiguousarray(obj, dtype=np.float32)
-    img = np.ascontiguousarray(corners, dtype=np.float32).reshape(-1, 1, 2)
-    obj64 = obj32.astype(np.float64)
-    pts = corners.reshape(-1, 2).astype(np.float64)
-    best = None
-    for rv, tv in _pose_candidates(obj32, img, K, D, prev):
-        R = cv2.Rodrigues(rv)[0]
-        P = obj64 @ R.T + tv.reshape(1, 3)
-        if not np.all(np.isfinite(P)) or float(P[:, 2].min()) <= 0.0:
-            continue
-        proj = cv2.projectPoints(obj32, rv, tv, K, D)[0].reshape(-1, 2).astype(np.float64)
-        e = proj - pts
-        rms = float(np.sqrt(np.mean(np.sum(e * e, axis=1))))
-        tilt = float(np.linalg.norm(rv))
-        near = None
-        if prev is not None:
-            near = float(np.linalg.norm(rv - prev[0])) * 50.0 + float(np.linalg.norm(tv - prev[1]))
-        if best is None or rms < best["rms"] - 0.05:
-            best = {"rms": rms, "rv": rv, "tv": tv, "tilt": tilt, "near": near}
-        elif abs(rms - best["rms"]) <= 0.05:
-            if near is not None and best["near"] is not None:
-                better = near < best["near"] - 1e-6
-            else:
-                better = tilt < best["tilt"] - 1e-6
-            if better:
-                best = {"rms": rms, "rv": rv, "tv": tv, "tilt": tilt, "near": near}
-    if best is None:
-        return None, None, None, "位姿解不出来（角点不在相机前方，可能整块板反了或识别错误）"
-    return best["rv"], best["tv"], best["rms"], None
+import traj_geom
+from traj_geom import solve_pose
 
 
 def _round(a, nd):
     return np.round(np.asarray(a, dtype=np.float64), nd).tolist()
 
 
-def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=None, progress=None,
-                 calib_from_other=False):
-    """单相机棋盘格角点轨迹追踪。
-
-    参数：
-      session   会话名（DATA_RUNS 下的直接子目录名）或会话目录（Path/路径字符串）。
-      side      "L"（raw/left）或 "R"（raw/right）。
-      cols/rows 内角点列数/行数（不是方格数）。
-      square_mm 棋盘格方格边长（毫米）。
-      calib     已读好的 calibration.json 字典；None 时从 <会话>/calib/calibration.json 读。
-      max_frames 只处理前 N 帧（None = 全部）。
-      progress  可选回调 progress(done, total, filename)。
-
-    返回 dict（纯 Python 类型，可直接 jsonify）：
-      {ok, session, side, cols, rows, square_mm, n_corners, n_frames, n_ok, reference_index,
-       calib:{side,fx,fy,cx,cy,dist,rms_px,source},
-       frames:[{index(从 0 起), file(相对会话目录，如 raw/left/P0001.png), ok, why?,
-                method?(SB/classic), flip?(命中的重排名), corners[[u,v]...], disp_px[[du,dv]...],
-                coords_mm[[X,Y,Z]...], disp_mm[[dX,dY,dZ]...], reproj_rms_px}]}
-      失败帧保留条目（ok=false、why 说明原因，其余数组为空）；全部帧失败才抛 ValueError。
-    """
-    d = resolve_session(session)
-    side = _norm_side(side)
+def norm_board_args(cols, rows, square_mm, max_frames=None):
+    """校验并规整棋盘格/帧数参数（单目与双目共用）。返回 (cols, rows, square_mm)。"""
     try:
         cols, rows = int(cols), int(rows)
     except (TypeError, ValueError):
@@ -273,10 +190,61 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
     if max_frames is not None:
         if isinstance(max_frames, bool) or not isinstance(max_frames, int) or max_frames < 1:
             raise ValueError("最多帧数必须是 1 以上的整数（收到 %r）" % (max_frames,))
+    return cols, rows, square_mm
+
+
+def detect_why(cols, rows, label=""):
+    """没检出完整内角点时给人看的原因（单目/双目同一句）。"""
+    return "%s没检出完整的 %d×%d 个内角点（可能没拍全棋盘格、太糊或被反光挡住）" % (label, cols, rows)
+
+
+def max_jump_px(shape):
+    """相邻帧同名角点位移中位数的上限：图短边 × MAX_JUMP_FRAC（至少 8 px）。单目/双目同一条规矩。"""
+    return max(8.0, MAX_JUMP_FRAC * float(min(shape[:2])))
+
+
+def order_corners(raw, cols, rows, prev=None, prev2=None, contiguous=False, max_jump=100.0):
+    """按上一帧（可选匀速外推）从 4 种矩形重排里选与同名角点最吻合的一种。
+
+    返回 (ordered N×2 float32 或 None, 位移中位数, 重排下标)。没有上一帧时保持检测器原序。
+    """
+    if prev is None:
+        return np.asarray(raw, dtype=np.float32).reshape(-1, 2), 0.0, 0
+    pred = prev
+    if contiguous and prev2 is not None:
+        pred = prev + (prev - prev2)      # 匀速外推
+    return match_corners(raw, cols, rows, pred, max_jump)
+
+
+def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=None, progress=None,
+                 calib_from_other=False):
+    """单相机棋盘格角点轨迹追踪。
+
+    参数：
+      session   会话名（DATA_RUNS 下的直接子目录名）或会话目录（Path/路径字符串）。
+      side      "L"（raw/left）或 "R"（raw/right）。
+      cols/rows 内角点列数/行数（不是方格数）。
+      square_mm 棋盘格方格边长（毫米）。
+      calib     已读好的 calibration.json 字典；None 时从 <会话>/calib/calibration.json 读。
+      max_frames 只处理前 N 帧（None = 全部）。
+      progress  可选回调 progress(done, total, filename)。
+
+    返回 dict（纯 Python 类型，可直接 jsonify）：
+      {ok, mode:"mono", session, side, cols, rows, square_mm, n_corners, n_frames, n_ok, reference_index,
+       calib:{side,fx,fy,cx,cy,dist,rms_px,source},
+       frames:[{index(从 0 起), file(相对会话目录，如 raw/left/P0001.png), ok, why?,
+                method?(SB/classic), flip?(命中的重排名), corners[[u,v]...], disp_px[[du,dv]...],
+                coords_mm[[X,Y,Z]...], disp_mm[[dX,dY,dZ]...], reproj_rms_px,
+                center_px, center_disp_px, center_mm, center_disp_mm}]}
+      失败帧保留条目（ok=false、why 说明原因，其余数组为空）；全部帧失败才抛 ValueError。
+    """
+    d = resolve_session(session)
+    side = _norm_side(side)
+    cols, rows, square_mm = norm_board_args(cols, rows, square_mm, max_frames)
     cal = load_calib(d) if calib is None else calib
     intr = side_intrinsics(cal, side)
-    K = np.array([[intr["fx"], 0.0, intr["cx"]], [0.0, intr["fy"], intr["cy"]], [0.0, 0.0, 1.0]], dtype=np.float64)
-    D = np.array(intr["dist"], dtype=np.float64).reshape(-1, 1)
+    K = traj_geom.K_matrix(intr)
+    D = traj_geom.D_vec(intr)
     cli = _cli()
     rel_dir = "raw/" + SIDE_DIR[side]
     folder = d / "raw" / SIDE_DIR[side]
@@ -313,26 +281,20 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
                                      % (cw, ch, gray.shape[1], gray.shape[0]))
             raw, method = cli.detect_corners(gray, (cols, rows), "auto")
             if raw is None or len(raw) != n:
-                item["why"] = "没检出完整的 %d×%d 个内角点（可能没拍全棋盘格、太糊或被反光挡住）" % (cols, rows)
+                item["why"] = detect_why(cols, rows)
             else:
                 max_dev, outs, _ = cli.corner_geometry_check(raw, cols, rows)
-                ordered = raw.astype(np.float32)
-                max_jump = max(8.0, MAX_JUMP_FRAC * float(min(gray.shape[:2])))
-                jump, flip, ok_order = 0.0, 0, True
+                max_jump = max_jump_px(gray.shape)
+                ordered, jump, flip = order_corners(raw, cols, rows, prev_corners, prev2_corners,
+                                                    prev_index == idx - 1, max_jump)
+                ok_order = True
                 if outs:
                     ok_order = False
                     item["why"] = "角点排布有 %d 处局部错位（最大偏 %.1f px），这一帧不可靠" % (len(outs), max_dev)
-                elif prev_corners is not None:
-                    pred = prev_corners
-                    if prev_index == idx - 1 and prev2_corners is not None:
-                        pred = prev_corners + (prev_corners - prev2_corners)      # 匀速外推
-                    res, jump, flip = match_corners(raw, cols, rows, pred, max_jump)
-                    if res is None:
-                        ok_order = False
-                        item["why"] = ("这一帧和上一帧的同名角点对不上（最吻合的位移中位数也有 %.1f px，上限 %.0f px），"
-                                       "可能是运动太大或识别错了") % (jump, max_jump)
-                    else:
-                        ordered = res
+                elif ordered is None:
+                    ok_order = False
+                    item["why"] = ("这一帧和上一帧的同名角点对不上（最吻合的位移中位数也有 %.1f px，上限 %.0f px），"
+                                   "可能是运动太大或识别错了") % (jump, max_jump)
                 if ok_order:
                     rv, tv, rms, why = solve_pose(obj, ordered, K, D, prev_pose)
                     if why:
@@ -358,6 +320,8 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
     obj64 = obj.astype(np.float64)
     refP = obj64 @ refR.T + ref["tvec"].reshape(1, 3)
     refC = ref["corners"]
+    ref_center = refP.mean(axis=0)
+    ref_cpx = refC.mean(axis=0)
     for p in poses:
         R = cv2.Rodrigues(p["rvec"])[0]
         P = obj64 @ R.T + p["tvec"].reshape(1, 3)
@@ -365,9 +329,15 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
         f["disp_px"] = _round(p["corners"] - refC, 3)
         f["coords_mm"] = _round(P, 4)
         f["disp_mm"] = _round(P - refP, 4)
+        # 整板中心 = 全部内角点的平均（单目同样给出，页面选「整板中心」时用）
+        f["center_px"] = _round(p["corners"].mean(axis=0), 3)
+        f["center_disp_px"] = _round(p["corners"].mean(axis=0) - ref_cpx, 3)
+        f["center_mm"] = _round(P.mean(axis=0), 4)
+        f["center_disp_mm"] = _round(P.mean(axis=0) - ref_center, 4)
     n_ok = len(poses)
     return {
         "ok": True,
+        "mode": "mono",
         "session": d.name,
         "side": side,
         "cols": cols,

@@ -113,6 +113,8 @@ def main() -> int:
         "--hidden-import", "process_api",
         "--hidden-import", "traj_api",
         "--hidden-import", "traj_core",
+        "--hidden-import", "traj_stereo",
+        "--hidden-import", "traj_geom",
         "--hidden-import", "traj_truth",
         "--hidden-import", "safe_io",
         "--hidden-import", "qc_release",

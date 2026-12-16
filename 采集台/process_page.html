@@ -349,7 +349,7 @@
     </div>
 
     <div class="card" id="paneChart">
-      <h2>重投影误差<span class="sp"></span><span class="hint">左右合并，一对一根柱；点柱子跳到那一对</span></h2>
+      <h2>重投影误差<span class="sp"></span><span class="hint" id="chartHint">一对一根柱；点柱子跳到那一对</span></h2>
       <div class="body fig" style="padding-top:2px">
         <div class="lbl"><span id="chartThr"></span><b>拖动灰色横条选择要剔除的照片（双目按一对）</b></div>
         <canvas id="sc"></canvas>
@@ -716,7 +716,7 @@ function runEntry(entry){
     window.location.href = '/trajectory?session=' + encodeURIComponent(state.cur.name);
     return;
   }
-  $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · ' + esc(entry) + ' 在对应页面继续';
+  $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · ' + esc(entry === 'trajectory' ? '轨迹追踪' : entry === 'export' ? '导出内参' : '重建') + ' 在对应页面继续';
 }
 function clickEntry(entry){
   const s = state.cur, gate = state.gate;
@@ -726,7 +726,7 @@ function clickEntry(entry){
     state.pendingEntry = entry;
     $('gateAsk').hidden = false;           // 先摊开原因，不许静默放行
     $('gateWhy').textContent = '这个会话判 ' + gate.level + ' · ' + gate.hint
-      + '　确认后仍可' + entry + '。';
+      + '　确认后仍可' + (entry === 'trajectory' ? '进轨迹追踪页' : entry === 'export' ? '导出内参' : '重建') + '。';
     return;
   }
   runEntry(entry);
@@ -1001,34 +1001,33 @@ function fitCanvas(cv, cssH){
 }
 
 
-/* ---------------- 重投影误差图（照 MATLAB 相机标定 App 的样式做的） ----------------
-   怎么画的：
-     · 每张照片一根柱子，柱高 = 这张图的平均重投影误差（像素），横轴是 1、2、3… 的图像序号；
-     · 一条虚线横贯全图 = 所有照片的总体平均误差，左下角方框里写数值（MATLAB 同款位置）；
-     · 顶部灰色横条 + 下沿灰线 = 「拖动选择离群点」：按住灰色区域上下拖，
-       误差大于这条线的柱子变深蓝 —— 这些就是会被剔除的照片；
-     · 点某根柱子仍然跳到那张照片。
-   与 MATLAB 的唯一差别：它用框选，我们用一根能上下拖的线（鼠标上下拖更稳，不会误选一大片）。 */
+/* 重投影误差图：双目左右各一根柱（蓝 L / 橙 R），单目一张一根；虚线均值，拖灰色横条选离群点。 */
 function drawErrChart(pairs, ps){
-  /* 图高按卡片剩余空间算：右栏宽裕时图就长高，挤的时候最低 96px（不硬塞字号） */
   const host = $('sc').parentElement;
   const avail = host ? Math.max(96, Math.round(host.clientHeight) - 42) : 132;
   $('sc').style.height = avail + 'px';
   const f = fitCanvas($('sc'), avail), ctx = f.ctx, w = f.w, h = f.h;
   const padL = 58, padR = 14, padT = 30, padB = 30;
-  /* 一行 = 一对（双目左右合并成一个综合误差）；单目会话里一对只有一张，等于原来的一根柱一张。 */
+  /* 双目左右各一根柱（蓝L/橙R）；v 仍是综合误差，供拖动剔除 */
   const items = [];
   (pairs || []).forEach(function(p){
     if(typeof p.err === 'number' && isFinite(p.err)){
-      items.push({key: p.pair_key, v: p.err, sides: p.sides || [], frame_keys: p.frame_keys || {}});
+      const eL = typeof p.err_L === 'number' ? p.err_L : null;
+      const eR = typeof p.err_R === 'number' ? p.err_R : null;
+      items.push({key: p.pair_key, v: p.err, eL: eL, eR: eR,
+                  sides: p.sides || [], frame_keys: p.frame_keys || {}});
     }
   });
+  const two = items.length > 0 && items[0].eL != null && items[0].eR != null;
+  $('chartHint').textContent = two ? '蓝=左目 · 橙=右目，各一根柱；点柱跳到那一对'
+                                   : '一张照片一根柱；点柱子跳到那张照片';
   state.chartGeom = null;
   ctx.font = '11px sans-serif';
   if(!items.length){ ctx.fillStyle = '#9aa4af'; ctx.fillText('还没有误差数据', padL, h / 2); return; }
   const mean = (ps && typeof ps.mean === 'number') ? ps.mean : null;
   const vals = items.map(function(x){ return x.v; });
-  const peak = Math.max.apply(null, vals.concat(mean == null ? [] : [mean]));
+  const peak = Math.max.apply(null, vals.concat(mean == null ? [] : [mean])
+    .concat(two ? items.reduce(function(a, x){ return a.concat([x.eL, x.eR]); }, []) : []));
   /* 默认红线贴着最高那根柱子（MATLAB 就是这样）：一上来不选任何人，往下拖才开始剔除。 */
   const cutDefault = Math.round(Math.max.apply(null, vals) * 1.03 * 100) / 100;
   const cut = (typeof state.cutPx === 'number') ? state.cutPx : cutDefault;
@@ -1048,12 +1047,20 @@ function drawErrChart(pairs, ps){
   ctx.textAlign = 'left';
   const selF = (state.sel != null && state.frames) ? state.frames[state.sel] : null;
   items.forEach(function(x, k){
-    const y0 = Y(x.v);
-    ctx.fillStyle = x.v > cut ? '#1f4fa8' : '#4aa3e0';
-    ctx.fillRect(X(k) - bw / 2, y0, bw, Math.max(1, padT + plotH - y0));
-    if(selF && selF.pair_key === x.key){   // 当前选中的那一对：描一圈深色，和左边列表对得上
+    const cx = X(k), baseY = padT + plotH;
+    const pairsBar = two ? [[x.eL, '#2f7fd6', '#15477d'], [x.eR, '#d98a2b', '#8a5410']]
+                         : [[x.v, '#4aa3e0', '#1f4fa8']];
+    pairsBar.forEach(function(b, bi){
+      if(typeof b[0] !== 'number' || !isFinite(b[0])) return;
+      const y0 = Y(b[0]);
+      ctx.fillStyle = b[0] > cut ? b[2] : b[1];
+      ctx.fillRect(cx - bw / 2 + bi * bw / pairsBar.length, y0,
+                   Math.max(2, bw / pairsBar.length - 1), Math.max(1, baseY - y0));
+    });
+    if(selF && selF.pair_key === x.key){   // 选中的一对描深色
+      const y0 = Y(x.v);
       ctx.strokeStyle = '#1b1f24'; ctx.lineWidth = 1.5;
-      ctx.strokeRect(X(k) - bw / 2 - 0.5, y0 - 0.5, bw + 1, Math.max(1, padT + plotH - y0) + 0.5);
+      ctx.strokeRect(cx - bw / 2 - 0.5, y0 - 0.5, bw + 1, Math.max(1, baseY - y0) + 0.5);
       ctx.lineWidth = 1;
     }
   });
@@ -1066,8 +1073,7 @@ function drawErrChart(pairs, ps){
   ctx.fillStyle = '#38404a'; ctx.textAlign = 'right';
   ctx.fillText(cut.toFixed(2), w - padR - 2, yCut - 4);
   ctx.textAlign = 'left';
-  /* 后端「判高阈值」（process_api.DIAG_OVER_PX）落在范围内时画一条灰点线做参照 ——
-     它只决定「误差过高」那张表，不会被拖动改掉。 */
+  /* 判高阈值（DIAG_OVER_PX）画灰点线参照，不随拖动变 */
   const overPx = OP();
   if(overPx !== null && overPx <= top){
     const yOver = Y(overPx);
@@ -1098,7 +1104,7 @@ function drawErrChart(pairs, ps){
   ctx.fillStyle = '#6a737d';
   ctx.save(); ctx.translate(13, padT + plotH / 2); ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'center'; ctx.font = '10px sans-serif';
-  ctx.fillText('综合误差（像素）', 0, 0); ctx.restore();
+  ctx.fillText(two ? '误差（像素）· 蓝左橙右' : '综合误差（像素）', 0, 0); ctx.restore();
   ctx.font = '11px sans-serif';
   const xstep = Math.max(1, Math.ceil(items.length / 6));
   ctx.textAlign = 'center';

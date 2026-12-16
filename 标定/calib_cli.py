@@ -19,6 +19,9 @@
     否则双目标定会顺手把内参也拧一遍，你就再也说不清内参到底来自哪一步。
   · 删图 = 整批重算，不做增量。20 张图重算不到 1 秒，增量只会带来"算的到底是哪一批"的疑问。
   · 程序只报告、不自动淘汰照片：废片由人点掉。数据决策不交给程序（同采集台文档 §6.2 的口径）。
+  · --side auto 只标"真有照片的那一侧"（单目会话就出单目结果），--side both 才强制两侧+双目。
+    2026-12-16 实测：三个会话角点都 100% 检出，但两个单侧会话在旧 auto 下被当成双目、
+    报"另一侧 0 张"而失败；这跟角点检测参数无关，是缺侧判定的 bug（见 D41）。
   · 检测器按"哪套认得出就用哪套"：逐张先试 SB(flags=0)，认不出再退回经典算法。两套算法翻正后
     同一张图的点只差 0.03 px，所以不因为"这张走了另一套算法"而剔照片；逐张用了哪套记在结果里。
   · 角点几何自检（默认开，--no-geo-check 可关）：角点按 rows×cols 排成网格，某点偏离左右
@@ -206,6 +209,35 @@ def detect_corners(gray, pattern, method="auto"):
     return corners, "classic"
 
 
+def pick_sides(lf, rf, side, exclude):
+    """按 --side 决定这一批要标哪几侧，返回 (want_sides, 提示行)。
+
+    ★ auto 必须按"哪侧真有照片"来选，不能跟 both 一样写死 ("L","R")：
+      采集台允许只拍一侧（session.json 的 capture.shot_mode = L 或 R），
+      那种会话另一侧目录是空的。角点明明全检出了，却因为写入了 ("L","R")
+      在单目标定段被判"另一侧 0 张"直接失败（2026-12-16 三个会话实测，D41）。
+
+      · auto —— 有照片的侧才标；两侧都有就走双目，只有一侧就走单目。
+      · both —— 强制两侧，缺侧按原来的错误提示处理（用户明确要双目，不该偷偷降级）。
+      · L / R —— 只标指定侧。
+
+    exclude 里被整对剔掉的照片不算"有照片"（用 pair_key 认，和 build_pairs 同一把尺子）。
+    """
+    ex = {e.lower() for e in exclude}
+    avail = {"L": [p for p in lf if pair_key(p, "L").lower() not in ex],
+             "R": [p for p in rf if pair_key(p, "R").lower() not in ex]}
+    if side == "both":
+        return ("L", "R"), "强制两侧（--side both）"
+    if side in ("L", "R"):
+        return (side,), "只标 %s 侧（--side %s）" % (side, side)
+    # auto
+    have = tuple(s for s in ("L", "R") if avail[s])
+    if not have:
+        return (), "两侧都没有照片"
+    note = "两侧都有照片，走双目" if len(have) == 2 else "只有 %s 侧有照片，按单目标定" % have[0]
+    return have, note
+
+
 def calibrate_mono(objs, imgs, size, extra_k3=False):
     """默认只解 k1、k2、p1、p2 四个畸变系数，k3 固定为 0。
 
@@ -360,7 +392,10 @@ def main():
     det = {}
     det_how = {}
     size = None
-    want_sides = ("L", "R") if args.side in ("auto", "both") else (args.side,)
+    want_sides, side_note = pick_sides(lf, rf, args.side, exclude)
+    print("[方向] %s" % side_note)
+    if not want_sides:
+        sys.exit("[失败] 剔除后两侧都没有可标定的照片（--exclude 把全部照片都剔了？）")
     methods = ("SB", "classic") if args.detector == "auto" else (args.detector,)
     # 本批要检测的照片（先按 --exclude 剔掉人工点掉的废片），左右按 side 归位。
     # 这里跟 build_pairs 用同一把尺子：认 pair_key，所以剔掉的是整个瞬间的两张。

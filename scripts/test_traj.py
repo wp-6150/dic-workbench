@@ -1,10 +1,5 @@
 # -*- coding: utf-8 -*-
-"""轨迹追踪自测（不依赖真实相机/浏览器）。
-
-运行：.venv/Scripts/python.exe scripts/test_traj.py      退出码 0 = 全部 PASS，1 = 有 FAIL。
-覆盖：a 追踪棋盘格自检 / b 合成相机闭环 / c 同名角点消歧 / d 失败帧不崩 /
-      e 缺标定与非法参数 / f Flask 接口 / g 页面静态自查。
-"""
+"""轨迹追踪自测（不依赖真实相机/浏览器）。跑法：.venv/Scripts/python.exe scripts/test_traj.py（退出码 0=全过）。"""
 from __future__ import annotations
 
 import json
@@ -67,8 +62,7 @@ def make_session(tmp, name, n_frames=6, white_at=None):
     k = 4                                                                  # 缩 4 倍做抗锯齿再投影
     src = cv2.resize(crop, None, fx=1.0 / k, fy=1.0 / k, interpolation=cv2.INTER_AREA)
     mmp_src = mmp * k
-    # 裁剪图原点在 (x0-sq, y0-sq)；内角点 0 在裁剪图像素 (x0+sq, y0+sq) → 缩 k 倍后在 2*sq/k 处。
-    # 像素中心约定：缩 k 倍后 src 像素 a 对应裁剪图坐标 (a+0.5)*k-0.5，多出来的一小段折成 mm 偏移。
+    # 裁剪图原点在 (x0-sq, y0-sq)；内角点 0 在裁剪图像素 (x0+sq, y0+sq)。
     off = ((0.5 * k - 0.5) - 2.0 * sq_px) * mmp
     S = np.array([[mmp_src, 0.0, off], [0.0, mmp_src, off], [0.0, 0.0, 1.0]])
     obj = traj_core.board_object_points(cols, rows, SYN_SQ_MM).astype(np.float64)
@@ -131,7 +125,7 @@ def test_a():
     except AssertionError as e:
         msg, okv = str(e), False
     check("a2 verify：尺寸/纯黑白/SB+经典检出/间距=square_px/白边≥1格 全过", okv, msg)
-    check("a3 默认参数 7 列×4 行、240 px、8×5 格（一奇一偶）、名义约 17.75 mm、note 说明追踪用途",
+    check("a3 默认参数 7×4、240 px、8×5 格、名义约 17.75 mm、note 说明追踪用途",
           (meta["cols"], meta["rows"], meta["square_px"], meta["squares"]) == (7, 4, 240, [8, 5])
           and abs(meta["square_mm"] - 17.75) < 0.02 and "追踪" in meta["note"] and meta["png"] == png.name,
           "square_mm=%.2f" % meta["square_mm"])
@@ -213,7 +207,7 @@ def test_e(tmp):
             msgs.append((name, str(e)))
         except Exception as e:                                 # TypeError 等漏网之鱼也算失败
             msgs.append((name, "非 ValueError: %s" % type(e).__name__))
-    check("e3 非法参数（列<2 / 边长≤0 / 相机侧非法 / 非数字）都抛中文 ValueError", len(msgs) == 5 and all("ValueError" not in m for _, m in msgs), "；".join(m[:14] for _, m in msgs))
+    check("e3 非法参数都抛中文 ValueError", len(msgs) == 5 and all("ValueError" not in m for _, m in msgs), "；".join(m[:14] for _, m in msgs))
     empty = Path(tmp) / "runs" / "synth_empty"
     (empty / "raw" / "left").mkdir(parents=True, exist_ok=True)
     (empty / "calib").mkdir(parents=True, exist_ok=True)
@@ -300,25 +294,25 @@ def test_g():
     html = traj_api.PAGE.read_text(encoding="utf-8")
     css = traj_api.PAGE_CSS.read_text(encoding="utf-8")
     js = traj_api.PAGE_JS.read_text(encoding="utf-8")
-    full = html + "\n" + js + "\n" + css
+    plot = traj_api.PAGE_PLOT.read_text(encoding="utf-8")
+    full = html + "\n" + js + "\n" + plot + "\n" + css
     sizes = {"html": traj_api.PAGE.stat().st_size, "css": traj_api.PAGE_CSS.stat().st_size,
-             "js": traj_api.PAGE_JS.stat().st_size}
-    check("g1 页面三件套各自 < 20 KB（提交闸门）", all(v < 20 * 1024 for v in sizes.values()), sizes)
+             "js": traj_api.PAGE_JS.stat().st_size, "plot": traj_api.PAGE_PLOT.stat().st_size}
+    check("g1 页面四件套各自 < 20 KB（提交闸门）", all(v < 20 * 1024 for v in sizes.values()), sizes)
     ids = set(re.findall(r'id="([\w-]+)"', html))
-    used = set(re.findall(r'\$\("([\w-]+)"\)', js)) | set(re.findall(r"\$\('([\w-]+)'\)", js))
+    used = set(re.findall(r'\$\("([\w-]+)"\)', js + plot)) | set(re.findall(r"\$\('([\w-]+)'\)", js + plot))
     missing = sorted(used - ids)
     check("g2 页面 JS 里所有 $() 取的 id 都有对应元素", not missing and len(used) > 15, "用了 %d 个 id，缺 %s" % (len(used), missing))
     ext = re.findall(r'(?:src|href)\s*=\s*"(?:https?:)?//[^"]+"|@import|url\(\s*["\']?https?:', full)
     check("g3 页面零外部资源（无外链字体/脚本/图片）", not ext, str(ext[:3]))
     check("g4 返回数据处理入口 /process 与接口路径都在页面里",
           'href="/process"' in html and all(u in full for u in ("/api/traj/sessions", "/api/traj/options",
-                                                              "/api/traj/run", "/api/traj/boards",
-                                                              "/api/traj/calibrations")))
+                                                              "/api/traj/run", "/api/traj/boards", "/api/traj/calibrations")))
     check("g5 页面用到原图路由 /api/process/image", "/api/process/image" in js)
     check("g6 逐帧表含 X/Y/Z 相机系坐标列且 JS 用 coords_mm/ptInfo 显示实际坐标",
           all(s in full for s in ("<th>X mm</th>", "<th>Y mm</th>", "<th>Z mm</th>", "f.coords_mm[k]", 'id="ptInfo"', '$("ptInfo")')))
-    check("g7 页面拆成 html/css/js 且样式脚本只引本站 /trajectory.css、/trajectory.js",
-          'href="/trajectory.css"' in html and 'src="/trajectory.js"' in html
+    check("g7 页面拆成 html/css/js/plot 且样式脚本只引本站 /trajectory.css、/trajectory.js、/trajectory-plot.js",
+          'href="/trajectory.css"' in html and 'src="/trajectory.js"' in html and 'src="/trajectory-plot.js"' in html
           and "<style>" not in html and "<script>" not in html)
 
 def main():

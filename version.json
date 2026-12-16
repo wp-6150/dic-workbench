@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
-  "date": "2026-12-15",
-  "size": 116253750,
-  "sha256": "70ba55a9d5aaef1ea1dd8d421101aa858cf7c4f1709b1d4fb3dba8a174211080",
-  "notes": "移除访问口令（只在本机用）；标定状态保存、已删除照片置底可恢复、导出内参；双目按一对管理和综合误差；新增轨迹追踪、可打印/平板标定板（小米平板 7 Pro 柔光版）",
-  "download": "https://github.com/wp-6150/dic-workbench/releases/download/v1.1.0/DIC.exe"
+  "version": "1.2.0",
+  "date": "2026-12-16",
+  "size": 116309855,
+  "sha256": "194496e0b6a31efe943985fbb687ec7980033c368d2a8d5413b9bf547a70bd55",
+  "notes": "轨迹追踪升级为双目立体三维轨迹（整板中心/角点三视图、位移曲线、CSV 导出）；平板标定板增加多角点追踪与整毫米棋盘格；合成双目只借内参、角点现场重检；标定 --side auto 修复",
+  "download": "https://github.com/wp-6150/dic-workbench/releases/download/v1.2.0/DIC.exe"
 }

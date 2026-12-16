@@ -1,0 +1,7 @@
+$ .venv/Scripts/python.exe 标定/calib_cli.py --session 数据/runs/20261216T112158_R0L2 --cols 11 --rows 8 --square 10 --side both --out out/_probe_calib2/both_force
+[来源] 左 0 张 / 右 28 张 → 配成 0 对（同名配对）
+[提示] 两边没有配成对：按单侧模式继续，只做单目标定（不做双目外参）。
+[方向] 强制两侧（--side both）
+[失败] L 侧只检测到 0 张，至少要 3 张（实用上要 15 张以上）
+
+结论：--side both 仍强制两侧，单侧会话按预期报错，不静默降级为单目。符合 D41 约定。

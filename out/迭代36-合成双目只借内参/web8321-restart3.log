@@ -1,0 +1,26 @@
+[ WARN:0@2.908] global cap.cpp:477 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@2.909] global cap.cpp:477 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@2.909] global cap.cpp:477 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@2.910] global cap.cpp:477 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@2.911] global cap.cpp:477 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+已用 profile.json 覆盖：backend, focal_mm, fourcc, fps_expected_hz, fps_floor_hz, height, luma_diff_max, luma_ripple_pct_max, model, pixel_size_um, sync_budget_ms, width
+自动搜索相机……
+只找到 0 台 2592x1944 的相机：[]
+页面仍然会启动，但只能看错误提示，不能采集。
+相机未就绪：没有找到两台可用相机
+
+地址：     http://127.0.0.1:8321
+数据目录： D:\daxue\毕设\DIC课设工作台\数据\runs
+Ctrl+C 停止服务；停止时会自动收尾当前会话。
+
+ * Serving Flask app 'web_capture'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8321
+Press CTRL+C to quit
+127.0.0.1 - - [16/Dec/2026 17:09:31] "GET /api/process/engine HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:09:43] "POST /api/process/stereo-from-mono HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:09:45] "GET /api/state HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:09:57] "POST /api/process/recalibrate HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:10:45] "GET /api/state HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:11:45] "GET /api/state HTTP/1.1" 200 -

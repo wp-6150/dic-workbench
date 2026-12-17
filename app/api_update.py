@@ -217,38 +217,48 @@ def _sha256(path: str) -> str:
 
 
 def _download(latest: dict, part: str) -> None:
-    total = int(latest.get("size") or 0)
-    got = 0
-    try:
-        os.makedirs(UPDATE_DIR, exist_ok=True)
-        with _open(latest["download"], 60.0, retry_proxy=False) as r, open(part, "wb") as f:
-            total = total or int(r.headers.get("Content-Length") or 0)
-            with _LOCK:
-                _STATE.update({"state": "downloading", "downloaded": 0, "total": total})
-            while True:
-                chunk = r.read(1 << 16)
-                if not chunk:
-                    break
-                f.write(chunk)
-                got += len(chunk)
-                with _LOCK:
-                    _STATE["downloaded"] = got
-        if total and got != total:
-            raise IOError("下载不完整（%d / %d 字节）" % (got, total))
-        want = latest.get("sha256") or ""
-        if want and _sha256(part) != want:
-            raise IOError("下载下来的文件和清单里的校验值对不上")
+    expected = int(latest.get("size") or 0)
+    urls = _version.download_urls(latest.get("download") or "")
+    if not urls:
         with _LOCK:
-            _STATE.update({"state": "ready", "downloaded": got, "total": total or got,
-                           "msg": "新版已下载好，可以更新了"})
-    except Exception as e:
+            _STATE.update({"state": "error", "msg": "下载失败 —— 清单里没写新版 exe 的下载地址。可以点「手动下载」用浏览器拿。"})
+        return
+    last_err = None
+    for url in urls:
+        got = 0
+        total = expected
         try:
-            if os.path.exists(part):
-                os.remove(part)
-        except OSError:
-            pass
-        with _LOCK:
-            _STATE.update({"state": "error", "msg": "下载失败 —— %s。可以点「手动下载」用浏览器拿。" % _why(e)})
+            os.makedirs(UPDATE_DIR, exist_ok=True)
+            with _open(url, 25.0, retry_proxy=False) as r, open(part, "wb") as f:
+                total = expected or int(r.headers.get("Content-Length") or 0)
+                with _LOCK:
+                    _STATE.update({"state": "downloading", "downloaded": 0, "total": total})
+                while True:
+                    chunk = r.read(1 << 16)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    got += len(chunk)
+                    with _LOCK:
+                        _STATE["downloaded"] = got
+            if total and got != total:
+                raise IOError("下载不完整（%d / %d 字节）" % (got, total))
+            want = latest.get("sha256") or ""
+            if want and _sha256(part) != want:
+                raise IOError("下载下来的文件和清单里的校验值对不上")
+            with _LOCK:
+                _STATE.update({"state": "ready", "downloaded": got, "total": total or got,
+                               "msg": "新版已下载好，可以更新了"})
+            return
+        except Exception as e:
+            last_err = e
+            try:
+                if os.path.exists(part):
+                    os.remove(part)
+            except OSError:
+                pass
+    with _LOCK:
+        _STATE.update({"state": "error", "msg": "下载失败 —— %s。可以点「手动下载」用浏览器拿。" % _why(last_err)})
 
 
 def api_update_download():

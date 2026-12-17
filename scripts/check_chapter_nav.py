@@ -113,10 +113,12 @@ def main() -> int:
             bad.append('交互图资产缺失：handouts/图示/%s' % name)
     if 'getAttribute(\'data-src\')' not in arch or 'IntersectionObserver' not in arch:
         bad.append('archify.js 没有按 data-src 懒加载交互图')
-    for f in ('00-使用说明与阅读准备.html', '03-单目标定方法.html'):
+    # 2026-12-17：第0章「使用说明与阅读准备」已删（迭代40），交互图占位的检查对象
+    # 换成同样带 data-src 的代码卷 100 与第3章。
+    for f in ('100-代码-本软件算法.html', '03-单目标定方法.html'):
         if 'data-src="/handouts/' not in read(os.path.join(ROOT, 'content', '讲义', f)):
             bad.append('%s 的交互图占位没有 data-src=/handouts/...' % f)
-    for f in ('00-使用说明与阅读准备.html', '03-单目标定方法.html'):
+    for f in ('100-代码-本软件算法.html', '03-单目标定方法.html'):
         t = read(os.path.join(ROOT, 'content', '讲义', f))
         if 'href="图示/' in t:
             bad.append('%s 还留着 图示/ 相对死链（实测 404）' % f)

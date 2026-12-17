@@ -1,60 +1,13 @@
 'use strict';
-/* handout.js 拆分第 3/6 片（原文件第 482–694 行，逐字节搬过来）：标定页结构：相机、单目标定、双目标定三步。
+/* handout.js 拆分第 3/6 片：标定三步（获取相机 → 单目标定 → 双目标定）的渲染与记录。
    外壳仍是一个 IIFE —— 拆前这些名字都在同一个闭包里，拆后经 window.HDINT 一片递一片。 */
 (function () {
   'use strict';
-  /* 从 I 取回前面几片定义的名字（拆前它们就在同一个闭包里）。 */
   var I = window.HDINT;
-  var $ = I.$, esc = I.esc;
-  /* ---------------- 实验页（2026-11-29 重做：手动拍照 + 方案上传 + 归档删除） ----------------
-     规则见 docs/decisions-ux-editing.md 第 10–15 条：手动单张拍、张数不固定、
-     程序只建空文件夹、删除进归档、方案挂在本实验页。 */
-  /* 2026-12-02 合并：原来「实验一 / 实验二」是两个入口，却渲染同一套「标定三步」，
-     同一块界面出现两遍、id 还得靠后缀区分。现在只剩一页 —— 相机标定。 */
-  var LAB_TITLE = { calib: '相机标定' };
-  /* 老记录靠 tags 认：先认新标签 calib，没有再退回 lab1，最后退回 lab2；
-     名字兜底同一个顺序（早期记录可能 tags 没写）。 */
-  var LAB_TAGS = ['calib', 'lab1', 'lab2'];
-  var LAB_NAMES = ['相机标定', '实验一', '实验二'];
+  var $ = I.$;
 
-  function labRecordHTML(lab) {
-    if (!lab) {
-      return '<div class="card"><div class="card-b"><div class="empty sm">'
-        + '这条实验还没有记录 —— 点右上角「＋ 新建实验」，名字与标签会自动带上。</div></div></div>';
-    }
-    var steps = (lab.steps || []).map(function (s, i) {
-      var t = typeof s === 'string' ? s : (s['做什么'] || s.what || '');
-      var how = typeof s === 'string' ? '' : (s['怎么做'] || s.how || '');
-      return '<div class="v">' + (i + 1) + '. ' + esc(t)
-        + (how ? '<br><span class="tiny muted">' + esc(how) + '</span>' : '') + '</div>';
-    }).join('');
-    var data = (lab.data || []).map(function (d) {
-      return '<div class="v">' + esc(d['量名'] || d.name || '') + ' = ' + esc(d['值'] || d.value || '')
-        + ' ' + esc(d['单位'] || d.unit || '') + '</div>';
-    }).join('');
-    var res = (lab.results || []).map(function (r) {
-      return '<div class="v">' + esc(r['指标'] || r.name || '') + ' = ' + esc(r['值'] || r.value || '')
-        + ' <span class="badge ' + (r['判定'] === '通过' ? 'ok' : 'muted') + '">'
-        + esc(r['判定'] || r.verdict || '') + '</span></div>';
-    }).join('');
-    return '<div class="card"><div class="card-b"><div class="lab-rec">'
-      + '<div class="k">实验名称</div><div class="v">' + esc(lab.name) + '</div>'
-      + '<div class="k">目标</div><div class="v">' + esc(lab.goal || '—') + '</div>'
-      + '<div class="k">方法</div><div class="v">' + esc(lab.method || '—') + '</div>'
-      + '<div class="k">流程</div><div class="v">' + (steps || '<span class="muted">待填</span>') + '</div>'
-      + '<div class="k">实验数据</div><div class="v">' + (data || '<span class="muted">还没有数据：点右上角「编辑」，用「＋ 加一条」填量名 / 数值 / 单位</span>') + '</div>'
-      + '<div class="k">结果与判定</div><div class="v">' + (res || '<span class="muted">还没有结果：点右上角「编辑」，用「＋ 加一条」填指标与判定</span>') + '</div>'
-      + '</div></div></div>';
-  }
-
-  /* 标定三步（2026-11-29，决策 11）：获取相机 → 单目标定 → 双目标定。
-     段落顺序由后端强制（跳步会 409），这里只负责把三步摆清楚、把结果填进去。
-     模板 id 仍带 labId 后缀：合并成一个入口后它恒为 'calib'，但查询一律走容器作用域，
-     不再依赖 document.getElementById 命中唯一节点这套巧合。 */
-  /* 徽标只认后端 /api/calib/{id} 的 done（2026-12-02 修「一直绿」）：
-     done=false → 灰「未完成」（绝不出绿）；done=true → 绿「已完成」；
-     上游那一段比本段更晚改过 → 黄「已失效」（参数被改过，这一步得重做）。
-     「上游更晚」用同一次响应里 items 的 updated_at 比大小，不另算一份规则。 */
+  /* 徽标只认后端 /api/calib/{id} 的 done：done=false → 灰「未完成」；done=true → 绿「已完成」；
+     上游那一段比本段更晚改过 → 黄「已失效」。 */
   function calibHTML(st, labId) {
     var d = (st && st.done) || {};
     var at = {};
@@ -64,7 +17,6 @@
     function stale(tk, ups) {
       var me = at[tk];
       if (!me) return false;
-      // 上游那段不存在了（被清掉）或者比本段更晚改过 —— 两种都算本段的输入已过期
       return ups.some(function (k) { var u = at[k]; return !u || u > me; });
     }
     function mark(key, tk, ups, side) {
@@ -115,39 +67,6 @@
       + '</div>';
   }
 
-  /* 2026-12-01（修 bug 2a）：实验一/二的 DOM 同时存在时，document 级查找永远命中
-     排在前面的实验一 —— 实验二的每个按钮都挂到了别人的节点上。这一层函数一律接收
-     host（.lab-wrap[data-lab]），查询只在本视图容器里做。 */
-  function wireLabTabs(host, labId) {
-    var bar = $('.lab-tabs', host);
-    if (!bar || bar.dataset.wired) return;
-    bar.dataset.wired = '1';
-    var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-tab]'));
-    function show(key) {
-      tabs.forEach(function (t) {
-        var on = t.getAttribute('data-tab') === key;
-        t.classList.toggle('on', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.setAttribute('tabindex', on ? '0' : '-1');
-      });
-      ['rec', 'shots', 'files'].forEach(function (k) {
-        var p = $('#lab-pane-' + k + '-' + labId, host);
-        if (p) p.classList.toggle('hide', k !== key);
-      });
-    }
-    tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { show(t.getAttribute('data-tab')); });
-      t.addEventListener('keydown', function (ev) {
-        var d = ev.key === 'ArrowRight' ? 1 : (ev.key === 'ArrowLeft' ? -1 : 0);
-        if (!d) return;
-        ev.preventDefault();
-        var n = tabs[(i + d + tabs.length) % tabs.length];
-        show(n.getAttribute('data-tab'));
-        n.focus();
-      });
-    });
-  }
-
   function loadCalib(labId, lab, host) {
     var box = $('#calib-box-' + labId, host);
     if (!box) return;
@@ -168,10 +87,8 @@
 
   function wireCalibSteps(lab, host, labId) {
     var v = function (id) { var e = $('#' + id + '-' + labId, host); return e ? e.value.trim() : ''; };
-    /* 记录/撤销之后一律只重画这一块（loadCalib 重新拉 /api/calib），不整页重载：
-       整页重载会把用户停在别的 Tab 上、把输入框清空。 */
     var after = function (r) {
-      if (r.ok) loadCalib(labId, lab, host);   // 刷新也得带 labId，否则查不到 #calib-box-<labId>
+      if (r.ok) loadCalib(labId, lab, host);
       else window.toast && window.toast((r.d.detail && r.d.detail.error) || '没记上', 'err');
     };
     var STAGE_CN = { cameras: '① 获取相机', stereo: '③ 双目标定' };
@@ -219,10 +136,5 @@
     if (b3c) b3c.addEventListener('click', function () { clearStage('stereo', ''); });
   }
 
-  /* 交出本片定义的名字。 */
-  Object.assign(I, {
-    LAB_TITLE: LAB_TITLE, LAB_TAGS: LAB_TAGS, LAB_NAMES: LAB_NAMES, labRecordHTML: labRecordHTML,
-    calibHTML: calibHTML, wireLabTabs: wireLabTabs, loadCalib: loadCalib, postJSON: postJSON,
-    wireCalibSteps: wireCalibSteps
-  });
+  Object.assign(I, { calibHTML: calibHTML, loadCalib: loadCalib, postJSON: postJSON, wireCalibSteps: wireCalibSteps });
 })();

@@ -18,15 +18,6 @@ const DRAFT_SEGS = [
 function bind() {
   $$('.nav-i').forEach(el => el.onclick = () => { location.hash = '#' + el.dataset.v; });
 
-  /* 复述模式（§3.1）：先盖住卡片答案，逼自己讲一遍再看 */
-  $$('[data-recite-mode]').forEach(b => b.onclick = () => {
-    STATE.reciteMode = !STATE.reciteMode;
-    $$('[data-recite-mode]').forEach(x => {
-      x.textContent = STATE.reciteMode ? '◑ 复述模式：答案已盖住（点开对答案）' : '◑ 复述模式（先盖住答案）';
-    });
-    PARTS.forEach(p => renderTerms(p));
-  });
-
   _el('#theme-btn').onclick = () => {
     const cur = document.documentElement.getAttribute('data-theme');
     const next = cur === 'dark' ? 'light' : 'dark';
@@ -224,27 +215,12 @@ function bind() {
     });
   }
 
-  /* 名词筛选 + 复述（§3.1） */
+  /* 名词筛选 */
   PARTS.forEach(part => {
     const host = $(`#terms-${part}`);
     if (host) host.addEventListener('click', e => {
       const c = e.target.closest('[data-tg]');
       if (c) { STATE.termGroup[part] = c.dataset.tg; renderTerms(part); return; }
-      const go = e.target.closest('[data-recite-go]');
-      if (go) { submitRecite(go.dataset.reciteGo); return; }
-      const cl = e.target.closest('[data-recite-clear]');
-      if (cl) {
-        const tid = cl.dataset.reciteClear;
-        delete STATE.recite[tid];
-        renderTerms(part);
-        return;
-      }
-      const cn = e.target.closest('[data-recite-canonical]');
-      if (cn) {
-        const el = $(`#canon-${CSS.escape(cn.dataset.reciteCanonical)}`);
-        if (el) el.classList.toggle('hide');
-        return;
-      }
       /* 「展开看细节」：公式 + 代码落点。默认收起 —— 第一遍只要定义与通俗化解释。 */
       const more = e.target.closest('[data-term-more]');
       if (more) {
@@ -257,7 +233,7 @@ function bind() {
         }
         return;
       }
-      /* 自测：只露一道题。它是卡片级的随手一测，不替代四问复述。 */
+      /* 自测：只露一道题，卡片级随手核对 */
       const q = e.target.closest('[data-term-quiz]');
       if (q) {
         const tid = CSS.escape(q.dataset.termQuiz);

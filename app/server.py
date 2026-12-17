@@ -51,6 +51,7 @@ import api_base  # noqa: E402
 import api_drafts  # noqa: E402
 import api_export  # noqa: E402
 import api_labs  # noqa: E402
+import api_report  # noqa: E402
 import api_learn  # noqa: E402
 import api_sync  # noqa: E402
 import api_update  # noqa: E402
@@ -82,6 +83,7 @@ async def _no_cache_static(request: Request, call_next):
 # ---- 各模块挂载（顺序＝拆分前这些接口在文件里出现的先后）-------------------
 api_base.register(app)
 api_labs.register(app)
+api_report.register(app)
 api_sync.register(app)
 api_export.register(app)
 api_export_photos.register(app)

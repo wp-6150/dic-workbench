@@ -16,7 +16,7 @@ import os
 
 import paths
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 
 DEFAULT_REPO = "wp-6150/dic-workbench"   # 公开仓库：同学那台电脑匿名就能读
 
@@ -25,6 +25,20 @@ _URLS = (
     "https://raw.githubusercontent.com/{repo}/main/version.json",
     "https://gh-proxy.com/https://raw.githubusercontent.com/{repo}/main/version.json",
     "https://cdn.jsdelivr.net/gh/{repo}@main/version.json",
+)
+
+# 新版 exe 下载镜像：同一个 GitHub Releases 地址前拼这些前缀就走进国内中转；
+# 按实测可用性与速度排序，镜像全失败时再回源 GitHub 直连。
+_DOWNLOAD_MIRRORS = (
+    "https://gp.871201.xyz/",
+    "https://github.tianrld.top/",
+    "https://gh.acmsz.top/",
+    "https://gh.catmak.name/",
+    "https://github.tbap.top/",
+    "https://proxy.baguoyuyan.com/",
+    "https://ghproxy.monkeyray.net/",
+    "https://gh-proxy.org/",
+    "https://gh-proxy.com/",
 )
 
 
@@ -59,6 +73,42 @@ def manifest_urls() -> list:
         return [u.strip() for u in override.split("|") if u.strip()]
     repo = repo_name()
     return [u.format(repo=repo) for u in _URLS]
+
+
+def download_mirrors() -> list:
+    """镜像前缀列表。环境变量 DIC_UPDATE_MIRRORS 可整串覆盖（自检脚本用）。"""
+    override = os.environ.get("DIC_UPDATE_MIRRORS")
+    if override:
+        raw = [p.strip() for p in override.split("|") if p.strip()]
+    else:
+        raw = list(_DOWNLOAD_MIRRORS)
+    return [p if p.endswith("/") else p + "/" for p in raw]
+
+
+def download_urls(url: str) -> list:
+    """新版 exe 的候选下载地址：清单里写的是镜像就先用它，再换别的镜像，最后回源 GitHub。
+
+    非 GitHub 地址（自检用的本机假仓库）不套镜像，原样返回。
+    """
+    url = str(url or "").strip()
+    if not url:
+        return []
+    at = url.find("https://github.com/")
+    if at < 0:
+        at = url.find("http://github.com/")
+    if at < 0:
+        return [url]
+    origin = url[at:]
+    out = []
+    if url != origin and url not in out:
+        out.append(url)                 # 清单里已经是镜像：优先用它
+    for prefix in download_mirrors():
+        u = prefix + origin
+        if u not in out:
+            out.append(u)
+    if origin not in out:
+        out.append(origin)              # 最后的兜底：GitHub 直连
+    return out
 
 
 def as_tuple(v: str) -> tuple:

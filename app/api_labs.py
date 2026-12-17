@@ -9,7 +9,7 @@ import os
 from fastapi.responses import FileResponse
 
 import db
-from common import DATA, _clean_lab, _err, _next_seq, _write_json, lab_row, now
+from common import DATA, _clean_lab, _err, _next_seq, lab_row, now
 
 # ---------------------------------------------------------------------------
 # API · 实验（唯一由使用者填内容的板块；初始为空）
@@ -79,8 +79,17 @@ def api_labs_export():
     labs = [lab_row(r) for r in conn.execute("SELECT * FROM lab ORDER BY seq")]
     payload = {"kind": "dic-workbench-labs", "version": 1,
                "exported_at": now(), "count": len(labs), "labs": labs}
-    _write_json("labs.json", payload)
-    path = os.path.join(DATA, "labs.json")
+    # 自检脚本用 DIC_DB_PATH 指到临时库时，导出文件写进临时库旁边的那份 data/，
+    # 不能覆盖仓库里作为种子的 data/labs.json（否则下次打包会少实验）。
+    out_dir = DATA
+    tmp_db = os.environ.get("DIC_DB_PATH")
+    if tmp_db:
+        out_dir = os.path.join(os.path.dirname(os.path.abspath(tmp_db)), "data")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "labs.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
     return FileResponse(path, media_type="application/json",
                         filename="labs.json")
 

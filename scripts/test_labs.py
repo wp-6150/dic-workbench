@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""相机标定页的端到端验收（2026-12-02：单目/双目合成一页 + 三步可撤销 + 分组带棋盘格规格）。
+"""实验页的端到端验收（2026-12-17：三个独立实验 + 方案/工具/数据/结论四页签 + 三步可撤销 + 分组带棋盘格规格）。
 
 为什么要真浏览器跑：这一层的事全在「点了之后后端有没有真动手」——
 建目录、递归数张数、写 board.json、真删掉某一段、归档、恢复。
 cURL 打得通不代表页面上的按钮接上了（「实验页没有编辑入口」就是这么来的）。
 
 守的是用户能看见的七件事：
-  1. 侧栏只有一个「相机标定」入口，旧地址 #lab1 / #lab2 都落到这一页、不空白；
+  1. 侧栏「实验」下三个独立入口（lab1 / lab2 / lab3），三个实验页都不空白、旧地址 #calib 落到实验一；
   2. 标定三步的徽标跟后端 done 一致：没做就是灰「未完成」，不许一直绿；
   3. 「清除本步」真的删掉那一段、徽标立刻变（不是整页重载）、别的段不被连带；
   4. 清掉上游再记录下游会被顺序守卫拦住（409），页面上给中文提示；
   5. 建照片分组必须先填棋盘格三样；建完两边各有 board.json；
      张数递归数到 raw\left / raw\right；打开左/右分别打对应目录；删组只删记录不动磁盘；
-  6. 实验页三块真 Tab、方案上传、乱格式与 50 MB 会被拒；
+  6. 实验页四个真 Tab（方案/工具/数据/结论）、方案上传、乱格式与 50 MB 会被拒；
   7. 删除＝归档且能在页面上恢复。
 
 跑完把自检造的目录、文件、标定段全部还原（真库，不能留垃圾）。
@@ -33,7 +33,7 @@ from labs_api import DB, SHOTS, _post_file_status, status_of
 from labs_calib_steps import (clear_stereo, entry_and_landing,
                               guard_and_invalidate, record_all_steps,
                               steps_start_all_gray)
-from labs_capture_files import board_group_and_counts, tabs_upload_archive
+from labs_capture_files import board_group_and_counts, edit_roundtrip, tabs_upload_archive
 
 
 def main():
@@ -45,6 +45,7 @@ def main():
     lab_id = None
     stage_backup = []
     cap_backup = []
+    lab_backup = None
     try:
         labs = api("/api/labs")
         hit = ([x for x in labs if "calib" in (x.get("tags") or [])]
@@ -62,6 +63,8 @@ def main():
         # 照片分组也先备份再清：自检会自己建一组、自己删，但不该顺手把用户原有的组抹掉
         cap_backup = [dict(r) for r in conn.execute(
             "SELECT * FROM lab_capture WHERE lab_id=?", (lab_id,)).fetchall()]
+        row = conn.execute("SELECT * FROM lab WHERE id=?", (lab_id,)).fetchone()
+        lab_backup = dict(row) if row else None
         conn.execute("DELETE FROM calib_stage WHERE lab_id=?", (lab_id,))
         conn.execute("DELETE FROM lab_capture WHERE lab_id=?", (lab_id,))
         conn.commit()
@@ -90,6 +93,7 @@ def main():
         guard_and_invalidate(c, lab_id, note_errors, guard_409)
         board_group_and_counts(c, lab_id, made_dirs, note_errors)
         tabs_upload_archive(c, lab_id, note_errors)
+        edit_roundtrip(c, lab_id, note_errors)
 
         # ---------------- 10. 格式白名单与 50 MB 上限 ----------------
         bad = os.path.join(ROOT, ".scratch", "selftest.exe")
@@ -137,8 +141,18 @@ def main():
                     conn.execute("INSERT INTO lab_capture(%s) VALUES(%s)"
                                  % (",".join(keys), ",".join("?" * len(keys))),
                                  [r[k] for k in keys])
-                conn.execute("UPDATE lab SET deleted_at=NULL WHERE id=?", (lab_id,))
+                if lab_backup:
+                    cols = ('part', 'name', 'goal', 'method', 'steps', 'data', 'results', 'status', 'owner', 'tags')
+                    conn.execute("UPDATE lab SET " + ", ".join(c + "=?" for c in cols) + ", deleted_at=NULL WHERE id=?",
+                                 [lab_backup.get(c) for c in cols] + [lab_id])
+                else:
+                    conn.execute("UPDATE lab SET deleted_at=NULL WHERE id=?", (lab_id,))
                 conn.commit()
+                try:
+                    api("/api/experiment/lab1/content/report", "DELETE")
+                    api("/api/experiment/lab1/content/summary", "DELETE")
+                except Exception:
+                    pass
             conn.close()
             for d in made_dirs:
                 if not (d and os.path.isdir(d)):

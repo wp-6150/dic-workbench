@@ -1,5 +1,5 @@
 {
- "route_count": 45,
+ "route_count": 47,
  "routes": {
   "/api/algebra": [
    200,
@@ -309,7 +309,7 @@
         {
          "done": "number",
          "intro": "string",
-         "no": "null",
+         "no": "number",
          "sections": [
           "deep"
          ],
@@ -349,16 +349,11 @@
       "id": "string",
       "intro_text": "string",
       "kind": "string",
-      "no": "null",
+      "no": "number",
       "order": "number",
       "sections": [
        {
-        "figures": [
-         {
-          "label": "deep",
-          "src": "deep"
-         }
-        ],
+        "figures": [],
         "html": "string",
         "id": "string",
         "num": "string",

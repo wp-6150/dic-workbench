@@ -48,7 +48,7 @@ def hub() -> ThreadingHTTPServer:
         "size": len(PAYLOAD),
         "sha256": hashlib.sha256(PAYLOAD).hexdigest(),
         "notes": "自检用的假新版",
-        "download": "http://127.0.0.1:%d/DICtool.exe" % HUB,
+        "download": "https://github.com/fake/repo/releases/download/v9.9.9/DIC.exe",
     }
 
     class H(BaseHTTPRequestHandler):
@@ -60,7 +60,7 @@ def hub() -> ThreadingHTTPServer:
                 body = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-            elif self.path.endswith("DICtool.exe"):
+            elif self.path.endswith("DIC.exe") or self.path.endswith("DICtool.exe"):
                 body = PAYLOAD
                 self.send_response(200)
                 self.send_header("Content-Type", "application/octet-stream")
@@ -90,6 +90,7 @@ def boot(target: str) -> subprocess.Popen:
                DIC_DATA_ROOT=TMP,
                DIC_DB_PATH=os.path.join(TMP, "t.db"),
                DIC_UPDATE_MANIFEST="http://127.0.0.1:%d/version.json" % HUB,
+               DIC_UPDATE_MIRRORS="http://127.0.0.1:9/|http://127.0.0.1:%d/" % HUB,
                DIC_UPDATE_TARGET=target,
                DIC_UPDATE_KEEP_RUNNING="1",     # 自检时服务不许自己退出
                DIC_UP_TEST="1")                 # 批处理只换文件，不启动新程序
@@ -130,6 +131,15 @@ def main() -> int:
     ok(not v.is_newer("1.0.0", "1.0.0"), "同版本号不算新版")
     ok(not v.is_newer("1.0.0", "1.0.1"), "更旧的版本不算新版")
     ok(v.is_newer("v1.10.0", "1.9.9"), "按数字比，不是按字符串比（1.10 > 1.9）")
+    gh = "https://github.com/fake/repo/releases/download/v9.9.9/DIC.exe"
+    cands = v.download_urls(gh)
+    ok(len(cands) > 2 and cands[0] != gh and cands[-1] == gh,
+       "下载地址镜像优先、GitHub 直连兜底", "%s" % cands[:3])
+    ok(cands[0].endswith("/" + gh), "镜像地址就是「镜像前缀 + GitHub 原地址」", cands[0])
+    one = "http://127.0.0.1:1234/DIC.exe"
+    ok(v.download_urls(one) == [one], "非 GitHub 地址不套镜像（本机自检照常）")
+    already = "https://gp.871201.xyz/" + gh
+    ok(v.download_urls(already)[0] == already, "清单里已经是镜像时先试它自己")
 
     srv = hub()
     target = os.path.join(TMP, "DIC工具.exe")

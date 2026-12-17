@@ -197,8 +197,8 @@ def main() -> int:
         c.add("数据处理页控制台零报错", not (errs and errs[-1].get("errors")),
               str((errs[-1].get("errors") if errs else [])[:2]))
 
-        # ---------------- 相机标定页 ----------------
-        B.say("[相机标定页 1280×900]")
+        # ---------------- 实验页 ----------------
+        B.say("[实验一页 1280×900]")
         lab_api = get("http://127.0.0.1:%d/api/labs" % lab)
         lid = None
         for x in lab_api:
@@ -217,30 +217,31 @@ def main() -> int:
             {"op": "shot", "path": os.path.join(SHOTS, "05-相机标定-单入口.png")},
             {"op": "goto", "url": "http://127.0.0.1:%d/#lab2" % lab, "settle": 2500},
             {"op": "eval", "label": "alias", "js": "String((document.querySelector('.view.on')||{}).id)"},
-            {"op": "click", "sel": "#lab-tab-shots-calib", "settle": 1500},
-            {"op": "eval", "label": "caps0", "js": "String(document.querySelectorAll('#cap-list-calib .lab-cap').length)"},
-            {"op": "click", "sel": "#cap-new-calib", "settle": 1200},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab1" % lab, "settle": 3500},
+            {"op": "click", "sel": "#lab-tab-data-lab1", "settle": 1500},
+            {"op": "eval", "label": "caps0", "js": "String(document.querySelectorAll('#cap-list-lab1 .lab-cap').length)"},
+            {"op": "click", "sel": "#cap-new-lab1", "settle": 1200},
             {"op": "eval", "label": "emptyguard", "js":
-                "JSON.stringify({msg:(document.getElementById('cap-new-msg-calib')||{}).textContent,"
-                "n:document.querySelectorAll('#cap-list-calib .lab-cap').length})"},
+                "JSON.stringify({msg:(document.getElementById('cap-new-msg-lab1')||{}).textContent,"
+                "n:document.querySelectorAll('#cap-list-lab1 .lab-cap').length})"},
             {"op": "shot", "path": os.path.join(SHOTS, "06-照片分组-缺规格被拦.png")},
-            {"op": "type", "sel": "#cap-bc-calib", "text": "11"},
-            {"op": "type", "sel": "#cap-br-calib", "text": "8"},
-            {"op": "type", "sel": "#cap-sq-calib", "text": "8"},
-            {"op": "click", "sel": "#cap-new-calib", "settle": 2500},
+            {"op": "type", "sel": "#cap-bc-lab1", "text": "11"},
+            {"op": "type", "sel": "#cap-br-lab1", "text": "8"},
+            {"op": "type", "sel": "#cap-sq-lab1", "text": "8"},
+            {"op": "click", "sel": "#cap-new-lab1", "settle": 2500},
             {"op": "eval", "label": "created", "js":
-                "JSON.stringify({n:document.querySelectorAll('#cap-list-calib .lab-cap').length,"
-                "text:(document.getElementById('cap-list-calib').innerText||'').replace(/\\s+/g,' ').slice(0,220)})"},
+                "JSON.stringify({n:document.querySelectorAll('#cap-list-lab1 .lab-cap').length,"
+                "text:(document.getElementById('cap-list-lab1').innerText||'').replace(/\\s+/g,' ').slice(0,220)})"},
             {"op": "shot", "path": os.path.join(SHOTS, "07-照片分组-建成.png")},
             {"op": "console"},
         ])
         e = json.loads(B.ev(res2, "entry") or "{}")
-        c.add("侧栏只剩一个「相机标定」入口（实验一/二已合并）",
-              e.get("nav") == ["overview", "handout", "algebra", "calib"] or "calib" in (e.get("nav") or [])
-              and "lab1" not in (e.get("nav") or []), "侧栏=%s" % e.get("nav"))
-        c.add("只剩一份实验视图（没有同时渲染两套）", e.get("wraps") == ["calib"], "views=%s" % e.get("wraps"))
-        c.add("旧地址 #lab1 落到「相机标定」", e.get("title") == "相机标定", "标题=%s" % e.get("title"))
-        c.add("旧地址 #lab2 也落到同一页", B.ev(res2, "alias") == "v-calib", "view=%s" % B.ev(res2, "alias"))
+        c.add("侧栏实验区有三个独立入口（lab1 / lab2 / lab3），旧 calib 已移除",
+              all(k in (e.get("nav") or []) for k in ("lab1", "lab2", "lab3"))
+              and "calib" not in (e.get("nav") or []), "侧栏=%s" % e.get("nav"))
+        c.add("三个实验各有一个 .lab-wrap[data-lab]", e.get("wraps") == ["lab1", "lab2", "lab3"], "views=%s" % e.get("wraps"))
+        c.add("#lab1 落到「实验一 · 单目标定」", e.get("view") == "v-lab1" and e.get("title") == "实验一 · 单目标定", "view=%s 标题=%s" % (e.get("view"), e.get("title")))
+        c.add("#lab2 是独立的实验二页（不是实验一）", B.ev(res2, "alias") == "v-lab2", "view=%s" % B.ev(res2, "alias"))
         badges = e.get("badges") or []
         keys = ["cameras", "mono_L", "mono_R", "stereo"]
         agree = len(badges) == 4
@@ -262,7 +263,7 @@ def main() -> int:
               cr.get("n") == 1 and "11" in (cr.get("text") or "") and "8" in (cr.get("text") or "")
               and "张" in (cr.get("text") or ""), (cr.get("text") or "")[:80])
         errs2 = [x for x in res2.get("results") or [] if x.get("op") == "console"]
-        c.add("相机标定页控制台零报错", not (errs2 and errs2[-1].get("errors")),
+        c.add("实验页控制台零报错", not (errs2 and errs2[-1].get("errors")),
               str((errs2[-1].get("errors") if errs2 else [])[:2]))
 
         # 收尾：把自检建的那一组删掉（只删记录，磁盘目录也删），不留垃圾

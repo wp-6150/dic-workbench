@@ -119,32 +119,51 @@ function renderLabs(part) {
 let editingId = null;
 let editingPart = 'A';
 
+function firstOf(obj, keys) {
+  for (const k of keys) {
+    const v = obj ? obj[k] : undefined;
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return '';
+}
 function repRow(kind, item, i) {
   item = item || {};
   if (kind === 'step') {
+    const title = firstOf(item, ['title', '做什么', 'what']);
+    const detail = firstOf(item, ['detail', '怎么做', 'how']);
     return `<div class="rep-row" data-kind="step" style="grid-template-columns:26px 1fr 2fr 32px">
       <span class="n">${i + 1}</span>
-      <input class="input" data-k="title" placeholder="这一步做什么" value="${esc(item.title || '')}">
-      <input class="input" data-k="detail" placeholder="怎么做 / 关键调用" value="${esc(item.detail || '')}">
+      <input class="input" data-k="title" placeholder="这一步做什么" value="${esc(title)}">
+      <input class="input" data-k="detail" placeholder="怎么做 / 关键调用" value="${esc(detail)}">
       <button class="btn sm ghost del" data-del="1" title="删除">✕</button></div>`;
   }
   if (kind === 'data') {
+    const name = firstOf(item, ['name', '量名']);
+    const value = firstOf(item, ['value', '值']);
+    const unit = firstOf(item, ['unit', '单位']);
+    const note = firstOf(item, ['note', '备注']);
     return `<div class="rep-row" data-kind="data" style="grid-template-columns:1.2fr 1fr 90px 1.6fr 32px">
-      <input class="input" data-k="name" placeholder="量名 fx" value="${esc(item.name || '')}">
-      <input class="input mono" data-k="value" placeholder="1250.31" value="${esc(item.value || '')}">
-      <input class="input" data-k="unit" placeholder="px" value="${esc(item.unit || '')}">
-      <input class="input" data-k="note" placeholder="备注" value="${esc(item.note || '')}">
+      <input class="input" data-k="name" placeholder="量名 fx" value="${esc(name)}">
+      <input class="input mono" data-k="value" placeholder="1250.31" value="${esc(value)}">
+      <input class="input" data-k="unit" placeholder="px" value="${esc(unit)}">
+      <input class="input" data-k="note" placeholder="备注" value="${esc(note)}">
       <button class="btn sm ghost del" data-del="1" title="删除">✕</button></div>`;
   }
+  const key = firstOf(item, ['key', '指标', 'name']);
+  const value = firstOf(item, ['value', '值']);
+  const note = firstOf(item, ['note', '备注']);
+  let verdict = firstOf(item, ['verdict', '判定']);
+  if (verdict === '通过') verdict = 'pass';
+  if (verdict === '未通过') verdict = 'fail';
   return `<div class="rep-row" data-kind="result" style="grid-template-columns:1.3fr 1fr 130px 1.6fr 32px">
-    <input class="input" data-k="key" placeholder="指标 rms_px" value="${esc(item.key || '')}">
-    <input class="input mono" data-k="value" placeholder="0.24" value="${esc(item.value || '')}">
+    <input class="input" data-k="key" placeholder="指标 rms_px" value="${esc(key)}">
+    <input class="input mono" data-k="value" placeholder="0.24" value="${esc(value)}">
     <select class="select" data-k="verdict">
       <option value="">未判定</option>
-      <option value="pass"${item.verdict === 'pass' ? ' selected' : ''}>通过</option>
-      <option value="fail"${item.verdict === 'fail' ? ' selected' : ''}>未通过</option>
+      <option value="pass"${verdict === 'pass' ? ' selected' : ''}>通过</option>
+      <option value="fail"${verdict === 'fail' ? ' selected' : ''}>未通过</option>
     </select>
-    <input class="input" data-k="note" placeholder="备注" value="${esc(item.note || '')}">
+    <input class="input" data-k="note" placeholder="备注" value="${esc(note)}">
     <button class="btn sm ghost del" data-del="1" title="删除">✕</button></div>`;
 }
 
@@ -228,10 +247,9 @@ async function saveLab() {
     else { await API.labs.create(p); toast('已新建实验'); }
     closeLab();
     await refreshLabs();
-    /* 相机标定页由 handout.js 渲染，保存后要主动重画一次，
+    /* 实验页由 handout.js 渲染，保存后要主动重画一次，
        否则页面还停在旧内容上（用户看不到刚改的东西）。 */
     const v = window.currentView ? window.currentView() : '';
-    if (v === 'calib' && window.HDVIEW && window.HDVIEW.show) window.HDVIEW.show(v);
+    if (/^lab[123]$/.test(v) && window.HDVIEW && window.HDVIEW.show) window.HDVIEW.show(v);
   } catch (e) { toast('保存失败：' + e.message, 'err'); }
 }
-

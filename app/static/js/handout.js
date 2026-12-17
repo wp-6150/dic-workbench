@@ -12,8 +12,8 @@
   function show(view, anchor) {
     if (view === 'handout') return renderHandout(anchor || HD.cur.hand);
     if (view === 'algebra') return renderAlgebra(anchor || HD.cur.alg);
-    // 合并后的相机标定页；旧地址 lab1 / lab2 由 app.js 的 route() 归一到这里
-    if (view === 'calib' || view === 'lab1' || view === 'lab2') return renderLab('calib');
+    // 三个实验各自一页（旧地址 #calib 由 app.js 的 route() 归一为 lab1）
+    if (view === 'lab1' || view === 'lab2' || view === 'lab3') return renderLab(view);
     return Promise.resolve();
   }
 

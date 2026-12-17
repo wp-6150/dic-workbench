@@ -99,13 +99,6 @@
       },
     },
 
-    /* 复述评分（升级描述 §3.1）：评分在服务端离线算，前端只交答案 */
-    learn: {
-      recite:  (b) => req('POST', '/api/learn/recite', b),
-      records: (q) => req('GET', '/api/learn/records' +
-        (q && q.term_id ? '?term_id=' + encodeURIComponent(q.term_id) : '')),
-    },
-
     /* 毕业设计指导页：讲义目录树 + 学生自己的阅读进度（「进程展示」）。
        guide 是老师给的内容，read 是我学到哪了 —— 两者分开存，别混。 */
     guide: {

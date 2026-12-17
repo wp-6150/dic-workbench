@@ -153,7 +153,7 @@ function renderTerms(part) {
     <div class="callout mt2"><span class="ic"></span><div>
       <b>名词解释</b>：① <b>定义</b>（讲义原句）② <b>通俗化解释</b>（讲给没学过的人听）。
       公式与代码落点收在「展开看细节」里 —— 它们是核对用的细节，不是第一遍要背的东西。
-      卡片右侧的<b>自测</b>只出一道题；想真正确认自己懂了，用下面的<b>复述</b>（四问 · 离线评分）。
+      每张卡右侧的<b>自测</b>只出一道题，用来随手核对是否真的懂了。
     </div></div>
     <div class="row mt4">${chips}</div>
     <div class="mt4" style="display:flex;flex-direction:column;gap:16px">
@@ -171,10 +171,9 @@ function renderTerms(part) {
             <span class="badge">${esc(t.group)}</span>
             ${(t.source && t.source.from === 'teacher')
               ? `<span class="badge ok">老师讲义</span>` : ''}
-            ${reciteBadge(t.id)}
             <span class="spacer"></span>${pre}
             ${t.quiz ? `<button class="btn sm ghost" data-term-quiz="${tid}"
-              title="只出一道题 —— 想真正确认自己懂了，用下面的复述">自测 ▾</button>` : ''}
+              title="只出一道题，随手核对">自测 ▾</button>` : ''}
           </div>
           <div class="term-b">
             <div class="feyn"><div class="lab"><span class="n">①</span>定义</div>
@@ -199,17 +198,14 @@ function renderTerms(part) {
             ${(window.ANIM ? ANIM.html(t.id) : '')}
             ${figStrip(t.id)}
           </div>
-          ${reciteSection(t)}
         </div>`;
       }).join('')
         : `<div class="empty"><div class="big">本部分还没有名词卡</div>
             <div class="sm">在 data/terms.json 里加一条（part 填 "${part}"）即可。</div></div>`}
     </div>`;
 
-  host.classList.toggle('recite-mode', !!STATE.reciteMode);
   /* 挂交互动画：只对 data/animations.json 里登记过的术语生效，其余卡片照旧只有文字。
      mount 自带幂等（data-anim-on 标记），重复渲染不会重复绑定。 */
   if (window.ANIM) ANIM.mount(host);
-  renderReciteStat();
 }
 

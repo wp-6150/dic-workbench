@@ -156,13 +156,17 @@ def main():
                   left:Math.round(b.left-m.left), right:Math.round(m.right-b.right)});})()"""},
             {"op": "viewport", "width": 1764, "height": 922},
             {"op": "reload", "settle": 2500},
-            # ②e 首屏交互图必须自己挂上（评审 P0-1：原来要点了目录才出现）
+            # ②e 交互图必须自己挂上（评审 P0-1：原来要点了目录才出现）
+            # 2026-12-17：第0章已删，改跳到代码卷 sec-C-1（单个 data-src 交互图，滚到即挂）
             {"op": "eval", "label": "archify", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-                location.hash='#handout!sec-0.1'; await w(2200);
+                location.hash='#handout!sec-C-1'; await w(2200);
                 const emb=document.querySelectorAll('#hd-main .archify-embed').length;
                 const ifr=document.querySelectorAll('#hd-main .archify-embed iframe').length;
                 const hint=(document.querySelector('#hd-main .archify-fallback')||{}).textContent||'';
                 return JSON.stringify({emb, ifr, fallback:hint.length>0});})()"""},
+            # 交互图断言后回到第3章，保持后续 spy/down/up 的原前提
+            {"op": "eval", "label": "back3", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+                location.hash='#handout!sec-3.1'; await w(400); return '{}';})()"""},
             {"op": "eval", "label": "spy", "await": True, "js": JS_SPY},
             {"op": "shot", "path": os.path.join(SHOTS, "03-滚动联动.png")},
             {"op": "eval", "label": "down", "await": True, "js": JS_DOWN},
@@ -212,10 +216,10 @@ def main():
               "宽 %s；左 %s / 右 %s" % (wd.get("bw"), wd.get("left"), wd.get("right")))
 
         ax = json.loads(ev(res, "archify") or "{}")
-        c.add("首屏交互图自己挂上（不点目录也有 iframe）",
+        c.add("交互图自己挂上（不点目录也有 iframe）",
               (ax.get("emb") or 0) >= 1 and ax.get("ifr") == ax.get("emb"),
               "嵌入 %s / iframe %s" % (ax.get("emb"), ax.get("ifr")))
-        c.add("首屏不再挂「未自动载入」的失败文案", ax.get("fallback") is False, "失败文案=%s" % ax.get("fallback"))
+        c.add("不再挂「未自动载入」的失败文案", ax.get("fallback") is False, "失败文案=%s" % ax.get("fallback"))
 
         sp = json.loads(ev(res, "spy") or "{}")
         c.add("滚动到第 7 段后左侧高亮跟着换", sp.get("on") == sp.get("target"),
@@ -240,10 +244,11 @@ def main():
 
         ap = json.loads(ev(res, "appendix") or "{}")
         vols = ap.get("vols") or []
-        # 2026-11-30：树里不再重复「线性代数工具库」（左侧导航已有），卷数由六变五
-        c.add("目录树分成五卷（全过程/正文/附录/代码/算例）",
-              vols[:2] == ["flow", "text"] and "appendix" in vols and "code" in vols
-              and "case" in vols and "algebra" not in vols, "实际：%s" % vols)
+        # 2026-11-30：树里不再重复「线性代数工具库」（左侧导航已有），卷数由六变五。
+        # 2026-12-17：第0章「全过程」卷随第0章删除，卷数由五变四（正文/附录/代码/算例）。
+        c.add("目录树分成四卷（正文/附录/代码/算例）",
+              vols[:1] == ["text"] and "appendix" in vols and "code" in vols
+              and "case" in vols and "flow" not in vols and "algebra" not in vols, "实际：%s" % vols)
         c.add("附录卷默认收起", ap.get("closed0") is True, "closed0=%s" % ap.get("closed0"))
         c.add("点卷头能展开，露出附录各篇", ap.get("closed1") is False and (ap.get("rows") or 0) >= 4,
               "rows=%s closed1=%s" % (ap.get("rows"), ap.get("closed1")))

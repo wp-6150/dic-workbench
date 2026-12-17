@@ -94,9 +94,8 @@ const STATE = {
   labs: [],
   handouts: [], drafts: [], tasks: [], audit: [],
   labFilter: {}, labQuery: {}, termGroup: {},
-  /* 升级描述 §3.4 / §3.1 新增：总览实时状态 + 复述 */
-  overview: null, recite: {}, reciteMastery: {}, reciteStats: null,
-  reciteMode: false, navFold: false,
+  /* 总览实时状态 */
+  overview: null, navFold: false,
   /* 迭代10：名词解释的离线交互动画规格（资料层，走 bootstrap 出口）+ 讲义筛选态 */
   animations: null, docsFilter: 'all',
   /* 迭代11：讲义配图（资料层）+ 配图筛选态 */
@@ -112,14 +111,6 @@ const STATE = {
    仍是同一份对象，不新增第二份状态。 */
 window.STATE = STATE;
 
-/* 复述四问 —— 与服务端 app/learn.py 的 QUESTIONS 一一对应，改一处要改两处 */
-const RECITE_QS = [
-  ['q1', '它解决什么问题', '针对什么困难、不用它行不行'],
-  ['q2', '它怎样工作', '别人按你说的能自己推一遍'],
-  ['q3', '它什么时候会失败', '条件、边界、什么情况下不成立'],
-  ['q4', '它怎样迁移到你的课设任务', '挂到你自己的实验 / 数据 / 记录上'],
-];
-
 const PART_LABEL = {
   A: '立体视觉标定与三维重建',
   B: '2D-DIC 图像匹配引擎',
@@ -133,8 +124,10 @@ const VIEWS = {
      docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
   handout: ['立体视觉标定与三维重建', '第 0–4 章连续阅读；附录 A–G 收在目录树底部，正文不夹附录'],
   algebra: ['线性代数', '独立一册 8 篇：奇异值分解 / RQ 分解 / 最小二乘 / 本质矩阵与三角化 —— 与讲义 §小节双向互链'],
-  // 2026-12-02：单目 / 双目两个入口合并成这一页（两步都在同一组「标定三步」里）
-  calib: ['相机标定', '获取相机 → 单目标定（内参、畸变）→ 双目标定（R、t、基线）；照片分组与方案也在这页'],
+  // 2026-12-17：实验区按用户要求拆成三个独立实验，每个实验页签为 方案 / 工具 / 数据 / 结论
+  lab1: ['实验一 · 单目标定', '不同棋盘格对单目标定结果的影响；方案 / 工具 / 数据 / 结论'],
+  lab2: ['实验二 · 双目标定', '直接双目与先单目标定再求双目；方案 / 工具 / 数据 / 结论'],
+  lab3: ['实验三 · 轨迹追踪', '平板棋盘格轨迹追踪（复用已有标定结果）；方案 / 工具 / 数据 / 结论'],
   overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
   docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
   figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
@@ -180,9 +173,9 @@ const ACCEPT_LINES = [
    翻节却认为「不在讲义页」而永久失效（2026-11-28 实测复现）。所有要判断当前页的
    地方一律走这个函数，不再各自猜默认值。 */
 const DEFAULT_VIEW = 'handout';
-/* 旧地址还活在书签、讲义交叉引用和历史记录里：#lab1 / #lab2 一律落到合并后的相机标定页。
+/* 旧地址 #calib 归一为实验一；#lab1 / #lab2 / #lab3 各自是独立实验页。
    返回的是**归一之后**的视图名，route() 与 currentView() 共用这一处，不各猜一遍。 */
-const VIEW_ALIAS = { lab1: 'calib', lab2: 'calib' };
+const VIEW_ALIAS = { calib: 'lab1' };
 function canonView(v) { return VIEW_ALIAS[v] || v; }
 function currentView() {
   const raw = (location.hash || '').slice(1);
@@ -258,7 +251,6 @@ async function load() {
     /* 讲义的目录树与阅读进度已搬到 handout.js（它按需自己取 /api/handout），
        这里不再拉 guide —— 否则一个已删函数会让整个 load() 抛错、页面停在「未连接」。 */
     loadOverview();     // 实时状态卡墙：只读聚合，失败不影响页面其余部分
-    loadRecite();       // 复述记录：读不到就一句「不可读」，不假装有数据
   } catch (e) {
     $('#db-stat').textContent = '未连接';
     toast('无法连接本地服务：' + e.message + '（请确认已双击 启动.bat）', 'err');
@@ -281,4 +273,3 @@ function renderAll() {
   PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
 
 }
-

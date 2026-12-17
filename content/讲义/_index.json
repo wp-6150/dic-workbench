@@ -2,15 +2,6 @@
   "source": "01_讲义/机器视觉-相机标定与立体视觉-完善版讲义.html",
   "chapters": [
     {
-      "id": "ch0",
-      "order": 0,
-      "no": null,
-      "kind": "chapter",
-      "title": "总路线：从像素到三维点",
-      "file": "00-使用说明与阅读准备.html",
-      "volume": "flow"
-    },
-    {
       "id": "ch1",
       "order": 1,
       "no": 1,
@@ -101,15 +92,6 @@
       "volume": "appendix"
     },
     {
-      "id": "apG",
-      "order": 96,
-      "no": null,
-      "kind": "appendix",
-      "title": "代码 A 讲义各章 MATLAB 片段",
-      "file": "96-附录G-代码对照.html",
-      "volume": "code"
-    },
-    {
       "id": "apH",
       "order": 97,
       "no": null,
@@ -117,15 +99,6 @@
       "title": "算例 B 三角化 / 畸变与校正 / 重投影误差",
       "file": "97-算例-三角化与重投影.html",
       "volume": "case"
-    },
-    {
-      "id": "apJ",
-      "order": 98,
-      "no": null,
-      "kind": "appendix",
-      "title": "代码 B 第 1 点手算的 MATLAB 实现",
-      "file": "98-代码-第1点手算MATLAB.html",
-      "volume": "code"
     },
     {
       "id": "apI",
@@ -141,7 +114,7 @@
       "order": 100,
       "no": null,
       "kind": "appendix",
-      "title": "代码 C 本软件的算法",
+      "title": "Python 实现 从拍照到三维轨迹的完整代码链",
       "file": "100-代码-本软件算法.html",
       "volume": "code"
     }

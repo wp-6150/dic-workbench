@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
-  "date": "2026-12-16",
-  "size": 116309855,
-  "sha256": "194496e0b6a31efe943985fbb687ec7980033c368d2a8d5413b9bf547a70bd55",
-  "notes": "轨迹追踪升级为双目立体三维轨迹（整板中心/角点三视图、位移曲线、CSV 导出）；平板标定板增加多角点追踪与整毫米棋盘格；合成双目只借内参、角点现场重检；标定 --side auto 修复",
-  "download": "https://github.com/wp-6150/dic-workbench/releases/download/v1.2.0/DIC.exe"
+  "version": "1.3.0",
+  "date": "2026-12-17",
+  "size": 117414659,
+  "sha256": "3a81d72b192adfcc34c1f0d401afb4a1378d7d5529cae1aaf1071b1ee6f7c16c",
+  "notes": "实验区改为三个独立实验（单目标定/双目标定/轨迹追踪），每个实验含方案·工具·数据·结论；三份实验报告、数据摘要与真实照片可在页面上直接编辑保存；修复编辑弹层回填与数据/结果不显示；修复实验导出覆盖种子数据；更新下载默认走国内镜像",
+  "download": "https://gp.871201.xyz/https://github.com/wp-6150/dic-workbench/releases/download/v1.3.0/DIC.exe"
 }

@@ -15,6 +15,7 @@
 <!-- handout.css 拆成两片：同上 -->
 <link rel="stylesheet" href="/static/css/handout.css?v=20261207e">
 <link rel="stylesheet" href="/static/css/handout-type.css?v=20261207a">
+<link rel="stylesheet" href="/static/css/experiment.css?v=20261217a">
 </head>
 <body>
 
@@ -53,10 +54,10 @@
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
          只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
     <div class="nav-group">
-      <!-- 2026-12-02 合并：原来「单目标定 / 双目标定」两个入口渲染的是同一套标定三步，
-           同一块界面出现两遍。现在一个入口一页，旧地址 #lab1 / #lab2 由 app.js 归一到这里。 -->
-      <div class="nav-group-t">相机标定</div>
-      <div class="nav-i" data-v="calib" title="相机标定：获取相机 → 单目标定 → 双目标定；照片分组与方案也在这页"><span class="idx">◉</span><span class="lbl">相机标定</span><span class="dot" id="d-calib"></span></div>
+      <div class="nav-group-t">实验</div>
+      <div class="nav-i" data-v="lab1" title="实验一：单目标定"><span class="idx">①</span><span class="lbl">实验一 单目标定</span></div>
+      <div class="nav-i" data-v="lab2" title="实验二：双目标定"><span class="idx">②</span><span class="lbl">实验二 双目标定</span></div>
+      <div class="nav-i" data-v="lab3" title="实验三：轨迹追踪"><span class="idx">③</span><span class="lbl">实验三 轨迹追踪</span></div>
     </div>
 
     <div class="nav-foot">
@@ -126,14 +127,9 @@
         </div>
       </section>
 
-      <!-- ------------------------ 相机标定（2026-12-02 合并） ------------------------
-           一页三件事：① 记录（名称/目标/流程/数据/结果，走已有的 lab 表与 /api/labs）；
-           ② 标定三步（获取相机 → 单目标定 → 双目标定，徽标只认 /api/calib 的 done）；
-           ③ 照片分组与方案（棋盘格规格必填，张数按目录递归数）。
-           标定计算仍在外部程序里跑（见 docs/decisions-工作台重构.md 的 D7）。 -->
-      <section class="view" id="v-calib">
-        <div class="lab-wrap" data-lab="calib"></div>
-      </section>
+      <section class="view" id="v-lab1"><div class="lab-wrap" data-lab="lab1"></div></section>
+      <section class="view" id="v-lab2"><div class="lab-wrap" data-lab="lab2"></div></section>
+      <section class="view" id="v-lab3"><div class="lab-wrap" data-lab="lab3"></div></section>
 
     </main>
   </div>
@@ -335,12 +331,12 @@
        最后一片仍叫 handout.js —— 对外 window.HDVIEW 与启动期监听都在那儿，必须压在其余五片之后 -->
   <script src="/static/js/handout-core.js?v=20261202a"></script>
   <script src="/static/js/handout-read.js?v=20261207b"></script>
-  <script src="/static/js/handout-calib.js?v=20261202a"></script>
-  <script src="/static/js/handout-capture.js?v=20261202a"></script>
-  <script src="/static/js/handout-lab.js?v=20261202a"></script>
-  <!-- 名词卡上的四问复述（2026-12-07）：只负责提交与渲染，不依赖 handout.js 的内部状态 -->
-  <script src="/static/js/handout-recite.js?v=20261207a"></script>
-  <script src="/static/js/handout.js?v=20261202a"></script>
+  <script src="/static/js/handout-calib.js?v=20261217a"></script>
+  <script src="/static/js/handout-capture.js?v=20261217a"></script>
+  <script src="/static/js/handout-lab.js?v=20261217a"></script>
+  <script src="/static/js/handout-exp-edit.js?v=20261217b"></script>
+  <script src="/static/js/handout-exp.js?v=20261217a"></script>
+  <script src="/static/js/handout.js?v=20261217a"></script>
   <script src="/static/js/archify.js?v=20261202a"></script>
   <script src="/static/js/chapter-nav.js?v=20261202a"></script>
 </body>

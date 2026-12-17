@@ -38,22 +38,6 @@
           + (t.en ? '<span class="en">' + esc(t.en) + '</span>' : '') + '</div>'
           + (def ? '<div class="f"><i>定义</i>' + def + '</div>' : '')
           + (plain ? '<div class="f"><i>通俗说</i>' + plain + '</div>' : '')
-          /* 2026-12-07：四问复述入口接到卡上。之前只有后端评分器（/api/learn/recite）
-             与一张没有载体的旧界面，71 张卡在页面上无处可答。默认折叠，不占版面。 */
-          + '<details class="recite-inline" data-term="' + esc(t.id) + '">'
-          + '<summary>复述这张卡（四问 · 离线评分）</summary>'
-          + '<div class="rq-grid">'
-          + [['q1', '它解决什么问题', '针对什么困难、不用它行不行'],
-             ['q2', '它怎样工作', '别人按你说的能自己推一遍'],
-             ['q3', '它什么时候会失败', '条件、边界、什么情况下不成立'],
-             ['q4', '它怎样迁移到你的课设任务', '挂到你自己的实验 / 数据 / 记录上']]
-              .map(function (q) {
-                return '<label class="rq"><b>' + q[1] + '</b><i>' + q[2] + '</i>'
-                  + '<textarea data-rq="' + q[0] + '" rows="2" placeholder="用自己的话写，照抄卡片不算"></textarea></label>';
-              }).join('')
-          + '</div><div class="rq-foot"><button type="button" class="btn sm primary" data-rec-go="1">提交复述</button>'
-          + '<span class="rq-hint">四项都过才记「已掌握」；评分全在本机算，不联网</span></div>'
-          + '<div class="rq-out" hidden></div></details>'
           + '</div>';
       }).join('') + '</div>';
   }

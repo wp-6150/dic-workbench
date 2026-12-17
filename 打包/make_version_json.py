@@ -51,8 +51,9 @@ def main() -> int:
     ver = version.APP_VERSION
     name = os.path.basename(EXE)
     asset = args.asset_name or name
-    url = args.download or ("https://github.com/%s/releases/download/v%s/%s"
-                            % (version.repo_name(), ver, quote(asset)))
+    github = ("https://github.com/%s/releases/download/v%s/%s"
+              % (version.repo_name(), ver, quote(asset)))
+    url = args.download or version.download_urls(github)[0]
     data = {
         "version": ver,
         "date": version.build_date()[:10] if version.build_date()[:1].isdigit() else "",
@@ -66,7 +67,8 @@ def main() -> int:
         f.write("\n")
     print("已写入：%s" % OUT)
     print("  版本 %s · %.0f MB · sha256 %s…" % (ver, data["size"] / 1048576, data["sha256"][:12]))
-    print("  下载地址 %s" % url)
+    print("  下载地址（国内镜像优先）%s" % url)
+    print("  原始 GitHub 地址 %s" % github)
     print("接着做两步：")
     print("  1  把 %s 传到仓库 Releases 里，Tag 写 v%s" % (name, ver))
     print("     （传完确认附件实际叫什么；中文名会被改成 ASCII，那就用 --asset-name 指回来）")

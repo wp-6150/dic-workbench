@@ -100,7 +100,19 @@ function modeHint(){
   }
   if(o.truth)bits.push(`这是已知真值序列（${o.truth.direction_cn}，${o.truth.states} 帧，每帧 ${o.truth.step_px} px = ${o.truth.step_mm} mm）。`);
   say(bits.join(""),false);
+  showPlanHint();
   if(st)stereoInfo();
+}
+
+function showPlanHint(){
+  const el=$("planHint"),p=S.opt&&S.opt.plan;
+  if(!el)return;
+  if(!p){el.hidden=true;return;}
+  if(!p.available){el.hidden=false;el.textContent="这个会话的 plan.json 用不了："+(p.error||"格式不对")+"（页面只显示实测，不画理论值）。";return;}
+  const pos=(p.positions_mm||[]).map(v=>Number(v).toFixed(2)).join(" / ");
+  const seq=(p.sequence||[]).map(i=>i+1).join("→");
+  el.hidden=false;
+  el.textContent=`理论轨迹（plan.json）：${p.source||p.kind} · 位置 ${pos} mm · 逐帧位置 ${seq}${p.closed_loop?"（首尾同位置，闭环）":""}。`;
 }
 
 async function onSession(){
@@ -148,7 +160,7 @@ function calDesc(d){
 }
 
 function afterRun(){
-  const d=S.data;["cardView","cardTrack","cardChart","cardTable"].forEach(id=>{$(id).hidden=false;});
+  const d=S.data;["cardWork","cardView","cardSteps","cardAnalysis","cardTrack","cardChart","cardTable"].forEach(id=>{$(id).hidden=false;});
   const st=d.mode==="stereo";
   $("viewMeta").textContent=st?`${d.session} · 双目立体 · ${d.n_frames} 对（成功 ${d.n_ok} 对）· 内角点 ${d.cols}×${d.rows}、方格 ${d.square_mm} mm`
     :`${d.session} · ${d.side==="L"?"左相机":"右相机"} · ${d.n_frames} 帧（成功 ${d.n_ok} 帧）· 内角点 ${d.cols}×${d.rows}、方格 ${d.square_mm} mm`;
@@ -163,7 +175,8 @@ function afterRun(){
   msg+=calDesc(d);
   if(d.n_ok<d.n_frames)msg+=`有 ${d.n_frames-d.n_ok} ${st?"对":"帧"}没用上，原因见下表「说明」列。`;
   if(d.truth&&d.truth.available){const e=d.truth.errors;msg+=` 真值对照：位移误差 RMS ${fmt(e.disp_px.rms,3)} px / ${fmt(e.disp_mm.rms,4)} mm，最大 ${fmt(e.disp_px.max,3)} px / ${fmt(e.disp_mm.max,4)} mm；角点位置最大误差 ${fmt(e.err_px.max,3)} px。`;}
-  say(msg+" 第 3 张卡就是运动轨迹；点图上的角点或换「关注点」可以看别的点。",false);
+  say(msg+" 第 2 张卡左图右图联动；第 3 张卡是逐步角点对照。",false);
+  S.steps=null;S.step=-1;if(typeof initSteps==="function")initSteps();
   showFrame(S.frame);fillTable();drawCharts();drawTrajectory();
 }
 
@@ -183,6 +196,7 @@ function showFrame(i){
   if(!f.ok)$("frameWhy").textContent="这一"+(st?"对":"帧")+"没用上："+(f.why||"原因不明");
   [].forEach.call($("tblBody").children,(tr,k)=>tr.classList.toggle("on",k===i));
   showPoint();draw();
+  if(S.steps&&typeof syncStepUI==="function")syncStepUI();
 }
 
 function showPoint(){
@@ -197,7 +211,7 @@ function showPoint(){
   el.textContent=`角点 ${k+1}（第 ${Math.floor(k/d.cols)+1} 行，第 ${k%d.cols+1} 列）· 当前帧(${S.frame+1}) X/Y/Z = ${c(f.coords_mm[k])} mm · 参考帧(${d.reference_index+1}) X/Y/Z = ${c(r.coords_mm[k])} mm · 位移 ΔX/ΔY/ΔZ = ${c(f.disp_mm[k])} mm`;
 }
 
-function pickCorner(k){S.corner=k;$("selFocus").value=String(k);showPoint();draw();drawCharts();fillTable();drawTrajectory();}
+function pickCorner(k){S.corner=k;$("selFocus").value=String(k);showPoint();draw();drawCharts();fillTable();drawTrajectory();if(S.steps&&typeof syncStepUI==="function")syncStepUI();}
 
 function draw(){
   const img=$("img"),cv=$("cv"),box=$("viewer");
@@ -240,27 +254,6 @@ function fillTable(){
   });
 }
 
-async function loadBoards(){
-  const box=$("boards"),r=await jget("/api/traj/boards");
-  box.innerHTML="";
-  if(!r.ok||!(r.boards||[]).length){box.appendChild(mk("div","hint","还没生成追踪用的棋盘格图案。在项目目录运行 .venv/Scripts/python.exe 标定/make_tracking_board.py 之后再刷新本页。"));return;}
-  r.boards.forEach(b=>{
-    const det=mk("details","board");
-    if(b.kind==="print"){
-      const a=mk("a",null,"打开 PDF 打印（按 100% 实际大小）");a.href=b.pdf_url;a.target="_blank";a.rel="noopener";
-      det.appendChild(mk("summary",null,`可打印棋盘格 · ${b.paper} · 内角点 ${b.cols} 列 × ${b.rows} 行 · 方格 ${b.square_mm} mm（名义）`));
-      const row=mk("div","row mt");row.appendChild(a);det.appendChild(row);
-      det.appendChild(mk("div","hint mt",(b.note||"")+" 页面下方带 100 mm 校验尺，打出来先用直尺量它；若打印机有缩放，把量到的方格实际毫米数填到上面的「方格边长 mm」。"));
-      if(b.png_url){const im=mk("img","bimg");im.loading="lazy";im.alt=b.name;im.src=b.png_url;det.appendChild(im);}
-      box.appendChild(det);return;
-    }
-    det.appendChild(mk("summary",null,`${b.name} · 内角点 ${b.cols} 列 × ${b.rows} 行 · 方格 ${b.square_px} px（名义 ${b.square_mm} mm）`));
-    det.appendChild(mk("div","hint",`屏幕 ${(b.screen_px||[]).join("×")} px，共 ${(b.squares||[]).join("×")} 个方格。显示时整屏 1:1、不要缩放；量过实物后再填上面的方格边长。`));
-    const im=mk("img","bimg");im.loading="lazy";im.alt=b.name;im.src=b.png_url;det.appendChild(im);
-    box.appendChild(det);
-  });
-}
-
 [["selSession","change",onSession],["selMode","change",applyMode],["selSide","change",fillCalibSel],["selStereo","change",stereoInfo],["selViewSide","change",()=>{S.viewSide=$("selViewSide").value;if(S.data)showFrame(S.frame);}],["btnRun","click",run],["btnPrev","click",()=>showFrame(S.frame-1)],["btnNext","click",()=>showFrame(S.frame+1)],["slFrame","input",()=>showFrame(+$("slFrame").value)],["selFocus","change",()=>pickCorner(+$("selFocus").value)],["btnCsv","click",exportCsv]].forEach(a=>$(a[0]).addEventListener(a[1],a[2]));
 $("img").addEventListener("load",()=>{S.imgReady=true;draw();});
 $("img").addEventListener("error",()=>{S.imgReady=false;if(S.data&&S.imgSrc){const e=$("frameWhy");e.hidden=false;e.textContent="这一帧的原图读不出来（文件可能被移走了）";}draw();});
@@ -275,5 +268,5 @@ $("viewer").addEventListener("click",ev=>{
   const tol=36*img.naturalWidth/r.width;
   if(best>=0&&bd<=tol*tol)pickCorner(best);
 });
-window.addEventListener("resize",()=>{if(S.data){draw();drawCharts();drawTrajectory();}});
-init();
+window.addEventListener("resize",()=>{if(S.data){draw();drawCharts();drawTrajectory();if(S.steps&&typeof drawStepChart==="function")drawStepChart();}});
+initStepEvents();init();

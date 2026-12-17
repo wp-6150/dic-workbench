@@ -1,0 +1,115 @@
+PASS s1 双目追踪 5 对全成功、mode=stereo、参考帧=0 | (5, 5)
+PASS s2 每帧字段完整（ok / corners_r / file_r）
+PASS s2b 三角化角点误差 ≤ 0.25 mm（单点；边缘点受亚像素检测影响） | 最大 0.1759 mm
+PASS s2c 整板中心 / 中心位移误差 ≤ 0.10 mm | 最大 0.0259 mm
+PASS s3 左图像素位移误差 ≤ 0.25 px | 最大 0.1088 px
+PASS s4 每对立体重投影 RMS ≤ 0.5 px | 最大 0.0220 px
+PASS s5 右目 4 种重排（原序/倒置/上下/左右）都被立体重投影翻回正确同名顺序
+PASS s6 外参错（T=0）时左右角点对不上，全部帧被拒并报中文原因
+PASS s7 /api/traj/calibrations 列出会话与产物两类双目标定候选 | ['session:synth_stereo', 'product:双目-合成测试']
+PASS s8 options 棋盘格默认值取标定结果（7×4）而不是 session.json 的旧参数（11×8） | {'cols': 7, 'rows': 4, 'source': '标定结果', 'square_mm': 10.0, 'squares': [8, 5]}
+PASS s9 POST /api/traj/run（双目 + 产物标定）返回三维轨迹与来源 | (None, 5)
+PASS s10 双目 stereo_id=own 用本会话标定也能跑
+PASS s11 双目来源越界产物名被拒（中文错误） | 双目标定来源不合法：product:../x
+PASS s11 双目来源不存在的产物被拒（中文错误） | 找不到这个双目结果：nope_xyz（产物目录里没有它的 calibration.json）
+PASS s11 双目来源不存在的会话被拒（中文错误） | 会话不存在：nope_xyz
+PASS s12 双目缺参数返回 ok=False + 缺少参数 | 缺少参数：rows、square_mm
+PASS s13 不带 mode 的单目请求照旧可用（向后兼容） | (None, 'mono')
+PASS s14 /trajectory-plot.js 可取且是绘图脚本
+PASS s15 两段 JS 里所有 $() 取的 id 都在 HTML 里
+PASS s16 页面有追踪方式/双目标定来源/关注点/轨迹三视图卡与绘图调用
+PASS s17 页面含中心/角点/立体来源说明与 CSV 导出入口（plot 脚本）
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_stereo_jl4pbhnr\\products\\双目-合成测试'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 893, in onerror
+    _os.unlink(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1427, in _safe_remove
+    return _orig_remove(path)
+           ^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_stereo_jl4pbhnr\\products\\双目-合成测试'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_stereo_jl4pbhnr\\products\\双目-合成测试'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 893, in onerror
+    _os.unlink(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1427, in _safe_remove
+    return _orig_remove(path)
+           ^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_stereo_jl4pbhnr\\products\\双目-合成测试'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\daxue\毕设\DIC课设工作台\scripts\test_traj_stereo.py", line 228, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\daxue\毕设\DIC课设工作台\scripts\test_traj_stereo.py", line 109, in main
+    with tempfile.TemporaryDirectory(prefix="traj_stereo_") as tmp:
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 943, in __exit__
+    self.cleanup()
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 947, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 629, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 629, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 919, in onerror
+    cls._rmtree(path, ignore_errors=ignore_errors,
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 919, in onerror
+    cls._rmtree(path, ignore_errors=ignore_errors,
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_stereo_jl4pbhnr\\products\\双目-合成测试'

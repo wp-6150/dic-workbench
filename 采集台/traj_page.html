@@ -13,33 +13,85 @@
 <section class="card" id="cardPick">
 <h2>1 · 选会话、追踪方式和棋盘格</h2>
 <div class="body">
-<div class="row">
+<div class="row ctlrow">
 <label>会话 <select id="selSession"></select></label>
 <label title="双目立体：同一瞬间的左右两张照片一对一对三角化出三维坐标，得到真正的空间运动轨迹；单相机：只用一个相机，按标定尺度换算">追踪方式 <select id="selMode"><option value="stereo">双目立体（左右合成三维轨迹）</option><option value="mono">单相机（只用一侧）</option></select></label>
 <label id="wrapSide">相机侧 <select id="selSide"><option value="L">左相机 L</option><option value="R">右相机 R</option></select></label>
 <label id="wrapMonoCal" title="追踪照片的会话可以没标定过；这里选一个同相机、同分辨率下标定过的会话借内参（毫米换算用）">标定来源 <select id="selCalib"></select></label>
 <label id="wrapStereoCal" title="选一条完整的双目标定记录（左右内参 + 转角 + 基线必须出自同一次标定）；追踪时每一对左右照片都用它三角化成三维坐标">双目标定来源 <select id="selStereo"></select></label>
+</div>
+<div class="row ctlrow">
 <label>内角点列 <input id="inCols" type="number" min="2" step="1" value="7"></label>
 <label>内角点行 <input id="inRows" type="number" min="2" step="1" value="4"></label>
 <label>方格边长 mm <input id="inSq" type="number" min="0.01" step="0.01" value="18"></label>
 <button class="primary" id="btnRun">开始追踪</button>
 </div>
 <div class="hint mt" id="stereoInfo" hidden></div>
+<div class="hint mt" id="planHint" hidden></div>
 <div class="hint mt" id="pickHint">正在读取会话…</div>
 </div>
 </section>
-<section class="card" id="cardView" hidden>
-<h2>2 · 逐帧看角点 <span class="sp"></span><span class="hint num" id="viewMeta"></span></h2>
-<div class="bar">
-<button id="btnPrev">上一帧</button><input id="slFrame" type="range" min="0" max="0" value="0"><button id="btnNext">下一帧</button>
-<span class="num" id="lblFrame">—</span><label>关注点 <select id="selFocus"></select></label>
-<label id="wrapViewSide" hidden>画面 <select id="selViewSide"><option value="L">左相机</option><option value="R">右相机</option></select></label>
+
+<section class="card" id="cardWork" hidden>
+<h2>2 · 逐步看图与位移 <span class="sp"></span><span class="hint num" id="viewMeta"></span></h2>
+<div class="workgrid">
+  <div class="pane photopane" id="cardView">
+    <div class="bar">
+      <button id="btnPrev">上一帧</button><input id="slFrame" type="range" min="0" max="0" value="0"><button id="btnNext">下一帧</button><span class="num" id="lblFrame">—</span>
+    </div>
+    <div class="viewer" id="viewer"><img id="img" alt="当前帧原图"><canvas id="cv"></canvas></div>
+    <div class="row ctlrow tight">
+      <label>关注点 <select id="selFocus"></select></label>
+      <label id="wrapViewSide" hidden>画面 <select id="selViewSide"><option value="L">左相机</option><option value="R">右相机</option></select></label>
+    </div>
+    <div class="stepro">
+      <div class="ro-head"><b id="roStep">第 — 步</b><span class="hint num" id="roPos"></span></div>
+      <div class="ro-main">
+        <div class="ro-cell"><div class="k">像素步长</div><div class="v"><b id="roPx">—</b><span class="unit">px</span></div><div class="s" id="roPxSub"></div></div>
+        <div class="ro-arrow">→</div>
+        <div class="ro-cell"><div class="k">换算后的实际步长</div><div class="v"><b id="roMm">—</b><span class="unit">mm</span></div><div class="s" id="roMmSub"></div></div>
+      </div>
+      <div class="ro-foot"><span id="roTheory">理论 —</span><span id="roDiff">差异 —</span><span id="roFocus"></span></div>
+    </div>
+    <div class="hint num" id="ptInfo"></div>
+    <div class="hint err" id="frameWhy" hidden></div>
+  </div>
+  <div class="pane chartpane">
+    <div class="chart-head"><b>步进位移图</b><span class="sp"></span><span class="hint num" id="stepChartHint"></span></div>
+    <div class="chartwrap"><canvas id="cvStep"></canvas></div>
+    <div class="legend" id="stepLegend">
+      <span><b class="u">●</b> 实测步长（当前关注点，三维距离）</span>
+      <span><b class="t">—</b> 理论步长</span>
+      <span><b class="e">▮</b> 差异（实测 − 理论）</span>
+      <span class="hint">点图跳到对应步；切换左侧照片时，图与表联动到当前步</span>
+    </div>
+    <div class="stats" id="stepStats"></div>
+  </div>
 </div>
-<div class="viewer" id="viewer"><img id="img" alt="当前帧原图"><canvas id="cv"></canvas></div>
-<div class="body"><div class="hint num" id="ptInfo"></div><div class="hint err" id="frameWhy" hidden></div></div>
 </section>
+
+<section class="card" id="cardSteps" hidden>
+<h2>3 · 逐步角点位移对照（实际距离 vs 理论值） <span class="sp"></span><span class="hint num" id="stepTableMeta"></span><button class="mini" id="btnStepCsv">导出逐步角点误差 CSV</button></h2>
+<div class="body">
+<div class="row stepsrow"><div class="tabs" id="stepTabs"></div><span class="hint num" id="stepSummary"></span></div>
+<div class="tablewrap short"><table>
+<thead><tr><th>点位</th><th>行, 列</th><th id="thStepPx">Δu px（左目）</th><th id="thStepPxB">Δv px</th><th id="thStepPxM">|Δp| px</th><th>实际距离 mm</th><th>理论值 mm</th><th>差异 mm</th><th>差异/理论</th></tr></thead>
+<tbody id="tblStepBody"></tbody>
+</table></div>
+<div class="hint mt" id="stepNote">实际距离 = 相邻两帧同一角点三维坐标的直线距离；理论值 = plan.json 中该步两位置之差（纯平移，所有角点相同）；差异 = 实际 − 理论。点上方步号或切换左侧照片，本表与右图同步到该步。</div>
+</div>
+</section>
+
+<section class="card" id="cardAnalysis" hidden>
+<h2>4 · 夹角与位移函数分析</h2>
+<div class="body two">
+  <div class="half"><h3>标定板与相机的夹角 → 三角函数关系</h3><div id="trigBox" class="analysis"></div></div>
+  <div class="half"><h3>位移随步变化 → 一次分段函数</h3><div id="pieceBox" class="analysis"></div></div>
+</div>
+</section>
+
 <section class="card" id="cardTrack" hidden>
-<h2>3 · 运动轨迹（空间三视图；横纵轴都是毫米，相对参考帧，原点 = 参考帧位置）</h2>
+<h2>5 · 运动轨迹（空间三视图；横纵轴都是毫米，相对参考帧，原点 = 参考帧位置）</h2>
 <div class="bar"><span class="hint num" id="trackMeta"></span><span class="sp"></span><span class="hint">轨迹线浅→深 = 从早到晚；红点 = 当前帧</span></div>
 <div class="views">
 <div class="fig"><div class="lbl">X–Y 平面（X 向右，Y 向下＝画面下方）</div><canvas id="cvXY"></canvas></div>
@@ -48,22 +100,27 @@
 </div>
 <div class="body"><div class="hint" id="trackSummary"></div></div>
 </section>
+
 <section class="card" id="cardChart" hidden>
-<h2>4 · 位移随时间（横轴：帧号，位移相对参考帧）</h2>
-<div class="fig"><div class="lbl" id="lblPx">像素位移</div><canvas id="cvPx"></canvas></div>
-<div class="legend"><span><b class="u">Δu</b> 水平 px</span><span><b class="v">Δv</b> 垂直 px</span></div>
-<div class="fig"><div class="lbl" id="lblMm">毫米位移</div><canvas id="cvMm"></canvas></div>
-<div class="legend"><span><b class="u">ΔX</b> mm</span><span><b class="v">ΔY</b> mm</span><span><b class="z">ΔZ</b> 深度 mm</span></div>
+<h2>6 · 相对参考帧的位移（横轴：帧号，相对参考帧）</h2>
+<div class="two">
+<div><div class="fig"><div class="lbl" id="lblPx">像素位移</div><canvas id="cvPx"></canvas></div>
+<div class="legend"><span><b class="u">Δu</b> 水平 px</span><span><b class="v">Δv</b> 垂直 px</span></div></div>
+<div><div class="fig"><div class="lbl" id="lblMm">毫米位移</div><canvas id="cvMm"></canvas></div>
+<div class="legend"><span><b class="u">ΔX</b> mm</span><span><b class="v">ΔY</b> mm</span><span><b class="z">ΔZ</b> 深度 mm</span></div></div>
+</div>
 </section>
+
 <section class="card" id="cardTable" hidden>
-<h2>5 · 逐帧数据（当前关注点；X / Y / Z 为相机系实际坐标） <span class="sp"></span><button class="mini" id="btnCsv">导出 CSV（整板中心 + 全部角点 × 全部帧）</button></h2>
+<h2>7 · 逐帧数据（当前关注点；X / Y / Z 为相机系实际坐标） <span class="sp"></span><button class="mini" id="btnCsv">导出 CSV（整板中心 + 全部角点 × 全部帧）</button></h2>
 <div class="tablewrap"><table>
 <thead><tr><th>帧号</th><th>文件</th><th>Δu px</th><th>Δv px</th><th>ΔX mm</th><th>ΔY mm</th><th>ΔZ mm</th><th>X mm</th><th>Y mm</th><th>Z mm</th><th title="每帧（每对）的立体重投影/单目重投影误差，只看这一帧解得准不准，不是运动轨迹">重投影RMS px</th><th>说明</th></tr></thead>
 <tbody id="tblBody"></tbody>
 </table></div>
 </section>
+
 <section class="card" id="cardBoards">
-<h2>6 · 追踪用棋盘格图案</h2>
+<h2>8 · 追踪用棋盘格图案</h2>
 <div class="body">
 <div class="hint">追踪要用棋盘格（内角点列/行按你实际用的板填，不印编号）。平板整屏 1:1 显示用 标定/board/tracking 的 PNG；要打印用 标定/board/print 的 PDF（A4、按 100% 实际大小，纸下方带 100 mm 校验尺）。实物方格边长用尺子量过后填上面的「方格边长 mm」。点开条目看预览。</div>
 <div id="boards"><div class="hint">正在读取棋盘格清单…</div></div>
@@ -71,6 +128,7 @@
 </section>
 </main>
 <script src="/trajectory-plot.js"></script>
+<script src="/trajectory-steps.js"></script>
 <script src="/trajectory.js"></script>
 </body>
 </html>

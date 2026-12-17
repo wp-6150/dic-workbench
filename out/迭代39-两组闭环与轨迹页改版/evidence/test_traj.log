@@ -1,0 +1,141 @@
+PASS a1 默认追踪板 PNG/JSON 已生成 | checkerboard_tracking_3200x2136_7x4_240px.png
+PASS a2 verify：尺寸/纯黑白/SB+经典检出/间距=square_px/白边≥1格 全过 | 自检通过：3200×2136 像素、纯黑白、28 个内角点（SB 与经典检测器都能认出）、最近邻角点间距 239.91 px = 方格 240 px、白边横向 2.67 格 / 纵向 1.95 格
+PASS a3 默认参数 7×4、240 px、8×5 格、名义约 17.75 mm、note 说明追踪用途 | square_mm=17.75
+PASS a4 build 拒绝奇数格宽 / 方格同奇偶 / 内角点过少 / 放不下（白边不足） | 4/4 被拒
+PASS b0 合成会话 6 帧全成功 | n_ok=6/6
+PASS b 合成相机 6 帧（每帧 +0.5 mm X / +0.3 mm Y / +0.4 mm Z 与微转）：ok=True、n_corners=28、参考帧=0 | n_ok=6/6 ref=0
+PASS b 合成相机 6 帧（每帧 +0.5 mm X / +0.3 mm Y / +0.4 mm Z 与微转）：像素位移误差 ≤ 0.2 px | 实测最大 0.0679 px
+PASS b 合成相机 6 帧（每帧 +0.5 mm X / +0.3 mm Y / +0.4 mm Z 与微转）：毫米位移/坐标误差 ≤ 0.1 mm | 实测最大 0.02183 mm
+PASS b 合成相机 6 帧（每帧 +0.5 mm X / +0.3 mm Y / +0.4 mm Z 与微转）：每帧重投影 RMS ≤ 1 px | 实测最大 0.0250 px
+PASS b4 参考帧的位移全为 0
+PASS b5 返回值可直接 JSON 序列化（无 numpy 类型）
+PASS c1 4 种矩形重排（原序/整体倒序/上下/左右）都识别并翻回原顺序 | [(0, True), (1, True), (2, True), (3, True)]
+PASS c2 人为整体倒序的帧翻正后，像素位移与正常帧一致 | 最大差 0.00e+00 px
+PASS c3 位移超过上限时不给错误匹配（返回 None） | 中位位移 402.0 px
+PASS d1 纯白帧 ok=False 且有中文 why | 没检出完整的 7×4 个内角点（可能没拍全棋盘格、太糊或被反光挡住）
+PASS d2 其余 6 帧仍成功、不抛异常 | n_ok=6/7
+PASS d3 失败帧字段完整（空数组 + rms=None）
+PASS d4 跳过失败帧后的位移：ok=True、n_corners=28、参考帧=0 | n_ok=6/7 ref=0
+PASS d4 跳过失败帧后的位移：像素位移误差 ≤ 0.2 px | 实测最大 0.0679 px
+PASS d4 跳过失败帧后的位移：毫米位移/坐标误差 ≤ 0.1 mm | 实测最大 0.02183 mm
+PASS d4 跳过失败帧后的位移：每帧重投影 RMS ≤ 1 px | 实测最大 0.0250 px
+PASS d5 首帧失败时参考帧顺延到第 2 帧、其余帧成功且参考帧位移为 0 | ref=1 n_ok=3
+PASS e1 缺 calibration.json 抛中文 ValueError（说明要标定） | 这个会话还没标定过（缺 calib/calibration.json），请先到「数据处理」页给这台相机做一次单目标定
+PASS e2 缺左目内参抛中文 ValueError（点名左相机） | 标定结果里没有左相机的内参（mono.L），请先做单目标定
+PASS e3 非法参数都抛中文 ValueError | 棋盘格内角点列数和行数都至少；方格边长必须大于 0 毫米（；相机侧只能是 L（左相机）或；方格边长必须是数字（单位毫米；棋盘格列数/行数必须是整数（
+PASS e4 目录里没照片抛中文 ValueError | 这个会话没有左相机照片（raw/left 里是空的），请先拍照采集
+PASS e5 全部帧失败才抛中文 ValueError | 全部 1 帧都没能用于追踪（第 1 帧：没检出完整的 7×4 个内角点（可能没拍全棋盘格、太糊或被反光挡住））。请检查：
+PASS e6 会话名空 / 含 .. / 含斜杠 / 不存在 都被拒 | 5/5
+PASS f1 GET /trajectory 返回 HTML 页面 | text/html; charset=utf-8; charset=utf-8
+PASS f2 /api/traj/sessions 列出会话与张数/标定状态 | ['synth_white0', 'synth_white', 'synth_nocalib', 'synth_empty', 'synth_clean', 'synth_allwhite']
+PASS f3 /api/traj/options 返回两侧张数、标定内参与棋盘格默认值 | sides=[('L', 6, True), ('R', 0, False)] board={'cols': 7, 'rows': 4, 'source': '标定结果', 'square_mm': 10.0, 'squares': [8, 5]}
+PASS f4 POST /api/traj/run 返回完整轨迹 | n_ok=6
+PASS f5 /api/traj/run 缺参数返回 ok=False + 中文 error | 缺少参数：cols、rows、square_mm
+PASS f6 /api/traj/run 拒绝越界会话名 | 会话名不合法
+PASS f7 /api/traj/options 不存在的会话返回 ok=False | 会话不存在：nope_xyz
+PASS f8 /api/traj/boards 列出追踪板 | checkerboard_tracking_3200x2136_7x4_240px.png
+PASS f9 /api/traj/board-image 返回 PNG | image/png 27371 bytes
+PASS f10 /api/traj/board-image 拒绝越界/非 PNG/不存在（400 或 404）
+PASS g1 页面四件套各自 < 20 KB（提交闸门） | {'html': 8776, 'css': 8936, 'js': 17923, 'plot': 15638}
+PASS g2 页面 JS 里所有 $() 取的 id 都有对应元素 | 用了 33 个 id，缺 []
+PASS g3 页面零外部资源（无外链字体/脚本/图片） | []
+PASS g4 返回数据处理入口 /process 与接口路径都在页面里
+PASS g5 页面用到原图路由 /api/process/image
+PASS g6 逐帧表含 X/Y/Z 相机系坐标列且 JS 用 coords_mm/ptInfo 显示实际坐标
+PASS g7 页面拆成 html/css/js/plot 且样式脚本只引本站 /trajectory.css、/trajectory.js、/trajectory-plot.js
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_test_3m_uivwi\\runs\\synth_allwhite\\calib'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 893, in onerror
+    _os.unlink(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1427, in _safe_remove
+    return _orig_remove(path)
+           ^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_test_3m_uivwi\\runs\\synth_allwhite\\calib'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_test_3m_uivwi\\runs\\synth_allwhite\\calib'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 893, in onerror
+    _os.unlink(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1427, in _safe_remove
+    return _orig_remove(path)
+           ^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_test_3m_uivwi\\runs\\synth_allwhite\\calib'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\daxue\毕设\DIC课设工作台\scripts\test_traj.py", line 345, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\daxue\毕设\DIC课设工作台\scripts\test_traj.py", line 319, in main
+    with tempfile.TemporaryDirectory(prefix="traj_test_") as tmp:
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 943, in __exit__
+    self.cleanup()
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 947, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 629, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 629, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 629, in _rmtree_unsafe
+    _rmtree_unsafe(fullname, onerror)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 919, in onerror
+    cls._rmtree(path, ignore_errors=ignore_errors,
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 919, in onerror
+    cls._rmtree(path, ignore_errors=ignore_errors,
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\tempfile.py", line 929, in _rmtree
+    _shutil.rmtree(name, onerror=onerror)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1511, in _safe_shutil_rmtree
+    return _orig_shutil_rmtree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 787, in rmtree
+    return _rmtree_unsafe(path, onerror)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 638, in _rmtree_unsafe
+    onerror(os.rmdir, path, sys.exc_info())
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\shutil.py", line 636, in _rmtree_unsafe
+    os.rmdir(path)
+  File "D:\WorkBuddy\versions\5.13.1\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1484, in _safe_rmdir
+    return _orig_rmdir(path)
+           ^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] 拒绝访问。: 'D:\\daxue\\毕设\\DIC课设工作台\\traj_test_3m_uivwi\\runs\\synth_allwhite\\calib'

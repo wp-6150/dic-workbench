@@ -1,16 +1,9 @@
 # -*- coding: utf-8 -*-
 """轨迹追踪页的 Flask 接口（Blueprint 名 traj_api）。
 
-页面：GET /trajectory（?session=<会话名> 预选会话）。
-接口：
-  GET  /api/traj/sessions                 会话列表（DATA_RUNS 的直接子目录）
-  GET  /api/traj/options?session=<名>      该会话两侧张数、标定内参、棋盘格默认值
-  POST /api/traj/run                      {session, mode, cols, rows, square_mm, side|stereo_id} → 轨迹
-  GET  /trajectory-plot.js                绘图与 CSV 脚本
-  GET  /api/traj/boards                   追踪用棋盘格清单（标定/board/tracking/*.json）
-  GET  /api/traj/board-image?name=<文件>    棋盘格 PNG
-原图走既有的 GET /api/process/image?session=<名>&file=raw/<left|right>/<文件名>（不重复造路由）。
-所有会话路径都走 process_api._session_dir 的既有校验（只允许 DATA_ROOT 的直接子目录）。
+页面 GET /trajectory、/trajectory-plot.js、/trajectory-steps.js；接口见各路由。
+/api/traj/run 的结果附带 plan（会话 plan.json 理论轨迹）与 board_pose（逐帧板面姿态，traj_board）。
+原图走 GET /api/process/image；会话路径都走 process_api._session_dir（只允许 DATA_ROOT 直接子目录）。
 """
 from __future__ import annotations
 
@@ -29,6 +22,8 @@ import process_api as pa          # noqa: E402  会话校验 / 卡片 / 原图�
 import traj_core                  # noqa: E402
 import traj_stereo                # noqa: E402  双目立体轨迹（左右一对 → 三维坐标）
 import traj_truth                 # noqa: E402  已知真值对照（truth.json）
+import traj_board                 # noqa: E402  板面姿态与夹角
+import traj_plan                  # noqa: E402  会话级理论轨迹 plan.json
 from rt_paths import CALIB_DIR    # noqa: E402
 
 bp = Blueprint("traj_api", __name__)
@@ -38,6 +33,7 @@ PAGE = (HERE / "traj_page.html").resolve()
 PAGE_CSS = (HERE / "traj_page.css").resolve()
 PAGE_JS = (HERE / "traj_page.js").resolve()
 PAGE_PLOT = (HERE / "traj_plot.js").resolve()
+PAGE_STEPS = (HERE / "traj_steps.js").resolve()
 
 
 def _err(msg, code=400):
@@ -70,6 +66,13 @@ def traj_plot_js():
     if not PAGE_PLOT.is_file():
         return Response("", mimetype="application/javascript")
     return Response(PAGE_PLOT.read_text(encoding="utf-8"), mimetype="application/javascript; charset=utf-8")
+
+
+@bp.get("/trajectory-steps.js")
+def traj_steps_js():
+    if not PAGE_STEPS.is_file():
+        return Response("", mimetype="application/javascript")
+    return Response(PAGE_STEPS.read_text(encoding="utf-8"), mimetype="application/javascript; charset=utf-8")
 
 
 def _calib_origin(cal):
@@ -244,6 +247,7 @@ def api_options():
     tr = traj_truth.load_truth(d)
     return jsonify({"ok": True, "session": d.name, "sides": sides, "calib": calib, "board": board,
                     "board_session": board_session, "image_size": calib.get("image_size"),
+                    "plan": traj_plan.for_options(d),
                     "truth": traj_truth.truth_summary(tr) if tr else None})
 
 
@@ -337,6 +341,8 @@ def api_run():
             res["truth"] = traj_truth.compare(res, tr)
         except Exception as e:
             res["truth"] = {"available": False, "error": "真值对照算不出来：%s: %s" % (type(e).__name__, e)}
+    traj_plan.attach(res, d)
+    traj_board.attach(res)
     return jsonify(res)
 
 

@@ -114,8 +114,7 @@ function bind() {
         $('#fb-mask').classList.remove('on');
         ['#fb-task', '#fb-observed', '#fb-expect', '#fb-contact']
           .forEach(s => { $(s).value = ''; });
-        toast('收到了。它只存在这台电脑上 —— 导出后才会进迭代池子');
-        renderFeedback();
+        toast('收到了。它只存在这台电脑上');
       } catch (e) {
         $('#fb-hint').textContent = e.message;
       } finally {
@@ -151,7 +150,6 @@ function bind() {
       }
       try {
         await API.feedback.setStatus(b.dataset.fb, { status: to, note: note.trim() });
-        renderFeedback();
       } catch (err) { toast('更新失败：' + err.message, 'err'); }
     });
   }
@@ -259,7 +257,6 @@ function bind() {
       shell.classList.toggle('nav-fold');
       STATE.navFold = shell.classList.contains('nav-fold');
       try { localStorage.setItem('dic-nav-fold', STATE.navFold ? '1' : ''); } catch (e) {}
-      PARTS.forEach(p => renderDock(p));
     }
   });
   if (scrim) scrim.addEventListener('click', closeNav);

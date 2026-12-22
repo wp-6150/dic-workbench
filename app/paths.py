@@ -48,11 +48,13 @@ STATIC = os.path.join(RESOURCE_ROOT, "app", "static")
 # 只读那一份（打包后就是 exe 内部）
 SEED_DATA = os.path.join(RESOURCE_ROOT, "data")
 SEED_HANDOUTS = os.path.join(RESOURCE_ROOT, "handouts")
+SEED_LIBRARY = os.path.join(RESOURCE_ROOT, "资料库")
 
 # 可写那一份（打包后就是 exe 旁边）
 DATA = os.path.join(APP_ROOT, "data")
 UPLOADS = os.path.join(APP_ROOT, "uploads")
 HANDOUTS = os.path.join(APP_ROOT, "handouts")
+LIBRARY = os.path.join(APP_ROOT, "资料库")   # 资料库：按 A/B/C 分工的论文/任务书/讲义
 OUT = os.path.join(APP_ROOT, "out")
 DB_PATH = os.path.join(APP_ROOT, "dic.db")
 
@@ -65,6 +67,7 @@ def seed_writable_dir() -> list[str]:
     for src_root, dst_root, label in (
         (SEED_DATA, DATA, "data"),
         (SEED_HANDOUTS, HANDOUTS, "handouts"),
+        (SEED_LIBRARY, LIBRARY, "资料库"),
     ):
         if os.path.abspath(src_root) == os.path.abspath(dst_root):
             continue                      # 源码形态：本来就是同一个目录，什么也不用做

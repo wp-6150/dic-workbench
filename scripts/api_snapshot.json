@@ -1,5 +1,5 @@
 {
- "route_count": 47,
+ "route_count": 56,
  "routes": {
   "/api/algebra": [
    200,
@@ -249,6 +249,37 @@
     "uploads": []
    }
   ],
+  "/api/calib-params": [
+   200,
+   {
+    "left": {
+     "aperture": "string",
+     "camera_no": "string",
+     "focal_mm": "string",
+     "height_px": "string",
+     "pixel_um": "string",
+     "pixels_mp": "string",
+     "sensor_h_mm": "string",
+     "sensor_label": "string",
+     "sensor_w_mm": "string",
+     "width_px": "string"
+    },
+    "ok": "bool",
+    "right": {
+     "aperture": "string",
+     "camera_no": "string",
+     "focal_mm": "string",
+     "height_px": "string",
+     "pixel_um": "string",
+     "pixels_mp": "string",
+     "sensor_h_mm": "string",
+     "sensor_label": "string",
+     "sensor_w_mm": "string",
+     "width_px": "string"
+    },
+    "updated_at": "string"
+   }
+  ],
   "/api/calib/{lid}": [
    200,
    {
@@ -289,6 +320,27 @@
     "running": "bool",
     "started": "bool",
     "url": "string"
+   }
+  ],
+  "/api/corner/health": [
+   200,
+   {
+    "exts": [
+     "string"
+    ],
+    "limits": {
+     "cols": [
+      "number"
+     ],
+     "max_image_bytes": "number",
+     "max_images": "number",
+     "max_total_bytes": "number",
+     "rows": [
+      "number"
+     ]
+    },
+    "ok": "bool",
+    "opencv": "string"
    }
   ],
   "/api/export/dossier": [
@@ -511,6 +563,52 @@
     }
    }
   ],
+  "/api/library": [
+   200,
+   {
+    "categories": [
+     {
+      "count": "number",
+      "dirs": [
+       "string"
+      ],
+      "items": [
+       {
+        "category": "string",
+        "date": "string",
+        "dir": "string",
+        "ext": "string",
+        "kind": "string",
+        "mtime": "number",
+        "name": "string",
+        "rel": "string",
+        "size": "number",
+        "url": "string"
+       }
+      ],
+      "name": "string"
+     }
+    ],
+    "ok": "bool",
+    "root": "string",
+    "total": "number"
+   }
+  ],
+  "/api/library/file": [
+   422,
+   {
+    "detail": [
+     {
+      "input": "null",
+      "loc": [
+       "string"
+      ],
+      "msg": "string",
+      "type": "string"
+     }
+    ]
+   }
+  ],
   "/api/overview": [
    200,
    {
@@ -575,6 +673,15 @@
     "scanned": [
      "string"
     ]
+   }
+  ],
+  "/api/settings": [
+   200,
+   {
+    "library_default": "string",
+    "library_exists": "bool",
+    "library_root": "string",
+    "ok": "bool"
    }
   ],
   "/api/update/check": [

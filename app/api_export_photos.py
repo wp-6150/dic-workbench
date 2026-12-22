@@ -170,7 +170,7 @@ def api_lab_captures_export(lid: str):
         raise _err(404, "实验不存在", "它可能已被删除；刷新页面后重试")
     groups = _group_rows(conn, "lab_id=?", (lid,))
     if not groups:
-        raise _err(404, "这条实验还没有照片", "先在「相机标定」页新建一组空文件夹并拍照，再回来导出")
+        raise _err(404, "这条实验还没有照片", "先在实验页的「数据」页新建一组空文件夹并拍照，再回来导出")
     # 包内目录名用中文，但 **HTTP 头的文件名只能是 ASCII** ——
     # 中文塞进 Content-Disposition 会让这条 200 自己变成 500（已踩过一次）。
     top = "DIC-照片-" + (lid or "lab")

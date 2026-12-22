@@ -505,7 +505,7 @@ _DET_CACHE: dict = {}
 
 
 def _detect_on(folder: Path | None, pattern, limit: int):
-    """在某个目录里检角点（最多 limit 张，按序号均匀挑，保住姿态多样性）。
+    """在某个目录里检角点（limit <= 0 = 全部照片；否则最多 limit 张，按序号均匀挑）。
 
     返回 ({pair_key: (corners, 会话内相对路径)}, 该目录总张数, 实际试了几张)。
     结果缓存按 (路径, mtime)：同一页反复点同一侧不用再等一分钟。
@@ -517,7 +517,7 @@ def _detect_on(folder: Path | None, pattern, limit: int):
     if not files:
         return {}, 0, 0
     n = len(files)
-    if n <= limit:
+    if limit <= 0 or n <= limit:
         picked = files
     else:
         step = (n - 1) / float(max(1, limit - 1))
@@ -1271,7 +1271,8 @@ def api_stereo_from_mono():
                                             + "。请在同一个会话里两侧都拍，或直接用「开始标定」选「两侧都标 + 双目」。"})
 
     pattern = (specL[0], specL[1])
-    max_detect = int(body.get("max_detect") or 16)
+    # 用户要求：配对会话两侧的照片全部参加（不传 max_detect 或传 0 = 全部；以前默认只抽 16 对）
+    max_detect = int(body.get("max_detect") or 0)
     mod = _cli_module()
     objp = mod.board_object_points(specL[0], specL[1], specL[2])
     mL, mR = calL["mono"]["L"], calR["mono"]["R"]

@@ -121,6 +121,7 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
     n = cols * rows
     total = len(pairs)
     thr = max(_RMS_FLOOR, 4.0 * float(geo["stereo_rms_px"] or 0.0))
+    sync_map = tc.sync_delta_by_file(d)
     frames, poses = [], []
     prev_corners = prev2_corners = None
     prev_index = -99
@@ -205,6 +206,7 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
         f["center_disp_px"] = tc._round(CL.mean(axis=0) - ref_cpx, 3)
         f["center_mm"] = tc._round(X.mean(axis=0), 4)
         f["center_disp_mm"] = tc._round(X.mean(axis=0) - ref_center, 4)
+    tc.attach_sync_delta(frames, sync_map)
     return {
         "ok": True,
         "mode": "stereo",

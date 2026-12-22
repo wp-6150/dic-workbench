@@ -76,7 +76,7 @@ def main() -> int:
 
     # 3) route() 不能对 const 变量再赋值
     block = app[app.find('function route()'):app.find('function route()') + 1200]
-    decl = re.search(r'\b(const|let)\s+v\s*=\s*raw', block)
+    decl = re.search(r'\b(const|let)\s+v\s*=\s*', block)
     if not decl:
         bad.append('route() 里找不到视图变量声明，路由可能被改坏')
     elif decl.group(1) == 'const':

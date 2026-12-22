@@ -233,9 +233,7 @@ function labPayload() {
 
 async function refreshLabs() {
   STATE.labs = await API.labs.list();
-  $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
-  PARTS.forEach(renderLabs);
-
+  $('#db-stat').textContent = `${STATE.labs.length} 实验`;
   renderOverview();
 }
 
@@ -250,6 +248,6 @@ async function saveLab() {
     /* 实验页由 handout.js 渲染，保存后要主动重画一次，
        否则页面还停在旧内容上（用户看不到刚改的东西）。 */
     const v = window.currentView ? window.currentView() : '';
-    if (/^lab[123]$/.test(v) && window.HDVIEW && window.HDVIEW.show) window.HDVIEW.show(v);
+    if (/^lab[1-4]$/.test(v) && window.HDVIEW && window.HDVIEW.show) window.HDVIEW.show(v);
   } catch (e) { toast('保存失败：' + e.message, 'err'); }
 }

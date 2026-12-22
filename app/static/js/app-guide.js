@@ -49,7 +49,6 @@ function partProgress(pid) {
 
 function renderOverview() {
   const c = STATE.course || { title: '', final: '', parts: [], interfaces: [] };
-  $('#ov-final').textContent = '最终交付：' + (c.final || '');
 
   $('#ov-parts').innerHTML = (c.parts && c.parts.length ? c.parts : PARTS.map(id => ({ id, name: PART_LABEL[id] })))
     .map(p => {
@@ -61,13 +60,11 @@ function renderOverview() {
           <span class="spacer"></span>
           <span class="mono tiny muted">${pr.done}/${pr.total} 步</span>
         </div>
-        <p class="dim small mt3">${esc(p.desc || '')}</p>
         <div class="mt4"><div class="bar"><i style="width:${pr.pct}%"></i></div>
           <div class="row mt2">
             <span class="tiny muted">${pr.labs ? `${pr.labs} 条实验（完成 ${pr.labsDone}）` : '实验待添加'}</span>
             <span class="spacer"></span><span class="tiny mono">${pr.pct}%</span>
           </div></div>
-        <div class="tiny muted mt3 mono">${esc(p.modules || '')}</div>
       </div></div>`;
     }).join('');
 

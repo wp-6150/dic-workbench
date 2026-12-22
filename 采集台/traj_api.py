@@ -24,6 +24,7 @@ import traj_stereo                # noqa: E402  双目立体轨迹（左右一�
 import traj_truth                 # noqa: E402  已知真值对照（truth.json）
 import traj_board                 # noqa: E402  板面姿态与夹角
 import traj_plan                  # noqa: E402  会话级理论轨迹 plan.json
+import pair_capture_v8 as cap_core  # noqa: E402  同步差判废线以采集程序的 Profile 为唯一出处
 from rt_paths import CALIB_DIR    # noqa: E402
 
 bp = Blueprint("traj_api", __name__)
@@ -343,6 +344,7 @@ def api_run():
             res["truth"] = {"available": False, "error": "真值对照算不出来：%s: %s" % (type(e).__name__, e)}
     traj_plan.attach(res, d)
     traj_board.attach(res)
+    res["sync_budget_ms"] = float(cap_core.PROFILE.sync_budget_ms)
     return jsonify(res)
 
 

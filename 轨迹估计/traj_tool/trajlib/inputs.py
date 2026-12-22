@@ -102,6 +102,25 @@ def _read_json(path):
         return json.load(f)
 
 
+def _sync_delta_ms(recs):
+    """这一对左右两张照片的同步差（ms）。
+
+    采集程序把 sync_delta_ms = 同一次触发里左右 grab() 返回时刻的极差写进同一对的两行（左右同值），
+    直接读它。t_trigger_mono_ns 是触发那一刻同一个变量写给两行的（左右必然相等），
+    拿它的差当同步差会恒为 0 —— SYNC_BAD 永远判不出来。
+    旧 manifest 没写 sync_delta_ms 时，退回用两路 t_grab_done_mono_ns 的极差（定义相同）。
+    """
+    for side in SIDES:
+        rec = recs.get(side)
+        if rec is not None and rec.get("sync_delta_ms") is not None:
+            return float(rec["sync_delta_ms"])
+    gl = (recs.get("L") or {}).get("t_grab_done_mono_ns")
+    gr = (recs.get("R") or {}).get("t_grab_done_mono_ns")
+    if gl is not None and gr is not None:
+        return abs(int(gl) - int(gr)) / 1e6
+    return 0.0
+
+
 def load_inventory(run_dir, cfg):
     run_dir = Path(run_dir).resolve()
     io_cfg = cfg["io"]
@@ -201,13 +220,12 @@ def load_inventory(run_dir, cfg):
 
         t_l = int(recs["L"].get("t_trigger_mono_ns") or 0)
         t_r = int(recs["R"].get("t_trigger_mono_ns") or 0) if "R" in recs else None
+        dt_ms = _sync_delta_ms(recs)
         if t_r is None:
             t_mono = t_l
-            dt_ms = float(recs["L"].get("sync_delta_ms") or 0.0)
             missing_sides.append({"pair_seq": seq, "side": "R", "reason": "缺少右图触发时间"})
         else:
             t_mono = min(t_l, t_r)
-            dt_ms = abs(t_l - t_r) / 1e6
             if (t_l - t_r) != 0:
                 trigger_mismatches.append({"pair_seq": seq, "delta_ns": t_l - t_r,
                                            "delta_ms": (t_l - t_r) / 1e6})

@@ -119,28 +119,16 @@ const PART_LABEL = {
 const PART_SHORT = { A: '标定与三维重建', B: '2D-DIC 引擎', C: '后处理与封装' };
 
 const VIEWS = {
-  /* 2026-11-28 重构后的五个一级入口：讲义 / 线性代数 / 实验一 / 实验二 / 工具。
-     原 guide（三章节）、docs、a/b/c-*、upload、sync、teacher 已按
-     docs/decisions-工作台重构.md 的 D3/D10 下线，视图与渲染函数在第二批清理里删掉。 */
-  handout: ['立体视觉标定与三维重建', '第 0–4 章连续阅读；附录 A–G 收在目录树底部，正文不夹附录'],
-  algebra: ['线性代数', '独立一册 8 篇：奇异值分解 / RQ 分解 / 最小二乘 / 本质矩阵与三角化 —— 与讲义 §小节双向互链'],
-  // 2026-12-17：实验区按用户要求拆成三个独立实验，每个实验页签为 方案 / 工具 / 数据 / 结论
-  lab1: ['实验一 · 单目标定', '不同棋盘格对单目标定结果的影响；方案 / 工具 / 数据 / 结论'],
-  lab2: ['实验二 · 双目标定', '直接双目与先单目标定再求双目；方案 / 工具 / 数据 / 结论'],
-  lab3: ['实验三 · 轨迹追踪', '平板棋盘格轨迹追踪（复用已有标定结果）；方案 / 工具 / 数据 / 结论'],
-  overview: ['总览', '整个课设的进度 —— 三部分 + 数据接口链'],
-  docs: ['讲义与资料', '老师放的讲义正文与附件（Word / Markdown / PDF）—— 只读'],
-  figures: ['讲义配图', '从讲义 docx 抽出的插图 —— 点开放大，可与名词卡里的动画对照着看'],
-  'a-flow': ['A · 总览流程', PART_LABEL.A],
-  'a-terms': ['A · 名词解释', '① 定义 ② 通俗化解释 —— 公式与代码落点收在「展开看细节」里'],
-  'a-labs': ['A · 实验', '板块初始为空 —— 项目名称 / 流程 / 实验数据 / 结果 由你自己添加'],
-  'b-flow': ['B · 总览流程', PART_LABEL.B],
-  'b-terms': ['B · 名词解释', '① 定义 ② 通俗化解释'],
-  'b-labs': ['B · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
-  'c-flow': ['C · 总览流程', PART_LABEL.C],
-  'c-terms': ['C · 名词解释', '① 定义 ② 通俗化解释'],
-  'c-labs': ['C · 实验', '内容后续开发 —— 现在也可以先建占位条目'],
-  mine: ['我的实验', '三个部分的实验汇总 —— 含你自己新建的（名称 / 流程 / 数据 / 结果）'],
+  /* 界面上真实存在的视图（2026-12-22）：讲义 / 线代 是资料库里的两个页签，共用 v-library 这块主区；
+     其它旧视图（docs / figures / a-flow … / mine）的界面早已删除，不再留在这里，未知 hash 一律回落默认视图。 */
+  handout: ['资料库', ''],
+  algebra: ['资料库', ''],
+  lab1: ['实验一 · 角点识别', ''],
+  lab2: ['实验二 · 单目标定', ''],
+  lab3: ['实验三 · 双目标定', ''],
+  lab4: ['实验四 · 轨迹追踪', ''],
+  library: ['资料库', ''],
+  overview: ['总览', ''],
 };
 
 const STATUS_LABEL = {
@@ -173,15 +161,25 @@ const ACCEPT_LINES = [
    翻节却认为「不在讲义页」而永久失效（2026-11-28 实测复现）。所有要判断当前页的
    地方一律走这个函数，不再各自猜默认值。 */
 const DEFAULT_VIEW = 'handout';
-/* 旧地址 #calib 归一为实验一；#lab1 / #lab2 / #lab3 各自是独立实验页。
+/* 旧地址 #calib 归一为实验二（单目标定）；#lab1 ~ #lab4 各自是独立实验页。
    返回的是**归一之后**的视图名，route() 与 currentView() 共用这一处，不各猜一遍。 */
-const VIEW_ALIAS = { calib: 'lab1' };
+const VIEW_ALIAS = { calib: 'lab2' };
 function canonView(v) { return VIEW_ALIAS[v] || v; }
 function currentView() {
   const raw = (location.hash || '').slice(1);
-  if (raw) return canonView(raw.split('!')[0]);
-  const on = document.querySelector('.view.on');
-  return on ? on.id.replace(/^v-/, '') : DEFAULT_VIEW;
+  if (!raw) return DEFAULT_VIEW;
+  let cv = raw.split('!')[0];
+  /* 与 route() 同一套归一：裸锚点（#L07 / #sec-1.1 …）先归回它所属的视图，未知视图回落默认 */
+  if (/^L[0-9]{2}/.test(cv)) cv = 'algebra';
+  else if (/^sec-|^sub-|^fig-|^term-/.test(cv)) cv = 'handout';
+  cv = canonView(cv);
+  if (!VIEWS[cv]) cv = DEFAULT_VIEW;
+  /* #library 是资料库的外壳：正在看讲义 / 线代页签时，翻节与高亮要知道是哪一本 */
+  if (cv === 'library' && window.LIBVIEW && window.LIBVIEW.activeTab) {
+    const t = window.LIBVIEW.activeTab();
+    if (t === 'handout' || t === 'algebra') return t;
+  }
+  return cv;
 }
 window.currentView = currentView;
 window.DEFAULT_VIEW = DEFAULT_VIEW;
@@ -190,8 +188,9 @@ function route() {
   /* hash 形如 #handout 或 #handout!sec-3-2（后半段是这一页里要打开哪一节）。
      单页应用里 location.hash 被路由占用，所以交叉引用靠 '!' 把「页 + 锚点」一起带上。 */
   const raw = (location.hash || '#' + DEFAULT_VIEW).slice(1);
-  let v = raw.split('!')[0];
-  const anchor = raw.split('!')[1] || '';
+  const bang = raw.indexOf('!');
+  let v = bang >= 0 ? raw.slice(0, bang) : raw;
+  const anchor = bang >= 0 ? raw.slice(bang + 1) : '';
   /* 锚点被浏览器写进 hash 时（#sub-3.6.3 / #L07），它不是视图名：
      原来这里对 const v 再赋值会抛 Assignment to constant variable（点子节交叉引用
      必现，页面卡在「读取中…」），改成 let 并按锚点种类归回正确视图。 */
@@ -199,23 +198,28 @@ function route() {
   else if (/^sec-|^sub-|^fig-|^term-/.test(v)) v = 'handout';
   v = canonView(v);
   if (!VIEWS[v]) v = DEFAULT_VIEW;
-  $$('.nav-i').forEach(n => n.classList.toggle('on', n.dataset.v === v));
-  $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
-  $('#vtitle').textContent = VIEWS[v][0];
-  $('#vsub').textContent = VIEWS[v][1];
-  /* 2026-11-29：讲义/线代是「目录树 + 正文」两栏工具页，居中留白会在导航与目录树之间
-     空出 200 多像素（1764 宽实测 207px）。这两页改成通栏，其余页仍按 --w-body 居中。 */
-  $('#body').classList.toggle('wide', v === 'handout' || v === 'algebra');
-  /* 2026-11-29：整章连续读之后，点左侧同章的某一节只改 hash、就地滚动。
-     这里若无条件 scrollTo(0,0)，会和 scrollToSec 的平滑滚动打架（实测：点 2.5 被拽回顶部）。
-     判据：当前视图没变 + 锚点元素已经在页面上 → 说明目标就在已渲染的这一章里，别动滚动条。 */
-  const sameView = document.querySelector('.view.on') && document.querySelector('.view.on').id === 'v-' + v;
+  /* 2026-12-22：讲义、线代并入资料库，是资料库里的两个页签；主区只亮 v-library 这一块。 */
+  const domV = (v === 'handout' || v === 'algebra') ? 'library' : v;
+  const prevOn = document.querySelector('.view.on');
+  const sameView = !!prevOn && prevOn.id === 'v-' + domV;
+  $$('.nav-i').forEach(n => n.classList.toggle('on', n.dataset.v === domV));
+  $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + domV));
+  $('#vtitle').textContent = VIEWS[domV][0];
+  $('#vsub').textContent = '';
+  $('#body').classList.toggle('wide', domV === 'library');
   const anchorHere = anchor && document.getElementById(anchor);
   if (!(sameView && anchorHere)) {
     $('#body').scrollTop = 0;
     window.scrollTo(0, 0);
   }
-  if (window.HDVIEW) HDVIEW.show(v, anchor);
+  if (domV === 'library' && window.LIBVIEW) {
+    LIBVIEW.show(v, anchor);
+    const at = LIBVIEW.activeTab ? LIBVIEW.activeTab() : '';
+    if (at === 'handout' || at === 'algebra') HDVIEW.show(at, anchor);
+    else if (v === 'handout' || v === 'algebra') HDVIEW.show(v, anchor);
+  } else if (window.HDVIEW) {
+    HDVIEW.show(v, anchor);
+  }
   if (v === 'overview') renderOverview();
 
   /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
@@ -241,35 +245,18 @@ async function load() {
     });
     /* 动画规格交给播放器（本地代码，不发任何请求） */
     if (window.ANIM) ANIM.setData(STATE.animations);
-    $('#nav-course').textContent = STATE.course ? STATE.course.title : '';
-    $('#db-stat').textContent = `${STATE.labs.length} 项实验`;
+    $('#db-stat').textContent = `${STATE.labs.length} 实验`;
     /* 名词卡随 bootstrap 一起到达，但讲义可能已经先渲染完（route() 在 load() 之前跑），
        那一次拿到的是空数组，「这一节的名词」整块不会出现。这里只补缺的块：
        不重画正文、不重设滚动位置，读者不会被打断。 */
     if (window.HDINT && HDINT.paintTerms) HDINT.paintTerms(document.getElementById('hd-main'));
     renderAll();
-    /* 讲义的目录树与阅读进度已搬到 handout.js（它按需自己取 /api/handout），
-       这里不再拉 guide —— 否则一个已删函数会让整个 load() 抛错、页面停在「未连接」。 */
-    loadOverview();     // 实时状态卡墙：只读聚合，失败不影响页面其余部分
   } catch (e) {
     $('#db-stat').textContent = '未连接';
     toast('无法连接本地服务：' + e.message + '（请确认已双击 启动.bat）', 'err');
   }
 }
 
-/* 总览实时状态：单一接口，失败静默降级 */
-async function loadOverview() {
-  try {
-    STATE.overview = await API.overview();
-  } catch (e) {
-    STATE.overview = null;
-  }
-  PARTS.forEach(p => renderDock(p));
-}
-
 function renderAll() {
   renderOverview();
-
-  PARTS.forEach(p => { renderFlow(p); renderDock(p); renderTerms(p); renderLabs(p); });
-
 }

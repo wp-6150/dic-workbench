@@ -13,18 +13,23 @@
 
   var EXP = {
     lab1: {
-      title: '实验一 单目标定', name: '实验一：单目标定', tagName: '单目标定',
-      report: 'lab1.html', frameTab: 'cap', calib: true,
-      summary: '10 mm 平板标定板：20261216T110505_R0L2（左，28 张，RMS 0.1170 px，fx 重复性 0.019%）、20261216T112158_R0L2（右，28 张，RMS 0.1216 px，fx 重复性 0.023%）；6 mm 打印板：20261202T152913_L0R2（左，0.4565 px）、20261202T152429_L0R2（右，0.5949 px）；8 mm 打印板：20261209 六个单目记录，RMS 0.2944–0.9679 px。完整表见「结论」。'
+      title: '实验一 角点识别', name: '实验一：角点识别', tagName: '角点识别',
+      report: 'lab1.html', frameTab: 'cap', calib: false, corner: true,
+      summary: '暂无实测数据。'
     },
     lab2: {
-      title: '实验二 双目标定', name: '实验二：双目标定', tagName: '双目标定',
-      report: 'lab2.html', frameTab: 'cap', calib: false,
-      summary: '10 mm 直接双目 20261216T113031_R0L2：28 对，RMS 0.3012 px，基线 169.570 mm；分步合成 产物/双目-…-214637：28 对，RMS 0.3010 px，基线 169.656 mm。8 mm 直接双目 20261209T120234_L0R2：25 对，RMS 1.1371 px；分步合成 产物/双目-…-214649：25 对，RMS 1.1052 px。完整对比见「结论」。'
+      title: '实验二 单目标定', name: '实验二：单目标定', tagName: '单目标定',
+      report: 'lab2.html', frameTab: 'cap', calib: true, calibParams: true,
+      summary: '10 mm 平板标定板：20261216T110505_R0L2（左，28 张，RMS 0.1170 px，fx 重复性 0.019%）、20261216T112158_R0L2（右，28 张，RMS 0.1216 px，fx 重复性 0.023%）；6 mm 打印板：20261202T152913_L0R2（左，0.4565 px）、20261202T152429_L0R2（右，0.5949 px）；8 mm 打印板：20261209 六个单目记录，RMS 0.2944–0.9679 px。完整表见「结论」。'
     },
     lab3: {
-      title: '实验三 轨迹追踪', name: '实验三：轨迹追踪', tagName: '轨迹追踪',
-      report: 'lab3.html', frameTab: 'traj', calib: false,
+      title: '实验三 双目标定', name: '实验三：双目标定', tagName: '双目标定',
+      report: 'lab3.html', frameTab: 'cap', calib: false, calibParams: true,
+      summary: '10 mm 直接双目 20261216T113031_R0L2：28 对，RMS 0.3012 px，基线 169.570 mm；分步合成 产物/双目-…-214637：28 对，RMS 0.3010 px，基线 169.656 mm。8 mm 直接双目 20261209T120234_L0R2：25 对，RMS 1.1371 px；分步合成 产物/双目-…-214649：25 对，RMS 1.1052 px。完整对比见「结论」。'
+    },
+    lab4: {
+      title: '实验四 轨迹追踪', name: '实验四：轨迹追踪', tagName: '轨迹追踪',
+      report: 'lab4.html', frameTab: 'traj', calib: false,
       summary: '轨迹会话 20261216T115205_R0L2：18 对，追踪板 7×4·18 mm；标定来源为合成双目 184459（基线 169.544 mm，立体 RMS 0.2912 px）；18/18 对追踪成功。整体位置误差 RMS 0.356 mm / 最大 0.908 mm；全部 476 个点三维偏差 RMS 0.413 mm / 最大 0.984 mm。完整数据见「结论」。'
     }
   };
@@ -42,15 +47,15 @@
     list = list || [];
     var byTag = list.filter(function (l) { return tagsOf(l).indexOf(expId) >= 0; });
     if (byTag.length) return byTag[0];
-    var prefix = { lab1: '实验一', lab2: '实验二', lab3: '实验三' }[expId];
+    var prefix = { lab1: '实验一', lab2: '实验二', lab3: '实验三', lab4: '实验四' }[expId];
     if (prefix) {
       var byName = list.filter(function (l) { return (l.name || '').indexOf(prefix) >= 0; });
       if (byName.length) return byName[0];
     }
-    if (expId === 'lab1') {
+    if (expId === 'lab2') {
       var c = list.filter(function (l) {
         var t = tagsOf(l);
-        return t.indexOf('calib') >= 0 && t.indexOf('lab2') < 0 && t.indexOf('lab3') < 0;
+        return t.indexOf('calib') >= 0 && t.indexOf('lab3') < 0 && t.indexOf('lab4') < 0;
       });
       if (c.length) return c[0];
     }
@@ -76,11 +81,11 @@
         + '<div class="k">流程</div><div class="v">' + (stepsHTML(lab) || '<span class="muted">待填</span>') + '</div>'
         + '</div></div></div>';
     } else {
-      card = '<div class="card"><div class="card-b"><div class="empty sm">这条实验还没有记录；点右上角「＋ 新建实验」开始。</div></div></div>';
+      card = '<div class="card"><div class="card-b"><div class="empty sm">还没有记录</div></div></div>';
     }
-    var files = '<div class="sec-t"><h2>方案附件</h2><span class="hint">PDF / Word / Excel / PPT / 图片 / Markdown，单个 ≤ 50 MB</span></div>'
+    var files = '<div class="sec-t"><h2>方案附件</h2></div>'
       + '<div class="card"><div class="card-b">'
-      + '<div class="row"><input type="file" id="lab-file-in-' + expId + '" multiple accept="' + FILE_ACCEPT + '"' + (editable ? '' : ' disabled') + '>'
+      + '<div class="row"><label class="btn sm">选择文件<input type="file" id="lab-file-in-' + expId + '" multiple accept="' + FILE_ACCEPT + '" style="display:none"' + (editable ? '' : ' disabled') + '></label>'
       + '<span class="tiny muted" id="lab-file-msg-' + expId + '"></span></div>'
       + '<div id="lab-file-list-' + expId + '" class="mt3"><div class="empty sm">读取中…</div></div>'
       + '</div></div>';
@@ -88,22 +93,24 @@
   }
 
   function toolsPaneHTML(expId, meta) {
-    var h = captureToolsHTML(expId);
+    if (meta.corner) {
+      return '<div id="corner-box-' + expId + '"><div class="empty sm">读取角点工具…</div></div>';
+    }
+    var params = meta.calibParams ? '<div id="calib-params-box-' + expId + '"><div class="empty sm">读取相机参数…</div></div>' : '';
+    var h = params + captureToolsHTML(expId);
     if (meta.calib) {
       return h + '<div id="calib-box-' + expId + '"><div class="empty sm">读取中…</div></div>';
     }
     var box = 'http://' + location.hostname + ':8321';
-    if (expId === 'lab2') {
+    if (expId === 'lab3') {
       h += '<div class="card"><div class="card-h"><h2>双目标定工具</h2><span class="spacer"></span>'
         + '<span class="badge muted">采集台 · 数据处理</span></div><div class="card-b">'
-        + '<p class="tiny muted">直接双目：用双目会话各侧照片做单目标定，再固定内参解 R、T；合成双目：用两次独立单目标定的内参，再在双目会话照片上只解 R、T。两条路径都在采集台的「数据处理」页完成。</p>'
-        + '<div class="row"><a class="btn sm primary" id="lab2-open-proc" href="' + box + '/process" target="_blank" rel="noopener">打开数据处理（双目标定 / 合成双目）</a></div>'
+        + '<div class="row"><a class="btn sm primary" id="lab3-open-proc" href="' + box + '/process" target="_blank" rel="noopener">打开数据处理（双目标定 / 合成双目）</a></div>'
         + '</div></div>';
-    } else if (expId === 'lab3') {
+    } else if (expId === 'lab4') {
       h += '<div class="card"><div class="card-h"><h2>轨迹追踪工具</h2><span class="spacer"></span>'
         + '<span class="badge muted">复用已有标定</span></div><div class="card-b">'
-        + '<p class="tiny muted">实验三不重新标定：使用平板标定板（11×8·10 mm）的已有标定结果（合成双目：基线 169.544 mm、立体 RMS 0.2912 px），在轨迹页对平板追踪板（7×4·18 mm）做角点匹配、三角化与毫米换算。</p>'
-        + '<div class="row"><a class="btn sm primary" id="lab3-open-traj" href="' + box + '/trajectory" target="_blank" rel="noopener">打开轨迹追踪页</a></div>'
+        + '<div class="row"><a class="btn sm primary" id="lab4-open-traj" href="' + box + '/trajectory" target="_blank" rel="noopener">打开轨迹追踪页</a></div>'
         + '</div></div>';
     }
     return h;
@@ -130,12 +137,12 @@
       return '<tr><td>' + esc(val(r, ['key', '指标'])) + '</td><td class="num">' + esc(val(r, ['value', '值']))
         + '</td><td>' + badge + '</td><td class="dim small">' + esc(val(r, ['note', '备注'])) + '</td></tr>';
     }).join('');
-    return '<div class="sec-t"><h2>实验记录 · 数据</h2><span class="hint">右上角「编辑」可逐条填写</span></div>'
+    return '<div class="sec-t"><h2>实验记录 · 数据</h2></div>'
       + (dh ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>名称</th><th class="num">值</th><th>单位</th><th>备注</th></tr></thead><tbody>' + dh + '</tbody></table></div>'
-        : '<div class="card"><div class="card-b"><div class="empty sm">还没有数据：点右上角「编辑」，用「＋ 加一条」填量名 / 数值 / 单位。</div></div></div>')
-      + '<div class="sec-t"><h2>实验记录 · 结果与判定</h2><span class="hint">右上角「编辑」可逐条填写</span></div>'
+        : '<div class="card"><div class="card-b"><div class="empty sm">还没有数据 · 点右上角「编辑」添加</div></div></div>')
+      + '<div class="sec-t"><h2>实验记录 · 结果与判定</h2></div>'
       + (rh ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>指标</th><th class="num">值</th><th>判定</th><th>备注</th></tr></thead><tbody>' + rh + '</tbody></table></div>'
-        : '<div class="card"><div class="card-b"><div class="empty sm">还没有结果：点右上角「编辑」，用「＋ 加一条」填指标与判定。</div></div></div>');
+        : '<div class="card"><div class="card-b"><div class="empty sm">还没有结果 · 点右上角「编辑」添加</div></div></div>');
   }
 
   function dataPaneHTML(expId, meta, lab, content) {
@@ -146,7 +153,7 @@
       + '<button class="btn sm ghost" id="summary-cancel-' + expId + '" hidden>取消</button>'
       + '<button class="btn sm ghost" id="summary-reset-' + expId + '"' + (content && content.summaryCustom ? '' : ' disabled') + '>恢复默认</button></div>'
       + '<div class="card-b"><div class="exp-summary" id="summary-body-' + expId + '">' + hm + '</div></div></div>';
-    return summary + dataRecordsHTML(lab) + photoGroupsHTML(expId, lab);
+    return summary + dataRecordsHTML(lab) + (expId === 'lab1' ? '' : photoGroupsHTML(expId, lab));
   }
 
   function conclusionPaneHTML(expId, content) {
@@ -160,7 +167,7 @@
 
   function headHTML(expId, meta, rec, isArch) {
     var badge = rec
-      ? (isArch ? '<span class="badge warn">已归档</span>' : '<span class="badge muted">记录：' + esc(rec.name) + '</span>')
+      ? (isArch ? '<span class="badge warn">已归档</span>' : '<span class="badge muted">已建记录</span>')
       : '<span class="badge warn">还没建记录</span>';
     var actions;
     if (isArch && rec) actions = '<button class="btn sm primary" id="lab-restore-' + expId + '">恢复这条实验</button>';
@@ -275,9 +282,13 @@
         if (lab) loadCalib(expId, lab, host);
         else { var cb = $('#calib-box-' + expId, host); if (cb) cb.innerHTML = '<div class="empty sm">先建记录，再做标定</div>'; }
       }
+      if (meta.corner && window.CORNERVIEW) window.CORNERVIEW.mount(host, expId, lab);
+      if (meta.calibParams && window.CALIBPARAMS) window.CALIBPARAMS.mount(host, expId);
       wireContentEditors(expId, meta, content, host);
-      wireFrameTabs(host, expId, meta.frameTab);
-      wireCaptureService(expId, host);
+      if (!meta.corner) {
+        wireFrameTabs(host, expId, meta.frameTab);
+        wireCaptureService(expId, host);
+      }
     }).catch(function (e) {
       host.innerHTML = '<div class="empty sm">实验页读不出来：' + esc(e.message || e) + '</div>';
     });

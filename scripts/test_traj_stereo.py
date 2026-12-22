@@ -105,6 +105,38 @@ def make_stereo_session(tmp, name="synth_stereo", n_frames=5):
     return d, truth, cal, (cols, rows)
 
 
+def test_sync(tmp):
+    """同步差：工作台按 manifest 挂到帧上；离线轨迹工具 SYNC_BAD 读 sync_delta_ms（不是恒相等的 t_trigger）。"""
+    d = Path(tmp) / "sync_unit"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "manifest.jsonl").write_text("\n".join([
+        json.dumps({"pair_seq": 1, "side": "L", "file": "raw/left/P0001_L.png", "sync_delta_ms": 1.25}),
+        json.dumps({"pair_seq": 1, "side": "R", "file": "raw/right/P0001_R.png", "sync_delta_ms": 1.25}),
+        json.dumps({"pair_seq": 2, "side": "L", "file": "raw/left/P0002_L.png"}),
+    ]) + "\n", encoding="utf-8")
+    sm = traj_core.sync_delta_by_file(d)
+    frames = [{"file": "raw/left/P0001_L.png"}, {"file": "raw/left/P0002_L.png"}]
+    traj_core.attach_sync_delta(frames, sm)
+    check("s18 工作台轨迹：按 manifest 相对路径挂同步差，缺字段/无 manifest 为 None",
+          frames[0]["sync_delta_ms"] == 1.25 and frames[1]["sync_delta_ms"] is None
+          and traj_core.sync_delta_by_file(Path(tmp) / "no_such_dir") == {}, frames)
+    p = str(ROOT / "轨迹估计" / "traj_tool")
+    added = p not in sys.path
+    if added:
+        sys.path.insert(0, p)
+    try:
+        from trajlib.inputs import _sync_delta_ms
+        both = {"L": {"t_trigger_mono_ns": 7, "sync_delta_ms": 1.25},
+                "R": {"t_trigger_mono_ns": 7, "sync_delta_ms": 1.25}}
+        legacy = {"L": {"t_trigger_mono_ns": 7, "t_grab_done_mono_ns": 2_000_000_000},
+                  "R": {"t_trigger_mono_ns": 7, "t_grab_done_mono_ns": 2_000_400_000}}
+        check("s19 离线轨迹工具同步差读 sync_delta_ms（旧算法读相同 t_trigger 恒 0）；缺字段退回 grab_done 极差",
+              _sync_delta_ms(both) == 1.25 and _sync_delta_ms(legacy) == 0.4)
+    finally:
+        if added:
+            sys.path.remove(p)
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="traj_stereo_") as tmp:
         d, truth, cal, (cols, rows) = make_stereo_session(tmp)
@@ -186,6 +218,9 @@ def main() -> int:
                   and (j.get("calib") or {}).get("source_id") == "product:双目-合成测试"
                   and (j["calib"].get("intrinsics_from") or {}).get("L") == "synL"
                   and len(j["frames"][0]["center_mm"]) == 3, (j.get("error"), j.get("n_ok")))
+            check("s9b /api/traj/run 带 sync_budget_ms=2.0 判废线；无 manifest 时每帧 sync_delta_ms 为 None",
+                  j.get("sync_budget_ms") == 2.0 and all("sync_delta_ms" in f for f in j["frames"])
+                  and all(f["sync_delta_ms"] is None for f in j["frames"]), j.get("sync_budget_ms"))
             j = c.post("/api/traj/run", json={"session": "synth_stereo", "mode": "stereo", "stereo_id": "own",
                                               "cols": cols, "rows": rows, "square_mm": SYN_SQ_MM}).get_json()
             check("s10 双目 stereo_id=own 用本会话标定也能跑", j.get("ok") and j.get("n_ok") == 5, j.get("error"))
@@ -219,6 +254,9 @@ def main() -> int:
               and all(x in js for x in ("drawTrajectory", "drawCharts", "stereo_id", "center_mm")))
         check("s17 页面含中心/角点/立体来源说明与 CSV 导出入口（plot 脚本）",
               "整板中心" in js and "center_disp_mm" in js + pjs and "exportCsv" in pjs and "selViewSide" in js)
+        check("s17b 逐帧表有「同步差 ms」列、表下口径说明与 CSV 的同步差ms 列",
+              "同步差 ms" in html and 'id="syncNote"' in html and "同步差ms" in pjs and "sync_delta_ms" in js)
+        test_sync(tmp)
     n_fail = sum(1 for _, ok in _checks if not ok)
     print("\n共 %d 条：PASS %d / FAIL %d" % (len(_checks), len(_checks) - n_fail, n_fail))
     return 1 if n_fail else 0

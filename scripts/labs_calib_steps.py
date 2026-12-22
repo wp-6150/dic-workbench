@@ -14,40 +14,40 @@ from labs_api import BASE, VIEW_H, VIEW_W, js_shot, status_of
 
 
 def entry_and_landing(c, note_errors):
-    """第 1 组：侧栏实验区三个独立入口；旧地址 #lab1 落到实验一，三个实验都不空白。"""
-    # ---------------- 1. 三个实验各一页 + 旧地址落点 ----------------
+    """第 1 组：侧栏实验区四个独立入口；实验二（单目标定）页不空白，其余实验也各有页面。"""
+    # ---------------- 1. 四个实验各一页 ----------------
     res = run_ops([
         {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
-        {"op": "goto", "url": BASE + "/?v=labtest#lab1", "settle": 2600},
+        {"op": "goto", "url": BASE + "/?v=labtest#lab2", "settle": 2600},
         {"op": "reload", "settle": 3200},
         {"op": "eval", "label": "struct", "await": True, "js": """(()=>{
             const nav=[...document.querySelectorAll('.nav-i')].map(n=>n.dataset.v);
             const wraps=[...document.querySelectorAll('.lab-wrap')];
             return JSON.stringify({nav:nav, wraps:wraps.length,
               lab:wraps.map(w=>w.getAttribute('data-lab'))});})()"""},
-        {"op": "goto", "url": BASE + "/?v=labtest#lab1", "settle": 3000},
-        {"op": "eval", "label": "h1", "await": True, "js": """(()=>{
-            const v=document.getElementById('v-lab1');
-            const w=document.querySelector('.lab-wrap[data-lab="lab1"]');
-            return JSON.stringify({on:!!v&&v.classList.contains('on'),
-              lab:w?w.getAttribute('data-lab'):'',
-              head:(w&&w.querySelector('.lab-head')||{}).textContent||'',
-              text:((w||{}).textContent||'').trim().slice(0,30),
-              edit:!!document.getElementById('lab-edit-lab1'),
-              cap:!!document.getElementById('cap-new-lab1'),
-              file:!!document.getElementById('lab-file-in-lab1'),
-              tabs:[...document.querySelectorAll('.lab-wrap[data-lab="lab1"] .lab-tab')].map(t=>t.textContent.trim())});})()"""},
         {"op": "goto", "url": BASE + "/?v=labtest#lab2", "settle": 3000},
-        {"op": "eval", "label": "h2", "await": True, "js": """(()=>{
+        {"op": "eval", "label": "h1", "await": True, "js": """(()=>{
             const v=document.getElementById('v-lab2');
             const w=document.querySelector('.lab-wrap[data-lab="lab2"]');
             return JSON.stringify({on:!!v&&v.classList.contains('on'),
               lab:w?w.getAttribute('data-lab'):'',
-              text:((w||{}).textContent||'').trim().slice(0,30)});})()"""},
+              head:(w&&w.querySelector('.lab-head')||{}).textContent||'',
+              text:((w||{}).textContent||'').trim().slice(0,30),
+              edit:!!document.getElementById('lab-edit-lab2'),
+              cap:!!document.getElementById('cap-new-lab2'),
+              file:!!document.getElementById('lab-file-in-lab2'),
+              tabs:[...document.querySelectorAll('.lab-wrap[data-lab="lab2"] .lab-tab')].map(t=>t.textContent.trim())});})()"""},
         {"op": "goto", "url": BASE + "/?v=labtest#lab3", "settle": 3000},
-        {"op": "eval", "label": "h3", "await": True, "js": """(()=>{
+        {"op": "eval", "label": "h2", "await": True, "js": """(()=>{
             const v=document.getElementById('v-lab3');
             const w=document.querySelector('.lab-wrap[data-lab="lab3"]');
+            return JSON.stringify({on:!!v&&v.classList.contains('on'),
+              lab:w?w.getAttribute('data-lab'):'',
+              text:((w||{}).textContent||'').trim().slice(0,30)});})()"""},
+        {"op": "goto", "url": BASE + "/?v=labtest#lab4", "settle": 3000},
+        {"op": "eval", "label": "h3", "await": True, "js": """(()=>{
+            const v=document.getElementById('v-lab4');
+            const w=document.querySelector('.lab-wrap[data-lab="lab4"]');
             return JSON.stringify({on:!!v&&v.classList.contains('on'),
               lab:w?w.getAttribute('data-lab'):'',
               text:((w||{}).textContent||'').trim().slice(0,30)});})()"""},
@@ -57,20 +57,20 @@ def entry_and_landing(c, note_errors):
     note_errors(res)
     st = json.loads(ev(res, "struct") or "{}")
     nav = st.get("nav") or []
-    c.add("侧栏实验区是三个独立入口（lab1 / lab2 / lab3），旧 calib 入口已移除",
-          all(k in nav for k in ("lab1", "lab2", "lab3")) and "calib" not in nav,
+    c.add("侧栏实验区是四个独立入口（lab1 / lab2 / lab3 / lab4），旧 calib 入口已移除",
+          all(k in nav for k in ("lab1", "lab2", "lab3", "lab4")) and "calib" not in nav,
           "入口：%s" % nav)
-    c.add("三个实验各占一个视图（.lab-wrap[data-lab] = lab1 / lab2 / lab3）",
-          st.get("wraps") == 3 and st.get("lab") == ["lab1", "lab2", "lab3"],
+    c.add("四个实验各占一个视图（.lab-wrap[data-lab] = lab1 / lab2 / lab3 / lab4）",
+          st.get("wraps") == 4 and st.get("lab") == ["lab1", "lab2", "lab3", "lab4"],
           "%s 个 / %s" % (st.get("wraps"), st.get("lab")))
     h1 = json.loads(ev(res, "h1") or "{}")
-    c.add("实验一（#lab1）落在 v-lab1 且不空白",
-          h1.get("on") is True and h1.get("lab") == "lab1"
+    c.add("实验二（#lab2）落在 v-lab2 且不空白",
+          h1.get("on") is True and h1.get("lab") == "lab2"
           and len(h1.get("text") or "") > 6,
           "视图=%s 首屏=%s" % (h1.get("on"), h1.get("text")))
-    c.add("实验一页头显示「实验一 单目标定」与记录名，可编辑",
-          h1.get("edit") is True and "实验一 单目标定" in (h1.get("head") or "")
-          and "实验一" in (h1.get("head") or ""),
+    c.add("实验二页头显示「实验二 单目标定」与记录名，可编辑",
+          h1.get("edit") is True and "实验二 单目标定" in (h1.get("head") or "")
+          and "实验二" in (h1.get("head") or ""),
           "标题：%s" % h1.get("head"))
     c.add("实验页有方案 / 工具 / 数据 / 结论四个页签",
           h1.get("tabs") == ["方案", "工具", "数据", "结论"],
@@ -78,12 +78,12 @@ def entry_and_landing(c, note_errors):
     c.add("同一页上有新建照片文件夹与方案上传",
           h1.get("cap") is True and h1.get("file") is True)
     h2 = json.loads(ev(res, "h2") or "{}")
-    c.add("实验二（#lab2）落在 v-lab2 且不空白",
-          h2.get("on") is True and h2.get("lab") == "lab2" and len(h2.get("text") or "") > 6,
+    c.add("实验三（#lab3）落在 v-lab3 且不空白",
+          h2.get("on") is True and h2.get("lab") == "lab3" and len(h2.get("text") or "") > 6,
           "首屏=%s" % h2.get("text"))
     h3 = json.loads(ev(res, "h3") or "{}")
-    c.add("实验三（#lab3）落在 v-lab3 且不空白",
-          h3.get("on") is True and h3.get("lab") == "lab3" and len(h3.get("text") or "") > 6,
+    c.add("实验四（#lab4）落在 v-lab4 且不空白",
+          h3.get("on") is True and h3.get("lab") == "lab4" and len(h3.get("text") or "") > 6,
           "首屏=%s" % h3.get("text"))
 
 
@@ -92,15 +92,15 @@ def steps_start_all_gray(c, lab_id, note_errors):
     # ---------------- 2. 标定三步：起点全灰 ----------------
     res = run_ops([
         {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
-        {"op": "goto", "url": BASE + "/?v=labtest#lab1", "settle": 2600},
+        {"op": "goto", "url": BASE + "/?v=labtest#lab2", "settle": 2600},
         {"op": "reload", "settle": 3200},
         {"op": "eval", "label": "steps0", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
             await w(700);
-            const box=document.getElementById('calib-box-lab1');
+            const box=document.getElementById('calib-box-lab2');
             if(!box) return JSON.stringify({err:'no-box'});
             return JSON.stringify({
-              has3:!!document.getElementById('c1-save-lab1')&&!!document.getElementById('c2-save-l-lab1')&&!!document.getElementById('c3-save-lab1'),
-              clears:!!document.getElementById('c1-clear-lab1')&&!!document.getElementById('c2-clear-l-lab1')&&!!document.getElementById('c2-clear-r-lab1')&&!!document.getElementById('c3-clear-lab1'),
+              has3:!!document.getElementById('c1-save-lab2')&&!!document.getElementById('c2-save-l-lab2')&&!!document.getElementById('c3-save-lab2'),
+              clears:!!document.getElementById('c1-clear-lab2')&&!!document.getElementById('c2-clear-l-lab2')&&!!document.getElementById('c2-clear-r-lab2')&&!!document.getElementById('c3-clear-lab2'),
               ok:box.querySelectorAll('.badge.ok').length,
               muted:box.querySelectorAll('.badge.muted').length,
               warn:box.querySelectorAll('.badge.warn').length});})()"""},
@@ -124,20 +124,20 @@ def record_all_steps(c, lab_id, note_errors):
     res = run_ops([
         {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
         {"op": "eval", "label": "fill", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-            const set=(id,v)=>{const e=document.getElementById(id+'-lab1'); if(e) e.value=v;};
-            const click=id=>{const e=document.getElementById(id+'-lab1'); if(e) e.click();};
+            const set=(id,v)=>{const e=document.getElementById(id+'-lab2'); if(e) e.value=v;};
+            const click=id=>{const e=document.getElementById(id+'-lab2'); if(e) e.click();};
             set('c1-l','1'); set('c1-r','2'); click('c1-save'); await w(1600);
             set('c2-lf','2010'); set('c2-lc','1290'); set('c2-lr','0.24'); click('c2-save-l'); await w(1600);
             set('c2-rf','2009'); set('c2-rc','1284'); set('c2-rr','0.26'); click('c2-save-r'); await w(1600);
             set('c3-base','168.2'); set('c3-rms','0.31'); click('c3-save'); await w(1900);
-            const box=document.getElementById('calib-box-lab1');
+            const box=document.getElementById('calib-box-lab2');
             return JSON.stringify({ok:box.querySelectorAll('.badge.ok').length,
               muted:box.querySelectorAll('.badge.muted').length,
               warn:box.querySelectorAll('.badge.warn').length});})()"""},
         {"op": "reload", "settle": 3200},
         {"op": "eval", "label": "persist", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
             await w(800);
-            const box=document.getElementById('calib-box-lab1');
+            const box=document.getElementById('calib-box-lab2');
             return JSON.stringify({ok:box.querySelectorAll('.badge.ok').length,
               muted:box.querySelectorAll('.badge.muted').length});})()"""},
         js_shot("after-标定-02-三步全绿.png"),
@@ -164,8 +164,8 @@ def clear_stereo(c, lab_id, note_errors):
         {"op": "eval", "label": "clearStereo", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
             window.confirm=()=>true;
             window.__noReload=1;
-            document.getElementById('c3-clear-lab1').click(); await w(2000);
-            const box=document.getElementById('calib-box-lab1');
+            document.getElementById('c3-clear-lab2').click(); await w(2000);
+            const box=document.getElementById('calib-box-lab2');
             return JSON.stringify({ok:box.querySelectorAll('.badge.ok').length,
               muted:box.querySelectorAll('.badge.muted').length,
               warn:box.querySelectorAll('.badge.warn').length,
@@ -190,17 +190,17 @@ def guard_and_invalidate(c, lab_id, note_errors, guard_409):
         {"op": "viewport", "width": VIEW_W, "height": VIEW_H},
         {"op": "eval", "label": "clearCam", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
             window.confirm=()=>true;
-            document.getElementById('c1-clear-lab1').click(); await w(2000);
-            const box=document.getElementById('calib-box-lab1');
+            document.getElementById('c1-clear-lab2').click(); await w(2000);
+            const box=document.getElementById('calib-box-lab2');
             return JSON.stringify({ok:box.querySelectorAll('.badge.ok').length,
               muted:box.querySelectorAll('.badge.muted').length,
               warn:box.querySelectorAll('.badge.warn').length,
               text:box.textContent.indexOf('已失效')>=0});})()"""},
         {"op": "eval", "label": "guard", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-            const set=(id,v)=>{const e=document.getElementById(id+'-lab1'); if(e) e.value=v;};
+            const set=(id,v)=>{const e=document.getElementById(id+'-lab2'); if(e) e.value=v;};
             set('c3-base','168.2'); set('c3-rms','0.31');
-            document.getElementById('c3-save-lab1').click(); await w(1800);
-            const msg=(document.getElementById('c3-msg-lab1')||{}).textContent||'';
+            document.getElementById('c3-save-lab2').click(); await w(1800);
+            const msg=(document.getElementById('c3-msg-lab2')||{}).textContent||'';
             const toast=(document.querySelector('.toast-wrap')||{}).textContent||'';
             return JSON.stringify({msg:msg.trim(), toast:toast.trim().slice(0,40)});})()"""},
         js_shot("after-标定-03-清除与已失效.png"),

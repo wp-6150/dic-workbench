@@ -76,11 +76,6 @@
       btn.textContent = '← 上一节：' + prv.title;
       btn.addEventListener('click', function () { go(v, id, 'prev'); });
       box.appendChild(btn);
-    } else {
-      var s = document.createElement('span');
-      s.className = 'hd-start-hint';
-      s.textContent = '这是本章第一节';
-      box.appendChild(s);
     }
     return box;
   }

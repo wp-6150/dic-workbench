@@ -69,9 +69,8 @@ def _bootstrap_labs() -> None:
                  json.dumps(f["data"], ensure_ascii=False),
                  json.dumps(f["results"], ensure_ascii=False),
                  f["status"], f["owner"], json.dumps(f["tags"], ensure_ascii=False),
-                 # 这份 labs.json 是随课程发的 3 个算例实验（三角化 / 去畸变 / 重投影误差），
-                 # 所以缺 origin 时按「老师发布」算 —— 学生自己新建的走页面上那个按钮，
-                 # 会被标成「我建的」，两种来源在「我的实验」页上分得开。
+                 # labs.json 是随包发的四个实验种子；缺 origin 时按「老师发布」算，
+                 # 页面上自己新建的实验走新建按钮，origin 由请求里带。
                  item.get("origin") or "teacher", now(), now()))
             seq += 1
             added += 1

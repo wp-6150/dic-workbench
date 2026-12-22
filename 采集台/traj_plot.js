@@ -95,7 +95,7 @@ function exportCsv(){
   const d=S.data;if(!d)return;
   const st=d.mode==="stereo",head=["帧号","文件","帧状态","点编号","点类型","行","列","u_px","v_px"];
   if(st)head.push("u右_px","v右_px");
-  head.push("du_px","dv_px","X_mm","Y_mm","Z_mm","dX_mm","dY_mm","dZ_mm","重投影RMS_px","说明");
+  head.push("du_px","dv_px","X_mm","Y_mm","Z_mm","dX_mm","dY_mm","dZ_mm","重投影RMS_px","同步差ms","说明");
   const rows=[head];
   d.frames.forEach(f=>{
     const name=(f.file||"").split("/").pop();
@@ -105,7 +105,7 @@ function exportCsv(){
       const co=ctr?f.center_mm:f.coords_mm[k],dm=ctr?f.center_disp_mm:f.disp_mm[k];
       const r=[f.index+1,name,"成功",ctr?"中心":k+1,ctr?"整板中心":"角点",ctr?"":Math.floor(k/d.cols)+1,ctr?"":k%d.cols+1,cpx[0],cpx[1]];
       if(st){let cr;if(ctr){let sx=0,sy=0;f.corners_r.forEach(q=>{sx+=q[0];sy+=q[1];});cr=[sx/f.corners_r.length,sy/f.corners_r.length];}else cr=f.corners_r[k];r.push(cr[0],cr[1]);}
-      r.push(dp[0],dp[1],co[0],co[1],co[2],dm[0],dm[1],dm[2],f.reproj_rms_px,"");
+      r.push(dp[0],dp[1],co[0],co[1],co[2],dm[0],dm[1],dm[2],f.reproj_rms_px,f.sync_delta_ms==null?"":f.sync_delta_ms,"");
       rows.push(r);
     }
   });

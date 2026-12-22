@@ -10,6 +10,7 @@
   api_drafts.py 讲义与名词卡草稿与发布             api_tasks.py   任务看板与内容台账
   api_learn.py  复述评分 / 学习进度 / 讲义正文      pages.py       页面路由 + favicon + 404
   api_export_photos.py  照片与实验数据打包 zip（发给同学用）
+  api_corner.py / api_calib_params.py / api_library.py / api_settings.py  角点识别 / 相机参数 / 资料库（A/B/C）/ 同步位置
 每个模块都有 register(app)，由本文件调用一次；这里只剩 app 创建、中间件、各模块注册、
 静态目录挂载、启动灌数据与 main()。
 
@@ -52,6 +53,10 @@ import api_drafts  # noqa: E402
 import api_export  # noqa: E402
 import api_labs  # noqa: E402
 import api_report  # noqa: E402
+import api_corner  # noqa: E402
+import api_calib_params  # noqa: E402
+import api_library  # noqa: E402
+import api_settings  # noqa: E402
 import api_learn  # noqa: E402
 import api_sync  # noqa: E402
 import api_update  # noqa: E402
@@ -59,6 +64,7 @@ import api_tasks  # noqa: E402  （任务/台账的处理函数，拆分前就�
 import api_export_photos  # noqa: E402
 import pages  # noqa: E402
 from bootstrap import _bootstrap_handouts, _bootstrap_labs  # noqa: E402
+from lab_migrate import ensure_four_labs  # noqa: E402
 from common import DATA, DEFAULT_UPLOAD_TYPES, HANDOUTS, OUT, STATIC, UPLOADS  # noqa: E402
 from common import _read_json  # noqa: E402
 
@@ -84,6 +90,10 @@ async def _no_cache_static(request: Request, call_next):
 api_base.register(app)
 api_labs.register(app)
 api_report.register(app)
+api_corner.register(app)
+api_calib_params.register(app)
+api_library.register(app)
+api_settings.register(app)
 api_sync.register(app)
 api_export.register(app)
 api_export_photos.register(app)
@@ -145,6 +155,7 @@ def main():
     _read_json("animations.json", _seed.DEFAULT_ANIMATIONS)
     _read_json("upload_types.json", DEFAULT_UPLOAD_TYPES)
     _bootstrap_labs()
+    ensure_four_labs()
     _bootstrap_handouts()
 
     print("=" * 62)

@@ -114,9 +114,10 @@
 <section class="card" id="cardTable" hidden>
 <h2>7 · 逐帧数据（当前关注点；X / Y / Z 为相机系实际坐标） <span class="sp"></span><button class="mini" id="btnCsv">导出 CSV（整板中心 + 全部角点 × 全部帧）</button></h2>
 <div class="tablewrap"><table>
-<thead><tr><th>帧号</th><th>文件</th><th>Δu px</th><th>Δv px</th><th>ΔX mm</th><th>ΔY mm</th><th>ΔZ mm</th><th>X mm</th><th>Y mm</th><th>Z mm</th><th title="每帧（每对）的立体重投影/单目重投影误差，只看这一帧解得准不准，不是运动轨迹">重投影RMS px</th><th>说明</th></tr></thead>
+<thead><tr><th>帧号</th><th>文件</th><th>Δu px</th><th>Δv px</th><th>ΔX mm</th><th>ΔY mm</th><th>ΔZ mm</th><th>X mm</th><th>Y mm</th><th>Z mm</th><th title="每帧（每对）的立体重投影/单目重投影误差，只看这一帧解得准不准，不是运动轨迹">重投影RMS px</th><th title="同一对左右两张照片 grab() 返回时刻的极差（毫秒），超判废线判废。量的是取帧完成时刻，不是曝光时刻；板子运动时不能拿它当曝光同步的证明">同步差 ms</th><th>说明</th></tr></thead>
 <tbody id="tblBody"></tbody>
 </table></div>
+<div class="body"><div class="hint" id="syncNote"></div></div>
 </section>
 
 <section class="card" id="cardBoards">

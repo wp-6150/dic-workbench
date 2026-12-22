@@ -45,8 +45,11 @@ def _capture_root() -> str:
             out = (json.load(f) or {}).get("out") or ""
     except Exception:
         out = ""
-    if out and os.path.isdir(out):
-        return out
+    if out:
+        if not os.path.isabs(out):
+            out = os.path.join(_paths.APP_ROOT, out)
+        if os.path.isdir(out):
+            return out
     local = os.path.join(_paths.APP_ROOT, "数据", "runs")
     return local if os.path.isdir(local) else os.path.join(UPLOADS, "runs")
 

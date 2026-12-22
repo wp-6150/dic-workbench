@@ -182,7 +182,7 @@ def main():
         ch = json.loads(ev(res, "chapter") or "{}")
         parts = ch.get("parts") or []
         c.add("整章一次铺开（第 2 章至少 5 节同页）", len(parts) >= 5, "实际 %d 段" % len(parts))
-        c.add("一级标题改为「立体视觉标定与三维重建」", ch.get("title") == "立体视觉标定与三维重建", "实际：%s" % ch.get("title"))
+        c.add("讲义并入资料库后顶部标题是「资料库」", ch.get("title") == "资料库", "实际：%s" % ch.get("title"))
         c.add("目录树贴着导航（x < 300）", (ch.get("treeX") or 9999) < 300, "实际 x=%s" % ch.get("treeX"))
 
         cs = json.loads(ev(res, "click_sec") or "{}")

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>25位置随机标定板 · 小米平板7</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;
+    font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+  #cv{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;background:#fff}
+  #hud{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10;
+    background:rgba(0,0,0,.66);color:#fff;border-radius:16px;padding:6px 14px;font-size:13px;
+    white-space:nowrap;transition:opacity .4s}
+  #hud b{color:#7ee0a0;font-variant-numeric:tabular-nums}
+  #log{position:fixed;right:10px;top:10px;z-index:11;width:min(330px,calc(100vw - 20px));
+    background:rgba(14,14,18,.94);border:1px solid #3a3a44;border-radius:12px;padding:10px 12px;
+    color:#e9e9ee;font-size:12px;max-height:70vh;overflow:auto}
+  #log h2{font-size:14px;margin:0 0 6px;font-weight:600}
+  #log .cap{color:#9a9aa8;line-height:1.7;margin-bottom:6px}
+  #log input{width:62px;font-size:12px;padding:3px 5px;border-radius:6px;border:1px solid #3d3d48;background:#0e0e12;color:#fff;font-family:inherit}
+  #log table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  #log th,#log td{padding:2px 4px;text-align:right;border-bottom:1px solid #2a2a33;white-space:nowrap}
+  #log th{color:#9a9aa8;font-weight:400}
+  #log td:first-child,#log th:first-child{text-align:left}
+  #log .hi{color:#7ee0a0}
+  #log button{font-size:12px;padding:5px 9px;margin-top:6px;background:#2b2b34;color:#e9e9ee;border:1px solid #3d3d48;border-radius:8px;font-family:inherit;cursor:pointer}
+  #bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;
+    background:rgba(16,16,20,.84);border:1px solid #33333c;border-radius:14px;padding:8px 10px;z-index:10;flex-wrap:wrap;justify-content:center}
+  #bar button{background:#2b2b34;color:#e9e9ee;border:1px solid #3d3d48;border-radius:10px;
+    padding:11px 18px;font-size:15px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  #bar button.pri{background:#1f6feb;border-color:#1f6feb}
+  .hid{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">位置 <b id="posNow">1</b>/25 · 上次位移 <b id="lastMove">—</b></div>
+<div id="log" class="hid">
+  <h2>角点位移真值</h2>
+  <div class="cap">屏幕 <input id="calW" type="number" value="3200">×<input id="calH" type="number" value="2136">
+    <input id="calD" type="number" step="0.1" value="11.2">″ → <b id="mppx">0.0739</b> mm/px</div>
+  <div class="cap" id="geoNote"></div>
+  <table><thead><tr><th>次</th><th>位置</th><th>ΔX mm</th><th>ΔY mm</th><th>距离</th></tr></thead><tbody id="logBody"></tbody></table>
+  <button id="btnExport">导出位移 JSON</button>
+  <button id="btnClear">清空记录</button>
+</div>
+<div id="bar">
+  <button id="btnNext" class="pri">翻一个位置</button>
+  <button id="btnClean">净屏拍照（F）</button>
+  <button id="btnLog">记录（D）</button>
+  <button id="btnReset">重置</button>
+</div>
+<script>
+(function(){
+  "use strict";
+  // ===== 设备与几何（小米平板 7 Pro 柔光版 3200×2136 / 11.2″）=====
+  // 单文件自绘：棋盘格由 canvas 直接画，不依赖任何外部图片，拷走这一个 HTML 即可用。
+  var W=3200, H=2136, DIAG=11.2;
+  var G=5, N=G*G;                 // 5×5 网格，25 个位置
+  var COLS=5, ROWS=5, SQ=24;      // 内角点 5×5，每格 24 px → 棋盘格 144×144 px（比之前小、角点更少）
+  var MM_PER_PX=25.4*DIAG/Math.hypot(W,H);
+  var cellW=W/G, cellH=H/G;
+  var gridW=(COLS+1)*SQ, gridH=(ROWS+1)*SQ;
+
+  var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+  cv.width=W; cv.height=H;
+  var $=function(id){ return document.getElementById(id); };
+
+  var pos=0, bag=[], bagIdx=0, lastCorner=null, history=[], lastTap=0;
+
+  function cellOrigin(k){ return [(k%G)*cellW, Math.floor(k/G)*cellH]; }
+  function boardOrigin(k){
+    var o=cellOrigin(k);
+    return [ Math.round(o[0]+(cellW-gridW)/2), Math.round(o[1]+(cellH-gridH)/2+SQ*0.7) ];
+  }
+  // 0 号内角点在 canvas 逻辑坐标（=设备像素，全屏 1:1 时）的位置
+  function corner0Of(k){ var o=boardOrigin(k); return [o[0]+SQ-0.5, o[1]+SQ-0.5]; }
+
+  function draw(){
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+    // 网格线
+    ctx.strokeStyle="#cccccc"; ctx.lineWidth=2;
+    for(var i=1;i<G;i++){
+      ctx.beginPath(); ctx.moveTo(i*cellW,0); ctx.lineTo(i*cellW,H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,i*cellH); ctx.lineTo(W,i*cellH); ctx.stroke();
+    }
+    // 25 个固定浅灰编号
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(var k=0;k<N;k++){
+      if(k===pos) continue;              // 当前格由棋盘格自带的黑编号标识，不叠浅灰大字
+      var o=cellOrigin(k);
+      ctx.fillStyle="#dcdce0";
+      ctx.font="bold "+Math.round(cellH*0.46)+"px system-ui,sans-serif";
+      ctx.fillText(String(k+1), o[0]+cellW/2, o[1]+cellH/2);
+    }
+    // 当前格：黑色编号 + 棋盘格
+    var b=boardOrigin(pos);
+    ctx.fillStyle="#000";
+    ctx.font="bold "+(SQ*2)+"px system-ui,sans-serif";
+    ctx.fillText(String(pos+1), b[0]+gridW/2, b[1]-SQ*1.6);
+    for(var r=0;r<ROWS+1;r++) for(var c=0;c<COLS+1;c++){
+      if((r+c)%2===0) ctx.fillRect(b[0]+c*SQ, b[1]+r*SQ, SQ, SQ);
+    }
+  }
+
+  function shuffle(a){
+    var r=a.slice(); for(var i=r.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=r[i];r[i]=r[j];r[j]=t; } return r;
+  }
+  function refill(){
+    bag=shuffle(function(){var a=[];for(var i=0;i<N;i++)a.push(i);return a;}());
+    bagIdx=0;
+    if(bag[0]===pos){ var t=bag[0];bag[0]=bag[1];bag[1]=t; }
+  }
+  function record(){
+    var c=corner0Of(pos);
+    if(lastCorner){
+      var dx=c[0]-lastCorner[0], dy=c[1]-lastCorner[1];
+      history.push({
+        n:history.length+1, pos:pos+1,
+        corner_px:[Math.round(c[0]*100)/100, Math.round(c[1]*100)/100],
+        delta_px:[Math.round(dx*100)/100, Math.round(dy*100)/100],
+        delta_mm:[Math.round(dx*MM_PER_PX*1000)/1000, Math.round(dy*MM_PER_PX*1000)/1000],
+        dist_mm:Math.round(Math.hypot(dx,dy)*MM_PER_PX*1000)/1000
+      });
+    }
+    lastCorner=c; drawLog(); drawHud();
+  }
+  function render(){ draw(); $("posNow").textContent=String(pos+1); }
+  function nextPos(){
+    if(bagIdx>=N) refill();
+    var p=bag[bagIdx++];
+    if(p===pos){ p=bag[bagIdx++]!==undefined ? bag[bagIdx-1] : p; }
+    return p;
+  }
+  // 统一翻页入口：触控笔 pen / 手指 touch / 鼠标 mouse / 按钮 都走这里，250ms 去重
+  function tap(force){
+    var now=Date.now();
+    if(!force && now-lastTap<250) return false;
+    lastTap=now;
+    var p=nextPos();
+    if(p===pos || p===undefined) return false;
+    pos=p; render(); record();
+    return true;
+  }
+  function reset(){ pos=0; bagIdx=N; history=[]; lastCorner=null; render(); refill(); record(); }
+
+  function dir(dx,dy){
+    var a=Math.abs(dx),b=Math.abs(dy);
+    if(a<b*0.4) return dy>0?"↓":"↑";
+    if(b<a*0.4) return dx>0?"→":"←";
+    return (dx>0?"→":"←")+(dy>0?"↓":"↑");
+  }
+  function drawHud(){
+    var h=history[history.length-1], el=$("lastMove");
+    if(!h){ el.textContent="—"; return; }
+    var d=h.delta_mm;
+    el.textContent=dir(d[0],d[1])+" "+d[0].toFixed(2)+", "+d[1].toFixed(2)+" mm（"+h.dist_mm.toFixed(2)+" mm）";
+  }
+  function drawLog(){
+    $("mppx").textContent=MM_PER_PX.toFixed(4);
+    $("geoNote").textContent="25 个固定位置（5×5）；棋盘格 "+COLS+"×"+ROWS+" 内角点、每格 "+SQ+" px；编号为图内 0 号内角点。全屏 1:1 拍摄，位移按设备像素算。";
+    var html="";
+    for(var k=history.length-1;k>=0;k--){
+      var h=history[k];
+      html+="<tr><td>"+h.n+"</td><td>"+h.pos+"</td><td>"+h.delta_mm[0].toFixed(2)+"</td><td>"+h.delta_mm[1].toFixed(2)+"</td><td class='hi'>"+h.dist_mm.toFixed(2)+"</td></tr>";
+    }
+    $("logBody").innerHTML=html;
+  }
+  function full(){
+    var el=document.documentElement;
+    if(document.fullscreenElement){ if(document.exitFullscreen) document.exitFullscreen(); }
+    else if(el.requestFullscreen){ var p=el.requestFullscreen(); if(p&&p.catch) p.catch(function(){}); }
+  }
+  function clean(){
+    $("bar").classList.add("hid"); $("hud").classList.add("hid"); $("log").classList.add("hid");
+    full();
+  }
+  function toggleLog(){ $("log").classList.toggle("hid"); }
+  function exportJson(){
+    var doc={
+      schema:"dic-25-random-truth/1",
+      note:"5×5 共 25 个固定位置随机切换的角点位移真值；相机侧同名角点追踪结果与此对照算误差。",
+      calib:{screen_px:[W,H], diagonal_in:DIAG, mm_per_px:Math.round(MM_PER_PX*1e6)/1e6, source:"nominal-diagonal"},
+      board:{cols:COLS, rows:ROWS, square_px:SQ, grid_px:[gridW,gridH], cell_px:[Math.round(cellW),Math.round(cellH)], corner0_rule:"row-major i=r*cols+c, take i=0", corner0_px_in_cell:[SQ-0.5,SQ-0.5]},
+      position_rule:"5×5 网格固定编号 1-25；洗牌袋随机取 25 位置、走完重洗，相邻两次不同",
+      steps:history
+    };
+    var blob=new Blob([JSON.stringify(doc,null,1)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="nine_random_truth_25.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+  }
+  function bindCal(id,key){
+    $(id).onchange=function(){ var v=Number(this.value); if(v>0){ /* 校准仅记录，重新计算在 MM_PER_PX 固定几何下 */ } };
+  }
+  bindCal("calW","w"); bindCal("calH","h"); bindCal("calD","d");
+
+  // ===== 触控笔翻页：pointerdown（pen/touch/mouse）+ click 兜底，统一走 tap 去重 =====
+  document.addEventListener("pointerdown",function(e){
+    if(e.target.closest && e.target.closest("button, #bar, #log, #hud")) return;
+    if(e.cancelable) e.preventDefault();
+    tap(false);
+  });
+  document.addEventListener("click",function(e){
+    if(e.target.closest && e.target.closest("button, #bar, #log, #hud")) return;
+    tap(false);   // 与上一条互换顺序也无妨：250ms 内只翻一次
+  });
+  $("btnNext").onclick=function(){ tap(true); };
+  $("btnClean").onclick=clean;
+  $("btnLog").onclick=toggleLog;
+  $("btnReset").onclick=reset;
+  $("btnExport").onclick=exportJson;
+  $("btnClear").onclick=function(){ history=[]; drawLog(); drawHud(); };
+  document.addEventListener("keydown",function(e){
+    if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){ e.preventDefault(); tap(true); }
+    else if(e.key==="f"||e.key==="F"){ full(); }
+    else if(e.key==="d"||e.key==="D"){ toggleLog(); }
+    else if(e.key==="r"||e.key==="R"){ reset(); }
+  });
+  document.addEventListener("fullscreenchange",function(){
+    if(!document.fullscreenElement){ $("bar").classList.remove("hid"); $("hud").classList.remove("hid"); }
+  });
+
+  reset();
+  window.__nine={
+    snapshot:function(){
+      return {
+        pos:pos+1, cells:N, grid:[G,G],
+        numbers:(function(){var a=[];for(var i=1;i<=N;i++)a.push(String(i));return a;})(),
+        boardsShown:1,
+        board:boardOrigin(pos), corner0:corner0Of(pos),
+        history:history.map(function(h){return {n:h.n,pos:h.pos,delta_px:h.delta_px,delta_mm:h.delta_mm,dist_mm:h.dist_mm};}),
+        mmPerPx:MM_PER_PX, bagIdx:bagIdx, full:!!document.fullscreenElement
+      };
+    },
+    next:function(){ return tap(true); },
+    reset:reset,
+    goto:function(k){ if(k>=1&&k<=N){ pos=k-1; render(); record(); return true; } return false; },
+    canvas:function(){ return [cv.width,cv.height]; }
+  };
+})();
+</script>
+</body>
+</html>

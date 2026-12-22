@@ -85,6 +85,47 @@ def resolve_session(session):
     raise ValueError("会话不存在：%s" % (session,))
 
 
+def sync_delta_by_file(session_dir):
+    """读 <会话>/manifest.jsonl，返回 {相对文件路径: 同步差 ms}（同一对左右两行同值）。
+
+    这个数是采集程序记的「同一次触发里左右 grab() 返回时刻的极差」，量的是取帧完成时刻，
+    不是曝光时刻（文档/采集程序-结构与边界-20261124.md §2.3）；没有 manifest 的会话返回 {}。
+    """
+    p = Path(session_dir) / "manifest.jsonl"
+    if not p.is_file():
+        return {}
+    out = {}
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        rel, val = rec.get("file"), rec.get("sync_delta_ms")
+        if rel and val is not None:
+            out[str(rel).replace("\\", "/")] = float(val)
+    return out
+
+
+def attach_sync_delta(frames, sync_map):
+    """把同步差挂到每帧（每对）上：manifest 里找不到的写 None（页面显示「—」）。"""
+    for f in frames:
+        v = None
+        for key in (f.get("file"), f.get("file_r")):
+            if key:
+                k = str(key).replace("\\", "/")
+                if k in sync_map:
+                    v = sync_map[k]
+                    break
+        f["sync_delta_ms"] = v
+
+
 def load_calib(session_dir):
     """读 <会话>/calib/calibration.json。缺文件/读坏了都抛中文 ValueError。"""
     p = Path(session_dir) / CALIB_REL
@@ -256,6 +297,7 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
     obj = cli.board_object_points(cols, rows, square_mm)
     n = cols * rows
     total = len(paths)
+    sync_map = sync_delta_by_file(d)
     frames, poses = [], []
     prev_pose = None        # (rvec, tvec) 上一个成功帧的位姿
     prev_corners = None     # 上一个成功帧的角点（float64 N×2）
@@ -335,6 +377,7 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
         f["center_mm"] = _round(P.mean(axis=0), 4)
         f["center_disp_mm"] = _round(P.mean(axis=0) - ref_center, 4)
     n_ok = len(poses)
+    attach_sync_delta(frames, sync_map)
     return {
         "ok": True,
         "mode": "mono",

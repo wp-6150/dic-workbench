@@ -27,7 +27,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8011
 SNAP = os.path.join(ROOT, "scripts", "api_snapshot.json")
 TMPDIR = os.path.join(ROOT, "out", "_test_tmp")
-TMPDB = os.path.join(TMPDIR, "snap.db")
+# 每次运行用唯一临时库名：既不删旧文件（避开 Windows 句柄延迟 / 沙箱 os.remove 拦截），
+# 也保证两次检查互不干扰。旧的 snap*.db 留在 out/_test_tmp 里，不影响任何东西。
+TMPDB = os.path.join(TMPDIR, "snap_%d.db" % os.getpid())
 
 
 def shape(v, depth=0):
@@ -88,10 +90,23 @@ def port_open(p):
         s.close()
 
 
+def _stop(proc):
+    """结束临时服务并等它真正退出，否则下次 boot 删库会撞上未释放的句柄（D41 同类问题）。"""
+    if proc is None:
+        return
+    try:
+        proc.terminate()
+        proc.wait(timeout=5)
+    except Exception:
+        try:
+            proc.kill()
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+
+
 def boot():
     os.makedirs(TMPDIR, exist_ok=True)
-    if os.path.isfile(TMPDB):
-        os.remove(TMPDB)
     src = os.path.join(ROOT, "dic.db")
     if os.path.isfile(src):
         shutil.copy2(src, TMPDB)
@@ -108,7 +123,7 @@ def boot():
         if port_open(PORT):
             return proc
         time.sleep(0.4)
-    proc.terminate()
+    _stop(proc)
     raise SystemExit("[失败] 临时库服务没起来")
 
 
@@ -130,7 +145,7 @@ def main():
         # 注意：json 读回来是 list、这里是 tuple，直接比永远不等（第一版就这么假报了）
         cur = {"routes": {p: list(http(u)) for p, u in probe}, "route_count": len(spec["paths"])}
     finally:
-        proc.terminate()
+        _stop(proc)
 
     if write:
         with open(SNAP, "w", encoding="utf-8") as f:

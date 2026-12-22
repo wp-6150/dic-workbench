@@ -64,9 +64,10 @@ def main() -> int:
         print("=" * 60)
     os.makedirs(TMP, exist_ok=True)
     port = free_port()
-    db = os.path.join(TMP, "export_selftest.db")
-    if os.path.exists(db):
-        os.remove(db)
+    # 每次用唯一库名：Windows 上旧服务可能还攥着上一轮 db 的句柄，os.remove 会抛
+    # PermissionError（2026-12-20 实测 accept.py 卡在这一条）。改名而非删旧文件，
+    # 与 snapshot_api.py 的做法一致；跑完按后缀清理只删本轮这份，不碰别人的。
+    db = os.path.join(TMP, "export_selftest_%d.db" % os.getpid())
     env = dict(os.environ)
     env["DIC_DB_PATH"] = db
     env["PYTHONUTF8"] = "1"

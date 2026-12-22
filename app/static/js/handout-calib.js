@@ -32,17 +32,15 @@
       return '<button class="btn sm ghost" id="' + id + '-' + labId + '"' + (off ? ' disabled' : '')
         + '>清除本步</button>';
     }
-    return '<div class="sec-t"><h2>标定三步</h2><span class="hint">按顺序做：后一步的输入全来自前一步</span></div>'
+    return '<div class="sec-t"><h2>标定三步</h2></div>'
       + '<div class="calib3">'
       + '<div class="calib-step"><div class="hd"><b>① 获取相机</b>' + mark('cameras', 'cameras', []) + '</div>'
-      + '<p class="tiny muted">确认左右两台相机在本机的编号与分辨率，之后机位、光圈、焦距都不再动。</p>'
       + '<div class="row"><input class="input" id="c1-l-' + labId + '" placeholder="左相机编号" style="width:120px">'
       + '<input class="input" id="c1-r-' + labId + '" placeholder="右相机编号" style="width:120px">'
       + '<button class="btn sm primary" id="c1-save-' + labId + '">记录</button>'
       + clearBtn('c1-clear', !d.cameras) + '</div></div>'
       + '<div class="calib-step"><div class="hd"><b>② 单目标定（每台各一次）</b>'
       + mark('mono_L', 'monoL', ['cameras'], 'L') + mark('mono_R', 'monoR', ['cameras'], 'R') + '</div>'
-      + '<p class="tiny muted">一台相机对着标定板拍十几到几十张，解出这台相机的内参与畸变；L、R 各做一次。</p>'
       + '<div class="grid2"><div><label class="tiny">左相机 L</label><br>'
       + '<input class="input" id="c2-lf-' + labId + '" placeholder="fx" style="width:88px">'
       + '<input class="input" id="c2-lc-' + labId + '" placeholder="cx" style="width:88px">'
@@ -58,7 +56,6 @@
       + '<p class="tiny muted" id="c2-msg-' + labId + '"></p></div>'
       + '<div class="calib-step"><div class="hd"><b>③ 双目标定</b>'
       + mark('stereo', 'stereo', ['cameras', 'monoL', 'monoR']) + '</div>'
-      + '<p class="tiny muted">两台相机同时看同一块板，用同一批板位解出右相对左的 R、t 与基线。</p>'
       + '<div class="row"><input class="input" id="c3-base-' + labId + '" placeholder="基线 mm" style="width:110px">'
       + '<input class="input" id="c3-rms-' + labId + '" placeholder="双目 RMS" style="width:110px">'
       + '<button class="btn sm primary" id="c3-save-' + labId + '">记录</button>'

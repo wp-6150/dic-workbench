@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/static/css/handout.css?v=20261207e">
 <link rel="stylesheet" href="/static/css/handout-type.css?v=20261207a">
 <link rel="stylesheet" href="/static/css/experiment.css?v=20261217a">
+<link rel="stylesheet" href="/static/css/library.css?v=20261222a">
 </head>
 <body>
 
@@ -27,37 +28,31 @@
   <aside class="nav" id="nav">
     <div class="nav-brand">
       <div class="mark"><i></i>DIC 课设工作台</div>
-      <div class="sub" id="nav-course">基于 DuoDIC 的独立 3D-DIC 系统</div>
+    </div>
+
+    <div class="nav-capture">
+      <button type="button" class="btn primary" id="nav-capture-btn">📷 启动拍照程序</button>
+      <p class="tiny" id="nav-capture-msg"></p>
     </div>
 
     <div class="nav-group">
-      <div class="nav-group-t">总览</div>
-      <div class="nav-i" data-v="overview"><span class="idx">◆</span><span class="lbl">整个课设的进度</span><span class="dot" id="d-overview"></span></div>
+      <div class="nav-i" data-v="overview"><span class="idx">◆</span><span class="lbl">总览</span></div>
     </div>
 
-    <!-- 讲义与资料：老师放的 Word / Markdown / PDF，学生第一个要看的东西。
-         迭代10 前它只活在「讲课台 → 已有讲义」那层表单里，学生侧没有任何入口。 -->
     <div class="nav-group">
-      <div class="nav-group-t">立体视觉标定与三维重建</div>
-      <div class="nav-i" data-v="handout" title="第0–4章 + 附录 A–F，按章节读，支持章节跳转与交叉引用">
-        <span class="idx">▤</span><span class="lbl">讲义正文</span><span class="dot" id="d-handout"></span></div>
-    </div>
-
-    <!-- 线性代数：用户明确要求「从讲义里独立出来，单独开设侧栏」。
-         正文是 content/线性代数/ 的八篇（L01–L08），讲义正文里的 L07 这类锚点直接跳到这里。 -->
-    <div class="nav-group">
-      <div class="nav-group-t">线性代数工具库</div>
-      <div class="nav-i" data-v="algebra" title="线代工具箱 8 篇：齐次坐标 … 矩阵分解总览">
-        <span class="idx">∑</span><span class="lbl">线代工具箱</span><span class="dot" id="d-algebra"></span></div>
+      <div class="nav-group-t">资料</div>
+      <div class="nav-i" data-v="library" title="讲义 / 线代 / A / B / C 资料">
+        <span class="idx">▤</span><span class="lbl">资料库</span></div>
     </div>
 
     <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
          只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
     <div class="nav-group">
       <div class="nav-group-t">实验</div>
-      <div class="nav-i" data-v="lab1" title="实验一：单目标定"><span class="idx">①</span><span class="lbl">实验一 单目标定</span></div>
-      <div class="nav-i" data-v="lab2" title="实验二：双目标定"><span class="idx">②</span><span class="lbl">实验二 双目标定</span></div>
-      <div class="nav-i" data-v="lab3" title="实验三：轨迹追踪"><span class="idx">③</span><span class="lbl">实验三 轨迹追踪</span></div>
+      <div class="nav-i" data-v="lab1" title="实验一：角点识别"><span class="idx">①</span><span class="lbl">实验一 角点识别</span></div>
+      <div class="nav-i" data-v="lab2" title="实验二：单目标定"><span class="idx">②</span><span class="lbl">实验二 单目标定</span></div>
+      <div class="nav-i" data-v="lab3" title="实验三：双目标定"><span class="idx">③</span><span class="lbl">实验三 双目标定</span></div>
+      <div class="nav-i" data-v="lab4" title="实验四：轨迹追踪"><span class="idx">④</span><span class="lbl">实验四 轨迹追踪</span></div>
     </div>
 
     <div class="nav-foot">
@@ -82,54 +77,74 @@
     </header>
 
     <main class="body col" id="body">
-      <!-- ------------------- 毕业设计指导：三章节 → 讲义目录树 -------------------
-           左侧「dic」是这一页的入口标记（不是产品名、也不是 dic.db）；右侧三行是
-           毕业设计指导的三个章节，均可点击展开。章节一已有老师给的讲义，展开后是
-           「第N章 → N.N 节 → 正文 + 该节名词」；章节二/三老师尚未发布讲义，
-           保留标题与 B/C 的三栏入口（流程 / 名词解释 / 实验），讲义位置写"待发布"。 -->
-      <section class="view on" id="v-handout">
-        <div class="hd-narrowbar">
-          <button type="button" class="btn sm" data-tree-toggle="hd-tree">☰ 目录</button>
-          <span class="tiny muted" data-tree-cur="hd-tree">选一章开始读</span>
-        </div>
-        <div class="hd-wrap">
-          <aside class="hd-tree" id="hd-tree"><div class="empty sm">读取中…</div></aside>
-          <div class="hd-main" id="hd-main"><div class="empty sm">左边选一章</div></div>
-        </div>
-      </section>
-
       <section class="view" id="v-overview">
-        <div class="callout mt2"><span class="ic"></span><div>
-          <b id="ov-final"></b>
-        </div></div>
-        <div class="row mt3">
+        <div class="row mt2">
           <button class="btn primary" id="dossier-btn">⬇ 导出交付包（zip）</button>
-          <span class="tiny muted">实验记录 + 上传台账 + 已归档文件 + 自动生成的交付说明 —— 中期/答辩前点一下，拿到能直接交的文件</span>
         </div>
 
-        <div class="sec-t"><h2>三个部分</h2><span class="hint">毕业指导的 A / B / C 三大块 —— 不区分是谁做的，按数据流衔接</span></div>
+        <div class="sec-t"><h2>三个部分</h2></div>
         <div class="grid g3" id="ov-parts"></div>
 
-        <div class="sec-t"><h2>数据接口链</h2><span class="hint">课设整体分 A / B / C 三块；本人负责 A（相机标定与三维重建），这条链是 A 交给 B、C 的接口 —— 单人单机，改前不必三方确认</span></div>
+        <div class="sec-t"><h2>数据接口链</h2></div>
         <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"></table></div></div>
 
-      </section>
-
-      <!-- ------------------------ 讲义与资料（迭代10，只读） ------------------------ -->
-      <section class="view" id="v-algebra">
-        <div class="hd-narrowbar">
-          <button type="button" class="btn sm" data-tree-toggle="alg-tree">☰ 目录</button>
-          <span class="tiny muted" data-tree-cur="alg-tree">选一篇开始读</span>
-        </div>
-        <div class="hd-wrap">
-          <aside class="hd-tree" id="alg-tree"><div class="empty sm">读取中…</div></aside>
-          <div class="hd-main" id="alg-main"><div class="empty sm">左边选一篇</div></div>
-        </div>
       </section>
 
       <section class="view" id="v-lab1"><div class="lab-wrap" data-lab="lab1"></div></section>
       <section class="view" id="v-lab2"><div class="lab-wrap" data-lab="lab2"></div></section>
       <section class="view" id="v-lab3"><div class="lab-wrap" data-lab="lab3"></div></section>
+      <section class="view" id="v-lab4"><div class="lab-wrap" data-lab="lab4"></div></section>
+
+      <!-- 资料库：第一排切换 讲义｜线代｜A｜B｜C（2026-12-22 合并） -->
+      <section class="view on" id="v-library">
+        <div class="lib-tabs" role="tablist" aria-label="资料库">
+          <button type="button" class="lib-tab" data-lib-tab="handout" role="tab">讲义</button>
+          <button type="button" class="lib-tab" data-lib-tab="algebra" role="tab">线代</button>
+          <button type="button" class="lib-tab" data-lib-tab="A" role="tab">A</button>
+          <button type="button" class="lib-tab" data-lib-tab="B" role="tab">B</button>
+          <button type="button" class="lib-tab" data-lib-tab="C" role="tab">C</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm" id="lib-sync-btn">同步位置</button>
+        </div>
+
+        <div class="lib-pane" data-lib-pane="handout">
+          <div class="hd-narrowbar">
+            <button type="button" class="btn sm" data-tree-toggle="hd-tree">☰ 目录</button>
+            <span class="tiny muted" data-tree-cur="hd-tree"></span>
+          </div>
+          <div class="hd-wrap">
+            <aside class="hd-tree" id="hd-tree"><div class="empty sm">读取中…</div></aside>
+            <div class="hd-main" id="hd-main"><div class="empty sm">左边选一章</div></div>
+          </div>
+        </div>
+
+        <div class="lib-pane" data-lib-pane="algebra">
+          <div class="hd-narrowbar">
+            <button type="button" class="btn sm" data-tree-toggle="alg-tree">☰ 目录</button>
+            <span class="tiny muted" data-tree-cur="alg-tree"></span>
+          </div>
+          <div class="hd-wrap">
+            <aside class="hd-tree" id="alg-tree"><div class="empty sm">读取中…</div></aside>
+            <div class="hd-main" id="alg-main"><div class="empty sm">左边选一篇</div></div>
+          </div>
+        </div>
+
+        <div class="lib-pane" data-lib-pane="files">
+          <div class="lib-files-head">
+            <div class="lib-crumb" id="lib-crumb"></div>
+            <span class="spacer"></span>
+            <input id="lib-search" class="input" placeholder="搜索" style="max-width:220px">
+            <button type="button" class="btn sm" id="lib-mkdir">＋ 新建文件夹</button>
+            <button type="button" class="btn sm" id="lib-upload">⬆ 上传到当前文件夹</button>
+            <input type="file" id="lib-file" multiple hidden>
+            <span id="lib-status" class="hint"></span>
+          </div>
+          <div class="lib-files-wrap">
+            <aside class="lib-tree" id="lib-tree"></aside>
+            <div class="lib-list" id="lib-content"><div class="empty sm">读取中…</div></div>
+          </div>
+        </div>
+      </section>
 
     </main>
   </div>
@@ -200,9 +215,6 @@
   </div>
 </div>
 
-<!-- 「记录一次同步」弹层已删除（2026-12-03）：共享方式只保留「发 exe + 发 zip」，
-     其入口（#sync-add）和接口（/api/sync）都早已不存在，这块界面永远打不开。 -->
-
 <div class="toast-wrap" id="toast-wrap"></div>
 
 <!-- ============================ 提个意见（迭代15） ============================ -->
@@ -213,10 +225,6 @@
     <div class="modal-h"><h2>提个意见</h2><span class="spacer"></span>
       <button class="btn sm ghost" data-close="fb-mask">✕</button></div>
     <div class="modal-b">
-      <div class="callout"><span class="ic"></span><div>
-        只存在<b>这台电脑</b>上（<span class="mono">dic.db</span>），<b>不会联网、也不用注册</b>。
-        写<b>你遇到的现象</b>就够了 —— <b>不用替我们想方案</b>，想了方案反而会把线索弄丢。
-      </div></div>
       <div class="form-grid mt3">
         <div class="field"><label>你当时在哪个页面</label>
           <input class="input" id="fb-screen" placeholder="自动填当前页面"></div>
@@ -237,7 +245,7 @@
         <div class="field full"><label>实际发生了什么<span class="req">*</span></label>
           <textarea class="textarea" id="fb-observed" rows="3"
                     placeholder="只写你看到的现象。例如：点了提交按钮没有反应，也没提示我缺什么"></textarea>
-          <span class="hint">不要写"应该加个下拉框"这类方案 —— 那是我们要想的事</span></div>
+        </div>
         <div class="field full"><label>你期望它怎么样</label>
           <input class="input" id="fb-expect" placeholder="例如：点一下就把结果归档掉"></div>
         <div class="field"><label>卡在哪一类</label>
@@ -297,10 +305,26 @@
 </div>
 
 
-<!-- ============================ 讲义配图放大层 ============================
-     骨架 2026-12 重构时误删，JS（app-docs.js 的 LIGHT）与 CSS（components-panels.css
-     的 .lightbox/#lb-img/#lb-cap/.lb-x/.lb-arrow）都还在 —— 少了它，点讲义里的图没反应、
-     按 Esc 还报 null.hidden。这里按 CSS 的选择器把骨架补回来，不用改 JS。 -->
+<!-- 讲义配图放大层（lightbox） -->
+<!-- 同步位置：资料库放在哪个文件夹（OneDrive 共享文件夹） -->
+<div class="mask" id="sync-mask">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-h"><h2>同步位置</h2><span class="spacer"></span>
+      <button class="btn sm ghost" id="sync-close" title="关掉">✕</button></div>
+    <div class="modal-b">
+      <div class="field"><label>资料库文件夹</label>
+        <input class="input mono" id="sync-lib" placeholder="C:\Users\你的名字\OneDrive\DIC共享\资料库"></div>
+      <p class="tiny muted" id="sync-msg"></p>
+    </div>
+    <div class="modal-f">
+      <button class="btn sm ghost" id="sync-reset">恢复默认</button>
+      <span class="spacer"></span>
+      <button class="btn" id="sync-cancel">取消</button>
+      <button class="btn primary" id="sync-save">保存</button>
+    </div>
+  </div>
+</div>
+
 <div id="lightbox" class="lightbox" hidden role="dialog" aria-label="看图">
   <button class="lb-x" id="lb-close" title="关掉（Esc）">✕</button>
   <button class="lb-arrow lb-prev" id="lb-prev" title="上一张（←）">‹</button>
@@ -311,8 +335,6 @@
   <button class="lb-arrow lb-next" id="lb-next" title="下一张（→）">›</button>
 </div>
 
-<!-- 启动期错误要打在控制台：单页应用一旦在绑定阶段抛错，页面会停在「读取中…」而控制台
-     一片空白，重启排查要从零查起（2026-11-28 重构时踩过一次）。 -->
 <script>window.addEventListener('error', function (e) { console.log('BOOT-ERR ' + e.message + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });</script>
 <script src="/static/js/data.js?v=20261202a"></script>
 <script src="/static/js/latex.js?v=20261202a"></script>
@@ -337,6 +359,9 @@
   <script src="/static/js/handout-exp-edit.js?v=20261217b"></script>
   <script src="/static/js/handout-exp.js?v=20261217a"></script>
   <script src="/static/js/handout.js?v=20261217a"></script>
+  <script src="/static/js/app-corner.js?v=20261219a"></script>
+  <script src="/static/js/app-calib-params.js?v=20261219a"></script>
+  <script src="/static/js/app-library.js?v=20261222a"></script>
   <script src="/static/js/archify.js?v=20261202a"></script>
   <script src="/static/js/chapter-nav.js?v=20261202a"></script>
 </body>

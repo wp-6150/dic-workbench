@@ -16,7 +16,7 @@ import os
 
 import paths
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.5.0"
 
 DEFAULT_REPO = "wp-6150/dic-workbench"   # 公开仓库：同学那台电脑匿名就能读
 

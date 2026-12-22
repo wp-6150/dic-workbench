@@ -1,0 +1,101 @@
+{
+ "schema": "dic-nine-board/1",
+ "count": 9,
+ "canvas_px": [
+  560,
+  380
+ ],
+ "cols": 6,
+ "rows": 5,
+ "square_px": 44,
+ "squares": [
+  7,
+  6
+ ],
+ "grid_origin_px": [
+  126,
+  102
+ ],
+ "label_zone_px": [
+  0,
+  88
+ ],
+ "square_mm_nominal": 3.259,
+ "mm_per_px_nominal": 0.074074,
+ "index_rule": "编号 1-9 烧进图片顶部白边；九宫格随机洗牌时编号随图走，不随位置变化",
+ "note": "每格真实毫米数以直尺实测为准；编号在棋盘格静区之外，不参与角点检测。",
+ "files": [
+  {
+   "label": 1,
+   "file": "board_1.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 2,
+   "file": "board_2.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 3,
+   "file": "board_3.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 4,
+   "file": "board_4.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 5,
+   "file": "board_5.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 6,
+   "file": "board_6.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 7,
+   "file": "board_7.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 8,
+   "file": "board_8.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  },
+  {
+   "label": 9,
+   "file": "board_9.png",
+   "corner_px": [
+    126,
+    102
+   ]
+  }
+ ]
+}

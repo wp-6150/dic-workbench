@@ -18,20 +18,16 @@
       + '<p class="tiny muted" id="cap-svc-msg-' + labId + '" style="margin:0 0 10px"></p>'
       + '<div class="row" style="margin:0 0 10px;flex-wrap:wrap;align-items:center">'
       + '<a class="btn sm" id="cap-goto-' + labId + '" target="_blank" rel="noopener">打开拍照（新窗口）</a>'
-      + '<a class="btn sm" id="cap-proc-' + labId + '" target="_blank" rel="noopener">打数据处理（新窗口）</a>'
+      + '<a class="btn sm" id="cap-proc-' + labId + '" target="_blank" rel="noopener">打开数据处理（新窗口）</a>'
       + '<a class="btn sm" id="cap-traj-' + labId + '" target="_blank" rel="noopener">打开轨迹追踪（新窗口）</a></div>'
       + '<div class="card-b" style="padding:0">'
       + '<div class="row" style="margin:0 0 8px;flex-wrap:wrap;align-items:center">'
       + '<button class="btn sm" id="cap-tab-cap-' + labId + '">① 拍照</button>'
       + '<button class="btn sm" id="cap-tab-proc-' + labId + '">② 内外参标定</button>'
       + '<button class="btn sm" id="cap-tab-traj-' + labId + '">③ 轨迹追踪</button>'
-      + '<span class="tiny muted">先拍照 → 再在这里做单目标定（左、右各一次）→ 最后才做双目</span></div>'
+      + '</div>'
       + '<iframe id="cap-frame-' + labId + '" style="width:100%;height:760px;border:1px solid #e3e6ea;border-radius:8px;background:#fff"'
       + ' loading="lazy" title="双目采集台"></iframe>'
-      + '<p class="tiny muted" style="margin:6px 0 0">上面这块嵌的是采集台（端口 8321）。'
-      + '如果它是空白：说明采集台没在跑 —— <b>点上面的「启动采集台」</b>，由工作台在后台把它拉起来，'
-      + '起来后点「重新加载画面」。原来的办法也还管用：直接双击 '
-      + '<span class="mono">交付\\双目采集台-20261124\\0-启动-拍照与处理.bat</span>。</p>'
       + '</div></div></div>';
   }
 
@@ -39,18 +35,18 @@
   function photoGroupsHTML(expId, lab) {
     var dis = lab ? '' : ' disabled';
     var exportRow = lab ? '<div class="row" style="margin:0 0 10px;flex-wrap:wrap;align-items:center">'
-      + '<a class="btn" href="/api/labs/' + lab.id + '/captures/export">导出这条实验的全部照片（zip）</a>'
-      + '<span class="tiny muted">包里含：左右照片原图、棋盘格规格、采集台数据、实验记录，解压即可看</span></div>' : '';
-    return '<div class="sec-t"><h2>照片与分组</h2><span class="hint">建组前先填棋盘格规格；张数按目录实时数，子文件夹里的也算</span></div>'
+      + '<a class="btn" href="/api/labs/' + lab.id + '/captures/export" target="_blank" rel="noopener">导出这条实验的全部照片（zip）</a>'
+      + '</div>' : '';
+    return '<div class="sec-t"><h2>照片与分组</h2></div>'
       + '<div class="card"><div class="card-b">'
       + '<div class="row" style="margin:0 0 8px;flex-wrap:wrap;align-items:center">'
       + '<span class="tiny">列方向内角点</span><input class="input mono" id="cap-bc-' + expId + '" placeholder="11" style="width:64px">'
       + '<span class="tiny">行方向内角点</span><input class="input mono" id="cap-br-' + expId + '" placeholder="8" style="width:64px">'
       + '<span class="tiny">方格边长 mm</span><input class="input mono" id="cap-sq-' + expId + '" placeholder="8" style="width:80px">'
-      + '<span class="tiny muted">三样都要填 —— 内角点 = 格数减一</span></div>'
+      + '</div>'
       + '<div class="row" style="margin:0 0 10px">'
       + '<button class="btn primary" id="cap-new-' + expId + '"' + dis + '>＋ 新建一组空文件夹</button>'
-      + '<span class="tiny muted" id="cap-new-msg-' + expId + '">新建后两个文件夹里各写一份 board.json</span></div>'
+      + '<span class="tiny muted" id="cap-new-msg-' + expId + '"></span></div>'
       + exportRow
       + '<div id="cap-list-' + expId + '"><div class="empty sm">读取中…</div></div>'
       + '</div></div>';
@@ -165,14 +161,13 @@
      张数由后端递归数（raw\\left、raw\\right 这类子目录里的也算），这里只显示。 */
   function boardText(c) {
     var cols = c.board_cols | 0, rows = c.board_rows | 0, sq = Number(c.square_mm || 0);
-    if (!cols || !rows || !sq) return '这批没记棋盘格规格（页面改造前建的组）';
+    if (!cols || !rows || !sq) return '棋盘格规格未记';
     return '棋盘格 ' + cols + ' × ' + rows + ' 内角点 · 方格 ' + sq + ' mm';
   }
 
   function capturesHTML(items) {
     if (!items || !items.length) {
-      return '<div class="empty sm">还没有照片文件夹：上面填好棋盘格规格，点「＋ 新建一组空文件夹」，'
-        + '程序会建好 L / R 两个空目录</div>';
+      return '<div class="empty sm">还没有照片文件夹</div>';
     }
     return '<div class="lab-caps">' + items.map(function (c) {
       return '<div class="lab-cap"><div class="hd mono">' + esc(c.session) + '</div>'
@@ -181,7 +176,7 @@
         + '<div class="row tight">'
         + '<button class="btn sm" data-copen="' + esc(c.id) + '" data-side="L">打开左文件夹</button>'
         + '<button class="btn sm" data-copen="' + esc(c.id) + '" data-side="R">打开右文件夹</button>'
-        + '<a class="btn sm primary" href="/api/labs/captures/' + esc(c.id) + '/export">导出 zip（照片 + 数据）</a>'
+        + '<a class="btn sm primary" href="/api/labs/captures/' + esc(c.id) + '/export" target="_blank" rel="noopener">导出 zip（照片 + 数据）</a>'
         + '<button class="btn sm ghost" data-cdel="' + esc(c.id) + '">删除组</button></div>'
         + '<div class="tiny muted" style="word-break:break-all">' + esc(c.dir_l) + '</div>'
         + '<div class="tiny muted" style="word-break:break-all">' + esc(c.dir_r) + '</div></div>';
@@ -190,7 +185,7 @@
 
   function filesHTML(items) {
     if (!items || !items.length) {
-      return '<div class="empty sm">还没有上传过方案：点上面的「选择文件」就能传（PDF / Word / Excel / 图片 / Markdown，单个 ≤ 50 MB）</div>';
+      return '<div class="empty sm">还没有上传过方案</div>';
     }
     return '<div class="lab-files">' + items.map(function (f) {
       var kb = Math.max(1, Math.round((f.bytes || 0) / 1024));

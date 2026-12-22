@@ -175,6 +175,16 @@ function afterRun(){
   msg+=calDesc(d);
   if(d.n_ok<d.n_frames)msg+=`有 ${d.n_frames-d.n_ok} ${st?"对":"帧"}没用上，原因见下表「说明」列。`;
   if(d.truth&&d.truth.available){const e=d.truth.errors;msg+=` 真值对照：位移误差 RMS ${fmt(e.disp_px.rms,3)} px / ${fmt(e.disp_mm.rms,4)} mm，最大 ${fmt(e.disp_px.max,3)} px / ${fmt(e.disp_mm.max,4)} mm；角点位置最大误差 ${fmt(e.err_px.max,3)} px。`;}
+  const sy=d.frames.map(f=>f.sync_delta_ms).filter(v=>v!==null&&v!==undefined);
+  const bgt=d.sync_budget_ms, hasBgt=bgt!==null&&bgt!==undefined;
+  const overN=hasBgt?sy.filter(v=>v>bgt).length:0;
+  if(overN)msg+=`注意：有 ${overN} ${st?"对":"帧"}同步差超过判废线 ${fmt(bgt,1)} ms，见逐帧表「同步差 ms」列。`;
+  const sn=$("syncNote");
+  if(sn){
+    let t="同步差 = 同一对左右两张照片抓帧完成时刻之差（ms）"+(hasBgt?"，判废线 "+fmt(bgt,1)+" ms":"")+"；它量的是电脑取帧完成的时刻，不是快门打开的时刻，板子运动时不能拿它当曝光同步的证明。";
+    t+=sy.length?`本场最大 ${fmt(Math.max(...sy),2)} ms。`:"这个会话没有采集记录（manifest.jsonl）或没记同步差，所以这一列显示「—」。";
+    sn.textContent=t;
+  }
   say(msg+" 第 2 张卡左图右图联动；第 3 张卡是逐步角点对照。",false);
   S.steps=null;S.step=-1;if(typeof initSteps==="function")initSteps();
   showFrame(S.frame);fillTable();drawCharts();drawTrajectory();
@@ -249,6 +259,9 @@ function fillTable(){
       cells.push(fmt(dp[0],3),fmt(dp[1],3),fmt(dm[0],4),fmt(dm[1],4),fmt(dm[2],4),fmt(co[0],4),fmt(co[1],4),fmt(co[2],4),fmt(f.reproj_rms_px,3));
     }else cells.push("—","—","—","—","—","—","—","—","—");
     tr.innerHTML=cells.map(v=>"<td>"+v+"</td>").join("");
+    const sv=f.sync_delta_ms,bgt=d.sync_budget_ms;
+    const over=sv!==null&&sv!==undefined&&bgt!==null&&bgt!==undefined&&sv>bgt;
+    tr.appendChild(mk("td","num"+(over?" over":""),sv===null||sv===undefined?"—":fmt(sv,3)));
     tr.appendChild(mk("td","why",f.ok?"":(f.why||"没用上")));
     tr.onclick=()=>showFrame(i);tb.appendChild(tr);
   });

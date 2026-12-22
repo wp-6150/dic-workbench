@@ -1,0 +1,31 @@
+/* 资料库：第一排切换（讲义｜线代｜A｜B｜C）+ 文件夹树 + 文件列表 */
+.lib-tabs { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin:0 0 14px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+.lib-tab { background:transparent; border:1px solid transparent; border-radius:var(--r-2); padding:6px 16px; font:inherit; font-size:var(--fs-13); font-weight:var(--fw-med); color:var(--ink-2); cursor:pointer; }
+.lib-tab:hover { background:var(--panel-2); color:var(--ink); }
+.lib-tab.on { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:var(--fw-bold); }
+.lib-pane { display:none; }
+.lib-pane.on { display:block; }
+.lib-files-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+.lib-crumb { font-size:var(--fs-13); color:var(--ink-2); display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.lib-crumb button { background:none; border:none; padding:2px 6px; font:inherit; color:var(--ink-2); cursor:pointer; border-radius:var(--r-1); }
+.lib-crumb button:hover { background:var(--panel-2); color:var(--ink); }
+.lib-crumb .sep { color:var(--muted); }
+.lib-files-wrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:14px; align-items:start; }
+.lib-tree { border:1px solid var(--line); border-radius:var(--r-2); background:var(--paper); padding:8px; max-height:70vh; overflow:auto; }
+.lib-node { display:block; width:100%; text-align:left; background:none; border:none; color:var(--ink-2); font:inherit; font-size:var(--fs-13); padding:5px 8px; border-radius:var(--r-1); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lib-node:hover { background:var(--panel-2); color:var(--ink); }
+.lib-node.on { background:var(--accent-soft); color:var(--ink); font-weight:var(--fw-med); }
+.lib-list td .btn { margin-right:4px; }
+.btn.btn-lg { padding:14px 28px; font-size:var(--fs-17); border-radius:12px; box-shadow:var(--shadow-md); }
+@media (max-width: 760px) { .lib-files-wrap { grid-template-columns:1fr; } }
+/* 侧栏：启动拍照程序按钮 */
+.nav-capture { padding: 0 12px 10px; }
+.nav-capture .btn { width: 100%; padding: 10px 8px; font-size: var(--fs-13); font-weight: var(--fw-bold); }
+.nav-capture p { margin: 6px 0 0; }
+#shell.nav-fold .nav-capture { display: none; }
+/* 文件列表：长文件名截断，别的列不折行 */
+.lib-list { overflow-x: auto; }
+.lib-list .tbl td, .lib-list .tbl th { white-space: nowrap; }
+.lib-name { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-folder-btn { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+#db-stat { white-space: nowrap; }

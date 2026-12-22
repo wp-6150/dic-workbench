@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""实验页的端到端验收（2026-12-17：三个独立实验 + 方案/工具/数据/结论四页签 + 三步可撤销 + 分组带棋盘格规格）。
+"""实验页的端到端验收（2026-12-19：四个独立实验；本脚本重点验单目标定页 + 方案/工具/数据/结论四页签 + 三步可撤销 + 分组带棋盘格规格）。
 
 为什么要真浏览器跑：这一层的事全在「点了之后后端有没有真动手」——
 建目录、递归数张数、写 board.json、真删掉某一段、归档、恢复。
 cURL 打得通不代表页面上的按钮接上了（「实验页没有编辑入口」就是这么来的）。
 
 守的是用户能看见的七件事：
-  1. 侧栏「实验」下三个独立入口（lab1 / lab2 / lab3），三个实验页都不空白、旧地址 #calib 落到实验一；
+  1. 侧栏「实验」下四个独立入口（lab1 / lab2 / lab3 / lab4），四个实验页都不空白、旧地址 #calib 落到实验二；
   2. 标定三步的徽标跟后端 done 一致：没做就是灰「未完成」，不许一直绿；
   3. 「清除本步」真的删掉那一段、徽标立刻变（不是整页重载）、别的段不被连带；
   4. 清掉上游再记录下游会被顺序守卫拦住（409），页面上给中文提示；
@@ -48,11 +48,11 @@ def main():
     lab_backup = None
     try:
         labs = api("/api/labs")
-        hit = ([x for x in labs if "calib" in (x.get("tags") or [])]
-               or [x for x in labs if "lab1" in (x.get("tags") or [])]
-               or [x for x in labs if "lab2" in (x.get("tags") or [])])
+        hit = ([x for x in labs if "lab2" in (x.get("tags") or [])]
+               or [x for x in labs if "calib" in (x.get("tags") or [])]
+               or [x for x in labs if "lab1" in (x.get("tags") or [])])
         if not hit:
-            raise SystemExit("[失败] 库里没有 tag=calib/lab1/lab2 的实验，先跑 scripts/seed_labs.py")
+            raise SystemExit("[失败] 库里没有 tag=lab2 的单目标定实验，先确认 data/labs.json 已迁移")
         lab_id = hit[0]["id"]
 
         # 起点必须是干净的：把这一实验的标定段先备份再清空（跑完原样还回去）
@@ -149,8 +149,8 @@ def main():
                     conn.execute("UPDATE lab SET deleted_at=NULL WHERE id=?", (lab_id,))
                 conn.commit()
                 try:
-                    api("/api/experiment/lab1/content/report", "DELETE")
-                    api("/api/experiment/lab1/content/summary", "DELETE")
+                    api("/api/experiment/lab2/content/report", "DELETE")
+                    api("/api/experiment/lab2/content/summary", "DELETE")
                 except Exception:
                     pass
             conn.close()

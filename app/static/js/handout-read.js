@@ -76,7 +76,16 @@
   function chapterHTML(doc, ch, curSecId) {
     var secs = ch.sections || [];
     var miss = doc.missing_images || [];
-    var onBack = HD.back && HD.back.secId === ch.id;
+    var onBack = false;
+    if (HD.back) {
+      if (HD.back.secId === ch.id) onBack = true;
+      else {
+        var bkSecs = ch.sections || [];
+        for (var bk = 0; bk < bkSecs.length; bk++) {
+          if (bkSecs[bk].id === HD.back.secId) { onBack = true; break; }
+        }
+      }
+    }
     var back = onBack ? '<a class="hd-back" data-back="1">← 返回 ' + esc(HD.back.label) + '</a>' : '';
     if (HD.back && !onBack) HD.back = null;
     var head = retBarHTML() + back + '<div class="hd-crumb"><b>' + esc(ch.title) + '</b></div>';
@@ -112,14 +121,14 @@
     window.scrollTo({ top: want, behavior: smooth ? 'smooth' : 'auto' });
     /* 落点会被「图片/字体晚到导致的内容增高」顶偏，所以平滑滚动后连查三次再校正。
        实测：只查一次时目标节顶边跑到视口上方 48px，标题被顶栏盖住。 */
-    if (smooth) {
-      [300, 800, 1500].forEach(function (ms) {
-        setTimeout(function () {
-          var d = Math.round(el.getBoundingClientRect().top - 88);
-          if (Math.abs(d) > 60) window.scrollTo(0, Math.max(0, Math.round(window.scrollY + d)));
-        }, ms);
-      });
-    }
+    var checkAt = smooth ? [300, 800, 1500] : [120, 400, 900];
+    checkAt.forEach(function (ms) {
+      setTimeout(function () {
+        if ((window.currentView && window.currentView() !== 'handout' && window.currentView() !== 'algebra')) return;
+        var d = Math.round(el.getBoundingClientRect().top - 88);
+        if (Math.abs(d) > 60) window.scrollTo(0, Math.max(0, Math.round(window.scrollY + d)));
+      }, ms);
+    });
     el.classList.add('hd-flash');
     setTimeout(function () { el.classList.remove('hd-flash'); }, 1200);
   }
@@ -186,10 +195,6 @@
         if (parts.length && parts[0].id === hit.sec.id) window.scrollTo(0, 0);
         else scrollToSec(hit.sec.id, false);
       });
-      var stat = doc.stats || {};
-      var sub = $('#vsub');
-      if (sub) sub.textContent = stat.chapters + ' 篇 · ' + stat.sections + ' 节 · 正文 '
-        + (stat.chars || 0).toLocaleString() + ' 字';
     }).catch(function (e) {
       main.innerHTML = '<div class="empty sm">讲义读不出来：' + esc(e.message) + '</div>';
     });
@@ -241,7 +246,9 @@
 
   /* 记住「从哪跳来的」，好给一条返回路径。跨册跳转（讲义 ⇄ 线代）才记。 */
   function rememberBack(targetView, secId) {
-    var fromView = (location.hash || '#handout').slice(1).split('!')[0];
+    /* 从哪一本来：统一走 currentView()（资料库外壳下它返回 handout / algebra）。 */
+    var cv = window.currentView ? window.currentView() : '';
+    var fromView = cv === 'algebra' ? 'algebra' : 'handout';
     if (fromView === targetView) return;
     var doc = fromView === 'algebra' ? HD.alg : HD.hand;
     var id = fromView === 'algebra' ? HD.cur.alg : HD.cur.hand;
@@ -316,20 +323,26 @@
 
     if (/^sec-/.test(id)) {
       ev.preventDefault();
-      /* 跳到别的卷（附录/代码/算例）之前先记下「从哪一节走的」，回来才有地方可回。 */
-      var fromSec = HD.cur.hand || HD.cur.alg;
-      var fromHit = findSection(document.getElementById('alg-main') === null ? HD.hand : HD.hand, fromSec);
-      if (fromHit && fromHit.sec && fromHit.sec.id !== id) {
-        rememberReturn(fromHit.sec.title, 'handout', fromSec);
+      /* 当前读的是哪一本（讲义 / 线代）—— 返回条要从真正来的那一本记。 */
+      var curV = (window.currentView && window.currentView() === 'algebra') ? 'algebra' : 'handout';
+      var fromId = curV === 'algebra' ? HD.cur.alg : HD.cur.hand;
+      var probe = curV === 'algebra' ? HD.alg : HD.hand;
+      var fromHit = probe && fromId ? findSection(probe, fromId) : null;
+      var fromLabel = (curV === 'algebra' ? '线代 · ' : '') + (fromHit && fromHit.sec ? fromHit.sec.title : (fromId || '刚才那一节'));
+      if (fromId && !(fromHit && fromHit.sec && fromHit.sec.id === id)) {
+        rememberReturn(fromLabel, curV, fromId);
       }
-      var hit = null;
-      [HD.hand, HD.alg].forEach(function (doc) {
-        if (doc && !hit) { var f = findSection(doc, id); if (f) hit = { doc: doc, sec: f }; }
+      /* 冷启动：讲义可能还没加载过 —— 先把两本都取回来再找目标，否则点了没反应。 */
+      Promise.all([fetchHandout(), fetchAlg()]).then(function (docs) {
+        var hand = docs[0], alg = docs[1], hit = null;
+        [hand, alg].forEach(function (doc) {
+          if (doc && !hit) { var f = findSection(doc, id); if (f) hit = { doc: doc, sec: f }; }
+        });
+        if (!hit) { window.toast && window.toast('文档里找不到这一节：' + id, 'warn'); return; }
+        rememberBack(hit.doc === hand ? 'handout' : 'algebra', id);
+        if (hit.doc === hand) { location.hash = '#handout!' + id; renderHandout(id); }
+        else { location.hash = '#algebra!' + id; renderAlgebra(id); }
       });
-      if (!hit) return;
-      rememberBack(hit.doc === HD.hand ? 'handout' : 'algebra', id);
-      if (hit.doc === HD.hand) { location.hash = '#handout!' + id; renderHandout(id); }
-      else { location.hash = '#algebra!' + id; renderAlgebra(id); }
       return;
     }
 
@@ -353,10 +366,11 @@
     // 目标卡片可能在**另一章**的文件里（分片后跨文件），所以要全量找一遍再翻章过去。
     if (/^term-/.test(id)) {
       ev.preventDefault();
-      var here = HD.cur.hand || HD.cur.alg;
-      var ownerNow = findSection(doc, here);
-      rememberReturn((ownerNow && ownerNow.sec ? ownerNow.sec.title : '刚才那一节'),
-                     view === 'algebra' ? 'algebra' : 'handout', here);
+      var hereView = (window.currentView && window.currentView() === 'algebra') ? 'algebra' : 'handout';
+      var hereDoc = hereView === 'algebra' ? HD.alg : HD.hand;
+      var here = hereView === 'algebra' ? HD.cur.alg : HD.cur.hand;
+      var ownerNow = hereDoc && here ? findSection(hereDoc, here) : null;
+      rememberReturn((ownerNow && ownerNow.sec ? ownerNow.sec.title : '刚才那一节'), hereView, here);
       var owner = findSectionByMarkup('id="' + id + '"');
       if (!owner) { window.toast && window.toast('这张名词卡还在原讲义 HTML 里，工作台没解析到', 'warn'); return; }
       location.hash = '#handout!' + owner.id;

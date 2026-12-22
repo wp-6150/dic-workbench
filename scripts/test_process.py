@@ -198,16 +198,16 @@ def main() -> int:
               str((errs[-1].get("errors") if errs else [])[:2]))
 
         # ---------------- 实验页 ----------------
-        B.say("[实验一页 1280×900]")
+        B.say("[实验二页 1280×900]")
         lab_api = get("http://127.0.0.1:%d/api/labs" % lab)
         lid = None
         for x in lab_api:
-            if "lab1" in (x.get("tags") or []) or "calib" in (x.get("tags") or []):
+            if "lab2" in (x.get("tags") or []) or "calib" in (x.get("tags") or []):
                 lid = x["id"]
         done = get("http://127.0.0.1:%d/api/calib/%s" % (lab, lid))["done"]
         res2 = B.run_ops([
             {"op": "viewport", "width": 1280, "height": 900},
-            {"op": "goto", "url": "http://127.0.0.1:%d/#lab1" % lab, "settle": 4500},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab2" % lab, "settle": 4500},
             {"op": "eval", "label": "entry", "js":
                 "JSON.stringify({nav:[...document.querySelectorAll('.nav-i')].map(e=>e.getAttribute('data-v')),"
                 "view:(document.querySelector('.view.on')||{}).id,title:document.getElementById('vtitle').innerText.trim(),"
@@ -215,33 +215,33 @@ def main() -> int:
                 "badges:[...document.querySelectorAll('.badge')].filter(e=>/已完成|未完成|已失效/.test(e.innerText)).map(e=>e.innerText.trim()),"
                 "clears:[...document.querySelectorAll('button')].filter(e=>e.innerText.includes('清除本步')).length})"},
             {"op": "shot", "path": os.path.join(SHOTS, "05-相机标定-单入口.png")},
-            {"op": "goto", "url": "http://127.0.0.1:%d/#lab2" % lab, "settle": 2500},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab3" % lab, "settle": 2500},
             {"op": "eval", "label": "alias", "js": "String((document.querySelector('.view.on')||{}).id)"},
-            {"op": "goto", "url": "http://127.0.0.1:%d/#lab1" % lab, "settle": 3500},
-            {"op": "click", "sel": "#lab-tab-data-lab1", "settle": 1500},
-            {"op": "eval", "label": "caps0", "js": "String(document.querySelectorAll('#cap-list-lab1 .lab-cap').length)"},
-            {"op": "click", "sel": "#cap-new-lab1", "settle": 1200},
+            {"op": "goto", "url": "http://127.0.0.1:%d/#lab2" % lab, "settle": 3500},
+            {"op": "click", "sel": "#lab-tab-data-lab2", "settle": 1500},
+            {"op": "eval", "label": "caps0", "js": "String(document.querySelectorAll('#cap-list-lab2 .lab-cap').length)"},
+            {"op": "click", "sel": "#cap-new-lab2", "settle": 1200},
             {"op": "eval", "label": "emptyguard", "js":
-                "JSON.stringify({msg:(document.getElementById('cap-new-msg-lab1')||{}).textContent,"
-                "n:document.querySelectorAll('#cap-list-lab1 .lab-cap').length})"},
+                "JSON.stringify({msg:(document.getElementById('cap-new-msg-lab2')||{}).textContent,"
+                "n:document.querySelectorAll('#cap-list-lab2 .lab-cap').length})"},
             {"op": "shot", "path": os.path.join(SHOTS, "06-照片分组-缺规格被拦.png")},
-            {"op": "type", "sel": "#cap-bc-lab1", "text": "11"},
-            {"op": "type", "sel": "#cap-br-lab1", "text": "8"},
-            {"op": "type", "sel": "#cap-sq-lab1", "text": "8"},
-            {"op": "click", "sel": "#cap-new-lab1", "settle": 2500},
+            {"op": "type", "sel": "#cap-bc-lab2", "text": "11"},
+            {"op": "type", "sel": "#cap-br-lab2", "text": "8"},
+            {"op": "type", "sel": "#cap-sq-lab2", "text": "8"},
+            {"op": "click", "sel": "#cap-new-lab2", "settle": 2500},
             {"op": "eval", "label": "created", "js":
-                "JSON.stringify({n:document.querySelectorAll('#cap-list-lab1 .lab-cap').length,"
-                "text:(document.getElementById('cap-list-lab1').innerText||'').replace(/\\s+/g,' ').slice(0,220)})"},
+                "JSON.stringify({n:document.querySelectorAll('#cap-list-lab2 .lab-cap').length,"
+                "text:(document.getElementById('cap-list-lab2').innerText||'').replace(/\\s+/g,' ').slice(0,220)})"},
             {"op": "shot", "path": os.path.join(SHOTS, "07-照片分组-建成.png")},
             {"op": "console"},
         ])
         e = json.loads(B.ev(res2, "entry") or "{}")
-        c.add("侧栏实验区有三个独立入口（lab1 / lab2 / lab3），旧 calib 已移除",
-              all(k in (e.get("nav") or []) for k in ("lab1", "lab2", "lab3"))
+        c.add("侧栏实验区有四个独立入口（lab1 / lab2 / lab3 / lab4），旧 calib 已移除",
+              all(k in (e.get("nav") or []) for k in ("lab1", "lab2", "lab3", "lab4"))
               and "calib" not in (e.get("nav") or []), "侧栏=%s" % e.get("nav"))
-        c.add("三个实验各有一个 .lab-wrap[data-lab]", e.get("wraps") == ["lab1", "lab2", "lab3"], "views=%s" % e.get("wraps"))
-        c.add("#lab1 落到「实验一 · 单目标定」", e.get("view") == "v-lab1" and e.get("title") == "实验一 · 单目标定", "view=%s 标题=%s" % (e.get("view"), e.get("title")))
-        c.add("#lab2 是独立的实验二页（不是实验一）", B.ev(res2, "alias") == "v-lab2", "view=%s" % B.ev(res2, "alias"))
+        c.add("四个实验各有一个 .lab-wrap[data-lab]", e.get("wraps") == ["lab1", "lab2", "lab3", "lab4"], "views=%s" % e.get("wraps"))
+        c.add("#lab2 落到「实验二 · 单目标定」", e.get("view") == "v-lab2" and e.get("title") == "实验二 · 单目标定", "view=%s 标题=%s" % (e.get("view"), e.get("title")))
+        c.add("#lab3 是独立的实验三页（不是实验二）", B.ev(res2, "alias") == "v-lab3", "view=%s" % B.ev(res2, "alias"))
         badges = e.get("badges") or []
         keys = ["cameras", "mono_L", "mono_R", "stereo"]
         agree = len(badges) == 4

@@ -19,6 +19,17 @@ _server.err.log
 scripts/_smoke_tmp/
 data/*.bak-*
 data/*.tmp
+data/calib_camera_params.json
+data/submit_members.json
+提交区/
+
+# 资料库：按 A/B/C 三人分工的种子资料（docx/pdf/pptx 二进制，本机保留、走共享目录，不进 Git；README 仍入库）
+资料库/**/*.docx
+资料库/**/*.pdf
+资料库/**/*.pptx
+资料库/**/*.doc
+资料库/**/*.xls
+资料库/**/*.xlsx
 
 # content/ 是手写层，唯一真源；里面自动生成的中间产物不进 Git
 content/_gen/

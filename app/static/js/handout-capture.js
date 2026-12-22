@@ -61,7 +61,7 @@
     var btnStart = $('#cap-svc-start-' + labId, host);
     var btnReload = $('#cap-svc-reload-' + labId, host);
     var frame = $('#cap-frame-' + labId, host);
-    var url = 'http://' + location.hostname + ':8321';
+    var url = window.CAPTURE_ORIGIN;
 
     function say(text, kind) {
       if (!stEl) return;
@@ -138,7 +138,7 @@
 
   /* 采集台内嵌 iframe 的「① 拍照 / ② 内外参标定 / ③ 轨迹追踪」切换。 */
   function wireFrameTabs(host, labId, defaultTab) {
-    var box = 'http://' + location.hostname + ':8321';
+    var box = window.CAPTURE_ORIGIN;
     var fr = $('#cap-frame-' + labId, host);
     var tCap = $('#cap-tab-cap-' + labId, host), tProc = $('#cap-tab-proc-' + labId, host),
         tTraj = $('#cap-tab-traj-' + labId, host);

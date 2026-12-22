@@ -35,7 +35,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 **代码已按职责拆开（2026-12-02），改之前先确认落点**
 
 - 后端接口在 `app/api_*.py`（每个末尾一个 `register(app)`，由 `app/server.py` 按序调一次），共享工具与常量在 `app/common.py`
-- 前端 `index.html` 的标签顺序就是加载顺序：CSS 层叠、JS 普通脚本靠先后建全局名 —— 换序会白屏，新文件要插在依赖它之前；检查脚本的主入口只留 `main()`，规则在同目录的 `smoke_*` / `layout_*` / `labs_*` 里
+- 前端 `index.html` 的标签顺序就是加载顺序：CSS 层叠、JS 普通脚本靠先后建全局名 —— 换序会白屏，新文件要插在依赖它之前；检查脚本的主入口只留 `main()`，规则在同目录的 `layout_*` / `labs_*` 里
 
 **手写层 / 生成层（改 `content/**` 或 `data/*.json` 后必跑）**
 
@@ -45,9 +45,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 
 **引擎 / 前端（改抽取器、评分器或 `app/static/**` 后必跑）**
 
-- 讲义抽取核对：`.venv/Scripts/python.exe scripts/check_teacher_recall.py --handout handouts/2026-10-07/机器视觉-讲义01.md`
-- 教师端核对：`.venv/Scripts/python.exe scripts/check_teacher.py`
-- 复述评分器：`.venv/Scripts/python.exe scripts/test_learn.py`
+- 角点识别核心：`.venv/Scripts/python.exe scripts/test_corner.py`（合成棋盘格，不启服务）
 - 语法：`.venv/Scripts/python.exe -m py_compile app/*.py scripts/*.py`、`node --check app/static/js/*.js`
 
 **需要真浏览器（本机 Edge + `scripts/cdp.js`）**：`layout_regression.py`（布局回归）、`perf_check.py`（首屏耗时预算）、`shot_ui.py`（截图）。这几条要先手动起服务与无头浏览器，跑法见各自 docstring。
@@ -57,6 +55,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 - `.venv/Scripts/python.exe scripts/test_process.py` —— 采集台的**数据处理页**（8321 /process）与相机标定页的
   单入口/徽标/照片分组。没在跑就自己起 8321 与 8770，在跑就复用（用户的服务不连坐）。**改了
   `采集台/process_page.html`、`采集台/process_api.py` 或标定页的入口与徽标，必须跑这个。**
+- `scripts/test_library.py`（资料库页签/文件夹/侧栏拍照按钮，自起 8101 隔离数据根）与 `scripts/test_ui_fixes.py`（2026-12-22 修复回归，8102）—— 都自己起服务与浏览器，跑完关掉。
 
 **放映版幻灯片（改 `handouts/*/…/pages/**` 或 `slides-build/**` 后必跑）**
 

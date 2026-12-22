@@ -8,52 +8,11 @@
 from __future__ import annotations
 
 import json
-import os
 
 from fastapi.responses import Response
 
 import db
-from common import ROOT, _err
-
-
-# ---------------------------------------------------------------------------
-# 参数引用候选（前端「方案上传」表单里的可选列表）
-# ---------------------------------------------------------------------------
-
-def api_params_refs():
-    """参数引用候选：标定档案目录 + 已有上传记录里用过的值。
-    前端做成 datalist —— 可选、也可手填，不给学生"该填什么"的黑洞。"""
-    out, seen = [], set()
-
-    def add(v):
-        v = (v or "").strip()
-        if v and v not in seen:
-            seen.add(v)
-            out.append(v)
-
-    # 1) 扫描 records 目录（数据包模板里约定的标定档案位置）
-    for base in (os.path.join(ROOT, "records"),
-                 os.path.join(ROOT, "DIC课设数据包模板", "01-calibration", "records")):
-        if os.path.isdir(base):
-            for fn in sorted(os.listdir(base)):
-                if fn.lower().endswith(".json"):
-                    add(f"records/{fn}")
-    # 2) 已经用过的不重复列
-    conn = db.connect()
-    for r in conn.execute(
-            "SELECT DISTINCT params_ref FROM upload_log WHERE params_ref <> '' LIMIT 50"):
-        add(r["params_ref"])
-    return {
-        "refs": out,
-        "scanned": ["records/", "DIC课设数据包模板/01-calibration/records/"],
-        "hint": "还没有档案就先手填一个路径（如 records/2026-09-28_studio-pc.json），"
-                "它只是引用标签，不要求文件此刻已存在。",
-    }
-
-
-# 「结果上传 / 协同同步 / 冲突台账」的处理函数已删除（2026-12-03）：
-# 共享方式只保留「发 exe + 发 zip」。这些函数从未在 register() 里挂过路由，
-# 前端也没有入口，属于纯死代码。
+from common import _err
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +27,6 @@ def api_params_refs():
 FEEDBACK_PERSONAS = ("sprint", "fragment", "newbie", "scholar", "cross", "rush",
                      "teacher", "unknown")
 FEEDBACK_FRICTIONS = ("误触", "找不到", "慢", "看不懂", "打断", "")
-FEEDBACK_STATUS = ("new", "triaged", "fixed", "wontfix")
 
 
 def api_feedback_add(payload: dict):
@@ -148,29 +106,7 @@ def api_feedback_list(limit: int = 200, status: str = "", fmt: str = ""):
     return rows
 
 
-def api_feedback_status(fid: int, payload: dict):
-    """改一条反馈的处理状态：new → triaged → fixed / wontfix。
-
-    要求写 `note`：不写一句"为什么这么处理"，三个月后没人知道当时为什么跳过它
-    （和项目里"改资料必须留台账"是同一条纪律）。
-    """
-    st = (payload.get("status") or "").strip()
-    if st not in FEEDBACK_STATUS:
-        raise _err(400, "status 不在允许的范围里", "只能是 %s 之一" % " / ".join(FEEDBACK_STATUS))
-    note = (payload.get("note") or "").strip()
-    if st in ("fixed", "wontfix") and not note:
-        raise _err(400, "标记为 %s 时缺一句处理说明" % st, "请写一句当时为什么这样处理（三个月后还看得懂的那种）")
-    with db.tx() as conn:
-        cur = conn.execute("UPDATE feedback SET status=?, note=? WHERE id=?",
-                           (st, note[:500], fid))
-        if cur.rowcount == 0:
-            raise _err(404, "反馈不存在", "它可能已被删除；请刷新讲课台的反馈列表后重试")
-    return {"ok": True, "id": fid, "status": st}
-
-
 def register(app) -> None:
     """把本模块的接口挂到 app 上 —— server.py 里只调用一次。"""
-    app.get("/api/params-refs")(api_params_refs)
     app.post("/api/feedback")(api_feedback_add)
     app.get("/api/feedback")(api_feedback_list)
-    app.post("/api/feedback/{fid}/status")(api_feedback_status)

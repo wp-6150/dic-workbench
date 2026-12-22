@@ -101,7 +101,7 @@
     if (meta.calib) {
       return h + '<div id="calib-box-' + expId + '"><div class="empty sm">读取中…</div></div>';
     }
-    var box = 'http://' + location.hostname + ':8321';
+    var box = window.CAPTURE_ORIGIN;
     if (expId === 'lab3') {
       h += '<div class="card"><div class="card-h"><h2>双目标定工具</h2><span class="spacer"></span>'
         + '<span class="badge muted">采集台 · 数据处理</span></div><div class="card-b">'

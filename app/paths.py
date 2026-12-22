@@ -75,6 +75,8 @@ def seed_writable_dir() -> list[str]:
             continue
         os.makedirs(dst_root, exist_ok=True)
         for name in os.listdir(src_root):
+            if label == "data" and name == "settings.json":
+                continue          # 同步位置是本机设置，不随种子拷给别的数据根
             src = os.path.join(src_root, name)
             dst = os.path.join(dst_root, name)
             if os.path.exists(dst):

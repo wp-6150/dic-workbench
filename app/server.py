@@ -4,11 +4,10 @@
 
 接口按主题拆在 app/ 下的同级模块里（2026-12-03 拆的：两千行单文件会让"一个文件看完全部接口"失效）：
   common.py     共用工具与运行期常量（错误口径 _err / 资料层读写 / 行转换 / 台账）
-  api_base.py   健康检查、bootstrap、总览          api_labs.py    实验增删改查与导入导出
+  api_base.py   健康检查、bootstrap               api_labs.py    实验增删改查与导入导出
   bootstrap.py  启动期灌数据（labs.json / handouts）
-  api_sync.py   参数引用候选 + 用户反馈          api_export.py  交付包导出
-  api_drafts.py 讲义与名词卡草稿与发布             api_tasks.py   任务看板与内容台账
-  api_learn.py  复述评分 / 学习进度 / 讲义正文      pages.py       页面路由 + favicon + 404
+  api_sync.py   用户反馈                        api_export.py  交付包导出
+  api_learn.py  讲义正文 / 线代正文               pages.py       页面路由 + favicon + 404
   api_export_photos.py  照片与实验数据打包 zip（发给同学用）
   api_corner.py / api_calib_params.py / api_library.py / api_settings.py  角点识别 / 相机参数 / 资料库（A/B/C）/ 同步位置
 每个模块都有 register(app)，由本文件调用一次；这里只剩 app 创建、中间件、各模块注册、
@@ -49,7 +48,6 @@ import paths  # noqa: E402  （同目录的 app/paths.py：只读资源 vs 可�
 
 # 拆分后的同级模块：server.py 只负责创建与挂载，模块之间单向依赖 common / db / seed / paths。
 import api_base  # noqa: E402
-import api_drafts  # noqa: E402
 import api_export  # noqa: E402
 import api_labs  # noqa: E402
 import api_report  # noqa: E402
@@ -60,12 +58,11 @@ import api_settings  # noqa: E402
 import api_learn  # noqa: E402
 import api_sync  # noqa: E402
 import api_update  # noqa: E402
-import api_tasks  # noqa: E402  （任务/台账的处理函数，拆分前就没有挂路由，这里照样不挂）
 import api_export_photos  # noqa: E402
 import pages  # noqa: E402
 from bootstrap import _bootstrap_handouts, _bootstrap_labs  # noqa: E402
 from lab_migrate import ensure_four_labs  # noqa: E402
-from common import DATA, DEFAULT_UPLOAD_TYPES, HANDOUTS, OUT, STATIC, UPLOADS  # noqa: E402
+from common import DATA, HANDOUTS, OUT, STATIC, UPLOADS  # noqa: E402
 from common import _read_json  # noqa: E402
 
 
@@ -97,7 +94,6 @@ api_settings.register(app)
 api_sync.register(app)
 api_export.register(app)
 api_export_photos.register(app)
-api_drafts.register(app)
 api_learn.register(app)
 api_update.register(app)
 pages.register(app)
@@ -152,8 +148,6 @@ def main():
         _read_json(f"pipeline-{_pid.lower()}.json",
                    {"part": _pid, "steps": _seed.DEFAULT_FLOWS[_pid]})
     _read_json("terms.json", _seed.DEFAULT_TERMS)
-    _read_json("animations.json", _seed.DEFAULT_ANIMATIONS)
-    _read_json("upload_types.json", DEFAULT_UPLOAD_TYPES)
     _bootstrap_labs()
     ensure_four_labs()
     _bootstrap_handouts()

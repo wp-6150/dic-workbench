@@ -10,15 +10,14 @@
     var n = Number(v);
     return isFinite(n) ? n.toFixed(nd == null ? 3 : nd) : String(v);
   }
-  var ACCEPT = '.jpg,.jpeg,.png,.bmp,.tif,.tiff,.webp';
-  var state = { files: [], result: null, busy: false };
+  var state = { files: [], result: null, busy: false, exts: [] };
 
   function html() {
     return '<div class="card"><div class="card-h"><h2>棋盘格角点识别</h2>'
       + '<span class="spacer"></span></div>'
       + '<div class="card-b">'
       + '<div class="row" style="flex-wrap:wrap;align-items:center;gap:10px">'
-      + '<input type="file" id="cv-files" multiple accept="' + ACCEPT + '">'
+      + '<input type="file" id="cv-files" multiple accept="">'
       + '<label class="btn sm" style="margin:0">选择文件夹<input type="file" id="cv-folder" webkitdirectory multiple style="display:none"></label>'
       + '<span class="tiny muted" id="cv-file-msg"></span></div>'
       + '<div class="grid g2 mt3">'
@@ -51,7 +50,7 @@
     for (var i = 0; i < files.length; i++) {
       var name = files[i].name || '';
       var ext = (name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
-      if (ACCEPT.indexOf(ext) >= 0) list.push(files[i]);
+      if (!state.exts.length || state.exts.indexOf(ext) >= 0) list.push(files[i]);
     }
     state.files = list;
     showFiles(root);
@@ -127,8 +126,7 @@
     ];
     try {
       var labs = await fetch('/api/labs', { cache: 'no-store' }).then(function (r) { return r.json(); });
-      var lab = labs.find(function (l) { return (l.tags || []).indexOf('lab1') >= 0; })
-        || labs.find(function (l) { return (l.name || '').indexOf('角点识别') >= 0; });
+      var lab = (window.HDINT && HDINT.findLab) ? HDINT.findLab(labs, 'lab1') : null;
       if (!lab) {
         var meta = { part: 'A', name: '实验一：角点识别',
           goal: '用一组棋盘格照片检出内角点（亚像素），得到每张的检出情况与角点像素坐标。',
@@ -137,7 +135,7 @@
         var cr = await fetch('/api/labs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta) });
         if (!cr.ok) throw new Error('先建实验记录失败');
         labs = await fetch('/api/labs', { cache: 'no-store' }).then(function (r) { return r.json(); });
-        lab = labs.find(function (l) { return (l.tags || []).indexOf('lab1') >= 0; });
+        lab = (window.HDINT && HDINT.findLab) ? HDINT.findLab(labs, 'lab1') : null;
       }
       if (!lab) throw new Error('找不到实验一记录');
       var payload = { part: lab.part || 'A', name: lab.name, goal: lab.goal || '', method: lab.method || '',
@@ -210,9 +208,15 @@
   function mount(host, expId) {
     var root = host.querySelector('#corner-box-' + expId);
     if (!root) return;
-    state = { files: [], result: null, busy: false };
+    state = { files: [], result: null, busy: false, exts: [] };
     root.innerHTML = html();
     bind(root);
+    /* 支持哪些图片格式只认后端一处（corner_core.IMAGE_EXTS，经 /api/corner/health 给出） */
+    fetch('/api/corner/health').then(function (r) { return r.json(); }).then(function (d) {
+      state.exts = (d && d.exts) || [];
+      var inp = root.querySelector('#cv-files');
+      if (inp && state.exts.length) inp.setAttribute('accept', state.exts.join(','));
+    }).catch(function () { });
   }
 
   window.CORNERVIEW = { mount: mount };

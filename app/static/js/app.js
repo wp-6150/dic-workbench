@@ -1,6 +1,6 @@
 /* ==========================================================================
    app.js —— DIC 课设工作台前端（原生 JS，无依赖）
-   信息架构：总览（整个课设）→ A / B / C 三部分（各含 流程 / 名词 / 实验）→ 工具
+   位置：辅助函数 / 状态 / 路由 / 启动加载
    ========================================================================== */
 'use strict';
 
@@ -25,26 +25,6 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const nl2br = (s) => esc(s).replace(/\n/g, '<br>');
-/* 分数显示：0.667 → 0.67，1 → 1，缺失 → ''（不在页面上留空框） */
-const fmtScore = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : (v == null ? '' : String(v)));
-/* 富文本：有 LTX 用它的 rich（**粗体** / `代码`），没有就退回纯转义 */
-const rich = (s) => (window.LTX ? LTX.rich(s) : nl2br(s));
-/* 公式渲染：LTX 出错时退回 LaTeX 源码文本，保证内容永不丢 */
-function renderFormula(tex) {
-  if (!window.LTX) return esc(tex);
-  /* 剥掉 $ 定界符：数据层两种写法都存在 —— data/terms.json 存 `$$…$$`（手写层
-     照 markdown 习惯写的），data/code_refs.json 存裸 TeX。LTX.render 只吃 TeX，
-     不剥的话页面上会明晃晃地显示 `$$`。踩过的坑（迭代21）：这个缺陷一直存在，
-     但 check_formulas.js 只查「剥掉标签后有没有残留反斜杠」，`$$` 不含反斜杠，
-     整条闸门看不见它。 */
-  const raw = String(tex == null ? '' : tex).trim()
-    .replace(/^\$\$([\s\S]*)\$\$$/, '$1')
-    .replace(/^\$([\s\S]*)\$$/, '$1');
-  try { return LTX.render(raw); }
-  catch (e) { console.warn('公式渲染失败，退回源码：', e); return esc(raw); }
-}
-
 function toast(msg, kind) {
   const w = $('#toast-wrap');
   const d = document.createElement('div');
@@ -57,54 +37,9 @@ function toast(msg, kind) {
 /* chapter-nav.js 在 IIFE 外，需要复用这一条提示，不另写一套 toast。 */
 window.toast = toast;
 
-/* 复制一段文本（迭代09 · UX-09-02）。
-   为什么不能直接用 navigator.clipboard：同学用的是 http://10.161.x.x:8770，
-   **非安全上下文**下 navigator.clipboard 直接是 undefined —— 恰恰在最需要它的手机上会静默失效。
-   所以先试新 API，再退到临时 textarea + execCommand；两条都不行就说清楚"请长按地址复制"。 */
-function copyText(text, btn) {
-  const done = () => toast('已复制：' + text, 'ok');
-  const fallback = () => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
-      document.body.appendChild(ta);
-      ta.select();
-      ta.setSelectionRange(0, text.length);
-      const ok = document.execCommand('copy');
-      ta.remove();
-      ok ? done() : toast('这个浏览器不让自动复制 —— 请长按上面的地址复制', 'warn');
-    } catch (e) {
-      toast('这个浏览器不让自动复制 —— 请长按上面的地址复制', 'warn');
-    }
-  };
-  if (btn) { btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 900); }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(fallback);
-  } else {
-    fallback();
-  }
-}
 
-/* ------------------------------------------------------------- 状态 */
 const PARTS = ['A', 'B', 'C'];
-const STATE = {
-  course: null, flows: {}, terms: [], upload_types: [],
-  labs: [],
-  handouts: [], drafts: [], tasks: [], audit: [],
-  labFilter: {}, labQuery: {}, termGroup: {},
-  /* 总览实时状态 */
-  overview: null, navFold: false,
-  /* 迭代10：名词解释的离线交互动画规格（资料层，走 bootstrap 出口）+ 讲义筛选态 */
-  animations: null, docsFilter: 'all',
-  /* 迭代11：讲义配图（资料层）+ 配图筛选态 */
-  figures: { items: [] }, figFilter: 'all',
-  /* 迭代15：真人反馈（不在 bootstrap 里，按需拉） */
-  feedback: [],
-  /* 「我的实验」页的筛选态（跨部分，所以不放进 labFilter/labQuery） */
-  mineQuery: '', mineOnly: 'all', mineView: false,
-};
+const STATE = { course: null, flows: {}, terms: [], labs: [], navFold: false };
 /* 2026-12-07：其它分片（handout-read.js 的「这一节的名词」、handout-lab.js 回写实验）
    一直按 window.STATE 取状态，而 STATE 只是本文件的顶层 const、挂不到 window 上，
    于是名词块永远拿到空数组、71 张卡在正文里一张都不显示。这里显式暴露一次；
@@ -117,6 +52,8 @@ const PART_LABEL = {
   C: '变形后处理与系统封装',
 };
 const PART_SHORT = { A: '标定与三维重建', B: '2D-DIC 引擎', C: '后处理与封装' };
+/* 采集台（拍照程序）的地址：前端唯一出处；后端端口在 capture_service.PORT */
+window.CAPTURE_ORIGIN = 'http://' + location.hostname + ':8321';
 
 const VIEWS = {
   /* 界面上真实存在的视图（2026-12-22）：讲义 / 线代 是资料库里的两个页签，共用 v-library 这块主区；
@@ -131,30 +68,6 @@ const VIEWS = {
   overview: ['总览', ''],
 };
 
-const STATUS_LABEL = {
-  planned: '未开展', running: '进行中', done: '已完成',
-  blocked: '受阻', dropped: '已放弃',
-};
-const STATUS_BADGE = {
-  planned: 'muted', running: 'warn', done: 'ok', blocked: 'danger', dropped: 'muted',
-};
-const STEP_STATE = {
-  todo: ['待办', 'muted'], doing: ['进行中', 'warn'],
-  done: ['已完成', 'ok'], blocked: ['受阻', 'danger'], na: ['不适用', 'muted'],
-};
-
-/* A 部分的验收线：工作台与毕设标准的唯一接口 */
-const ACCEPT_LINES = [
-  ['重投影误差 RMS',  'rms_px < 0.3',       '内参质量底线'],
-  ['fx 与 fy 一致性', '|fx−fy|/fx < 1%',    '像元方形度'],
-  ['单张图突刺',       '< 2× 均值',          '剔除异常图'],
-  ['角点抖动',        '< 0.05 px',          '亚像素稳定性'],
-  ['标定板覆盖度',     '多帧累计 > 90%',     '口径为累计覆盖，非单帧面积占比'],
-  ['fx 重复性',       'σ_fx < 0.5%',        '多次标定的一致度'],
-  ['Python ↔ MATLAB', '内参差 < 1%',        '双实现对标'],
-  ['三角化 3D 点误差', '< 0.001 m',          'A 子系统验收指标'],
-];
-
 /* ============================================================ 路由 */
 /* 默认视图只有这一处真源。以前 route() 写 '#handout'、handout.js 的自动翻节却写
    (location.hash || '')，用户直接打开根 URL（无 #）时两者不一致：页面显示讲义，
@@ -165,15 +78,18 @@ const DEFAULT_VIEW = 'handout';
    返回的是**归一之后**的视图名，route() 与 currentView() 共用这一处，不各猜一遍。 */
 const VIEW_ALIAS = { calib: 'lab2' };
 function canonView(v) { return VIEW_ALIAS[v] || v; }
-function currentView() {
-  const raw = (location.hash || '').slice(1);
-  if (!raw) return DEFAULT_VIEW;
-  let cv = raw.split('!')[0];
-  /* 与 route() 同一套归一：裸锚点（#L07 / #sec-1.1 …）先归回它所属的视图，未知视图回落默认 */
+/* 视图名归一：裸锚点（#L07 / #sec-…）归回所属视图、别名归一、未知回落默认。route() 与 currentView() 共用这一处。 */
+function normalizeView(v) {
+  let cv = String(v || '');
   if (/^L[0-9]{2}/.test(cv)) cv = 'algebra';
   else if (/^sec-|^sub-|^fig-|^term-/.test(cv)) cv = 'handout';
   cv = canonView(cv);
-  if (!VIEWS[cv]) cv = DEFAULT_VIEW;
+  return VIEWS[cv] ? cv : DEFAULT_VIEW;
+}
+function currentView() {
+  const raw = (location.hash || '').slice(1);
+  if (!raw) return DEFAULT_VIEW;
+  const cv = normalizeView(raw.split('!')[0]);
   /* #library 是资料库的外壳：正在看讲义 / 线代页签时，翻节与高亮要知道是哪一本 */
   if (cv === 'library' && window.LIBVIEW && window.LIBVIEW.activeTab) {
     const t = window.LIBVIEW.activeTab();
@@ -194,10 +110,7 @@ function route() {
   /* 锚点被浏览器写进 hash 时（#sub-3.6.3 / #L07），它不是视图名：
      原来这里对 const v 再赋值会抛 Assignment to constant variable（点子节交叉引用
      必现，页面卡在「读取中…」），改成 let 并按锚点种类归回正确视图。 */
-  if (/^L\d{2}/.test(v)) v = 'algebra';
-  else if (/^sec-|^sub-|^fig-|^term-/.test(v)) v = 'handout';
-  v = canonView(v);
-  if (!VIEWS[v]) v = DEFAULT_VIEW;
+  v = normalizeView(v);
   /* 2026-12-22：讲义、线代并入资料库，是资料库里的两个页签；主区只亮 v-library 这一块。 */
   const domV = (v === 'handout' || v === 'algebra') ? 'library' : v;
   const prevOn = document.querySelector('.view.on');
@@ -222,11 +135,6 @@ function route() {
   }
   if (v === 'overview') renderOverview();
 
-  /* 切到名词解释页时必须显式重画一次画布（迭代10 智能审查发现的真问题）：
-     boot() 的顺序是 route() → load()，所以从默认的 #overview 进来时，renderTerms 是在
-     display:none 里跑的 —— canvas.clientWidth 为 0，paint() 直接 return，整块画布会是空白，
-     只有刷新到 #a-terms 才画得出来。放在 rAF 里是因为要等 .on 类生效、拿到真实宽度。 */
-  if (window.ANIM) requestAnimationFrame(() => ANIM.repaint());
 }
 window.addEventListener('hashchange', route);
 
@@ -234,17 +142,7 @@ window.addEventListener('hashchange', route);
 async function load() {
   try {
     const d = await API.bootstrap();
-    Object.assign(STATE, {
-      course: d.course, flows: d.flows || {}, terms: d.terms || [],
-      upload_types: d.upload_types || [],
-      labs: d.labs || [],
-      handouts: d.handouts || [], drafts: d.drafts || [], tasks: d.tasks || [],
-      animations: d.animations || null,
-      figures: d.figures || { items: [] },
-      codeRefs: (d.code_refs && d.code_refs.items) || [],
-    });
-    /* 动画规格交给播放器（本地代码，不发任何请求） */
-    if (window.ANIM) ANIM.setData(STATE.animations);
+    Object.assign(STATE, { course: d.course, flows: d.flows || {}, terms: d.terms || [], labs: d.labs || [] });
     $('#db-stat').textContent = `${STATE.labs.length} 实验`;
     /* 名词卡随 bootstrap 一起到达，但讲义可能已经先渲染完（route() 在 load() 之前跑），
        那一次拿到的是空数组，「这一节的名词」整块不会出现。这里只补缺的块：

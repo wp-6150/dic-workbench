@@ -1,5 +1,5 @@
 {
- "route_count": 56,
+ "route_count": 45,
  "routes": {
   "/api/algebra": [
    200,
@@ -40,68 +40,6 @@
   "/api/bootstrap": [
    200,
    {
-    "animations": {
-     "items": {
-      "t02": {
-       "control": {
-        "label": "string",
-        "max": "number",
-        "min": "number",
-        "step": "number",
-        "unit": "string",
-        "value": "number"
-       },
-       "foot": "string",
-       "kind": "string",
-       "lead": "string",
-       "note": "string",
-       "predict": {
-        "a": "string",
-        "q": "string"
-       },
-       "title": "string"
-      },
-      "t03": {
-       "control": {
-        "label": "string",
-        "max": "number",
-        "min": "number",
-        "step": "number",
-        "unit": "string",
-        "value": "number"
-       },
-       "foot": "string",
-       "kind": "string",
-       "lead": "string",
-       "note": "string",
-       "predict": {
-        "a": "string",
-        "q": "string"
-       },
-       "title": "string"
-      }
-     },
-     "note": "string",
-     "schema": "number"
-    },
-    "code_refs": {
-     "count": "number",
-     "items": [
-      {
-       "code": "string",
-       "file": "string",
-       "formula": "string",
-       "func": "string",
-       "name": "string",
-       "section": "string",
-       "src": "string",
-       "what": "string"
-      }
-     ],
-     "note": "string",
-     "schema": "number"
-    },
-    "conflicts": [],
     "course": {
      "final": "string",
      "interfaces": [
@@ -122,30 +60,6 @@
       }
      ],
      "title": "string"
-    },
-    "drafts": [],
-    "figures": {
-     "items": [
-      {
-       "bytes": "number",
-       "caption": "string",
-       "chapter": "string",
-       "file": "string",
-       "h": "number",
-       "id": "string",
-       "label": "string",
-       "part": "string",
-       "section": "string",
-       "seq": "number",
-       "src": "string",
-       "terms": [],
-       "w": "number"
-      }
-     ],
-     "note": "string",
-     "schema": "number",
-     "source": "string",
-     "source_sha256": "string"
     },
     "flows": {
      "A": [
@@ -188,7 +102,6 @@
       }
      ]
     },
-    "handouts": [],
     "labs": [
      {
       "created_at": "string",
@@ -216,9 +129,6 @@
       "updated_at": "string"
      }
     ],
-    "server_time": "string",
-    "syncs": [],
-    "tasks": [],
     "terms": [
      {
       "chapter": "string",
@@ -235,18 +145,7 @@
       "section": "string",
       "term": "string"
      }
-    ],
-    "upload_types": [
-     {
-      "desc": "string",
-      "ext": [
-       "string"
-      ],
-      "id": "string",
-      "name": "string"
-     }
-    ],
-    "uploads": []
+    ]
    }
   ],
   "/api/calib-params": [
@@ -350,44 +249,6 @@
   "/api/feedback": [
    200,
    []
-  ],
-  "/api/guide": [
-   200,
-   {
-    "guide": {
-     "chapters": [
-      {
-       "books": [
-        {
-         "done": "number",
-         "intro": "string",
-         "no": "number",
-         "sections": [
-          "deep"
-         ],
-         "title": "string",
-         "total": "number"
-        }
-       ],
-       "done": "number",
-       "id": "string",
-       "part": "string",
-       "percent": "number",
-       "placeholder": "string",
-       "source": "string",
-       "title": "string",
-       "total": "number"
-      }
-     ],
-     "generated_at": "string",
-     "schema": "string"
-    },
-    "rows": [],
-    "stats": {
-     "read": "number",
-     "sections": "number"
-    }
-   }
   ],
   "/api/handout": [
    200,
@@ -550,19 +411,6 @@
    200,
    []
   ],
-  "/api/learn/records": [
-   200,
-   {
-    "mastery": [],
-    "rows": [],
-    "stats": {
-     "cards": "number",
-     "mastered": "number",
-     "mastered_cards": "number",
-     "total": "number"
-    }
-   }
-  ],
   "/api/library": [
    200,
    {
@@ -606,72 +454,6 @@
       "msg": "string",
       "type": "string"
      }
-    ]
-   }
-  ],
-  "/api/overview": [
-   200,
-   {
-    "activity": [],
-    "capabilities": {
-     "conflict_open": "number",
-     "draft_pending": "number",
-     "lab_blocked": "number",
-     "lab_doing": "number",
-     "lab_total": "number",
-     "sample_active": "number",
-     "task_doing": "number",
-     "task_open": "number",
-     "upload_total": "number"
-    },
-    "next_step": "null",
-    "owners": {
-     "未指派": "number"
-    },
-    "parts": {
-     "A": {
-      "labs": "number",
-      "labs_blocked": "number",
-      "labs_done": "number",
-      "labs_running": "number",
-      "steps_blocked": "number",
-      "steps_doing": "number",
-      "steps_done": "number",
-      "steps_total": "number"
-     },
-     "B": {
-      "labs": "number",
-      "labs_blocked": "number",
-      "labs_done": "number",
-      "labs_running": "number",
-      "steps_blocked": "number",
-      "steps_doing": "number",
-      "steps_done": "number",
-      "steps_total": "number"
-     },
-     "C": {
-      "labs": "number",
-      "labs_blocked": "number",
-      "labs_done": "number",
-      "labs_running": "number",
-      "steps_blocked": "number",
-      "steps_doing": "number",
-      "steps_done": "number",
-      "steps_total": "number"
-     }
-    },
-    "reviews": [],
-    "server_time": "string",
-    "task_owners": {}
-   }
-  ],
-  "/api/params-refs": [
-   200,
-   {
-    "hint": "string",
-    "refs": [],
-    "scanned": [
-     "string"
     ]
    }
   ],

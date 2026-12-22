@@ -23,8 +23,7 @@ from contextlib import contextmanager
 import paths as _paths
 
 ROOT = _paths.APP_ROOT                      # 可写数据所在目录（打包后 = exe 旁边）
-# 记录库路径。默认就是项目根的 dic.db；`scripts/smoke_api.py` 用 DIC_DB_PATH
-# 指向临时文件，好处是**跑端到端自检不会往真库里留下测试数据**。
+# 记录库路径。默认就是项目根的 dic.db；自检脚本可用 DIC_DB_PATH 指向临时文件（不碰真记录）。
 DB_PATH = os.environ.get("DIC_DB_PATH") or _paths.DB_PATH
 
 _local = threading.local()

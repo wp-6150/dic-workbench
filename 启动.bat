@@ -50,7 +50,17 @@ if not exist "%PY%" (
   echo [ok] 依赖就绪。
 )
 
-"%PY%" "%~dp0app\server.py" --host 127.0.0.1 %*
+rem 优先用基础 Python（.venv\pyvenv.cfg 里的 home）直接跑工作台，PYTHONPATH 指到 .venv 的依赖：
+rem Microsoft Store 版 Python 的 .venv 启动器本机写不了 OneDrive 文件夹里的资料库，基础解释器可以。
+set "BASEPY="
+for /f "tokens=1,* delims==" %%a in ('findstr /b /c:"home = " "%~dp0.venv\pyvenv.cfg" 2^>nul') do set "BASEPY=%%b"
+if defined BASEPY for /f "tokens=*" %%c in ("%BASEPY%") do set "BASEPY=%%c"
+if defined BASEPY if exist "%BASEPY%\python.exe" (
+  set "PYTHONPATH=%~dp0.venv\Lib\site-packages"
+  "%BASEPY%\python.exe" "%~dp0app\server.py" --host 127.0.0.1 %*
+) else (
+  "%PY%" "%~dp0app\server.py" --host 127.0.0.1 %*
+)
 set "RC=%ERRORLEVEL%"
 
 if not "%RC%"=="0" (

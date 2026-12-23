@@ -31,6 +31,11 @@
       title: '实验四 轨迹追踪', name: '实验四：轨迹追踪', tagName: '轨迹追踪',
       report: 'lab4.html', frameTab: 'traj', calib: false,
       summary: '轨迹会话 20261216T115205_R0L2：18 对，追踪板 7×4·18 mm；标定来源为合成双目 184459（基线 169.544 mm，立体 RMS 0.2912 px）；18/18 对追踪成功。整体位置误差 RMS 0.356 mm / 最大 0.908 mm；全部 476 个点三维偏差 RMS 0.413 mm / 最大 0.984 mm。完整数据见「结论」。'
+    },
+    lab5: {
+      title: '实验五 挠度对比', name: '实验五：挠度对比', tagName: '挠度对比',
+      report: 'lab5.html', frameTab: 'cap', calib: false, bridge: true,
+      summary: '还没有计算记录。到「工具」页选标定来源与试验会话、逐级填好表读数，点「计算对比」。'
     }
   };
 
@@ -47,7 +52,7 @@
     list = list || [];
     var byTag = list.filter(function (l) { return tagsOf(l).indexOf(expId) >= 0; });
     if (byTag.length) return byTag[0];
-    var prefix = { lab1: '实验一', lab2: '实验二', lab3: '实验三', lab4: '实验四' }[expId];
+    var prefix = { lab1: '实验一', lab2: '实验二', lab3: '实验三', lab4: '实验四', lab5: '实验五' }[expId];
     if (prefix) {
       var byName = list.filter(function (l) { return (l.name || '').indexOf(prefix) >= 0; });
       if (byName.length) return byName[0];
@@ -55,7 +60,7 @@
     if (expId === 'lab2') {
       var c = list.filter(function (l) {
         var t = tagsOf(l);
-        return t.indexOf('calib') >= 0 && t.indexOf('lab3') < 0 && t.indexOf('lab4') < 0;
+        return t.indexOf('calib') >= 0 && t.indexOf('lab3') < 0 && t.indexOf('lab4') < 0 && t.indexOf('lab5') < 0;
       });
       if (c.length) return c[0];
     }
@@ -95,6 +100,13 @@
   function toolsPaneHTML(expId, meta) {
     if (meta.corner) {
       return '<div id="corner-box-' + expId + '"><div class="empty sm">读取角点工具…</div></div>';
+    }
+    if (expId === 'lab5') {
+      return '<div id="bridge-box-lab5"><div class="empty sm">读取挠度对比工具…</div></div>'
+        + '<div class="card"><div class="card-h"><h2>拍照</h2><span class="spacer"></span><span class="badge muted">采集台 · 本机 8321</span></div>'
+        + '<div class="card-b"><div class="row" style="flex-wrap:wrap;align-items:center">'
+        + '<a class="btn sm primary" id="lab5-open-cap" href="' + window.CAPTURE_ORIGIN + '/" target="_blank" rel="noopener">打开采集台拍照（新窗口）</a>'
+        + '<span class="tiny muted">空载先拍第一对；之后每加一级、每卸一级各拍一对左右照片。拍完回到上面选这次会话。</span></div></div></div>';
     }
     var params = meta.calibParams ? '<div id="calib-params-box-' + expId + '"><div class="empty sm">读取相机参数…</div></div>' : '';
     var h = params + captureToolsHTML(expId);
@@ -284,6 +296,7 @@
       }
       if (meta.corner && window.CORNERVIEW) window.CORNERVIEW.mount(host, expId, lab);
       if (meta.calibParams && window.CALIBPARAMS) window.CALIBPARAMS.mount(host, expId);
+      if (meta.bridge && window.BRIDGE) window.BRIDGE.mount(host, expId, lab);
       wireContentEditors(expId, meta, content, host);
       if (!meta.corner) {
         wireFrameTabs(host, expId, meta.frameTab);

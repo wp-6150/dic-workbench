@@ -57,11 +57,11 @@ def entry_and_landing(c, note_errors):
     note_errors(res)
     st = json.loads(ev(res, "struct") or "{}")
     nav = st.get("nav") or []
-    c.add("侧栏实验区是四个独立入口（lab1 / lab2 / lab3 / lab4），旧 calib 入口已移除",
-          all(k in nav for k in ("lab1", "lab2", "lab3", "lab4")) and "calib" not in nav,
+    c.add("侧栏实验区是五个独立入口（lab1 ~ lab5），旧 calib 入口已移除",
+          all(k in nav for k in ("lab1", "lab2", "lab3", "lab4", "lab5")) and "calib" not in nav,
           "入口：%s" % nav)
-    c.add("四个实验各占一个视图（.lab-wrap[data-lab] = lab1 / lab2 / lab3 / lab4）",
-          st.get("wraps") == 4 and st.get("lab") == ["lab1", "lab2", "lab3", "lab4"],
+    c.add("五个实验各占一个视图（.lab-wrap[data-lab] = lab1 ~ lab5）",
+          st.get("wraps") == 5 and st.get("lab") == ["lab1", "lab2", "lab3", "lab4", "lab5"],
           "%s 个 / %s" % (st.get("wraps"), st.get("lab")))
     h1 = json.loads(ev(res, "h1") or "{}")
     c.add("实验二（#lab2）落在 v-lab2 且不空白",

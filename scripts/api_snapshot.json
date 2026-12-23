@@ -1,5 +1,5 @@
 {
- "route_count": 45,
+ "route_count": 48,
  "routes": {
   "/api/algebra": [
    200,
@@ -144,6 +144,32 @@
       "quiz": "string",
       "section": "string",
       "term": "string"
+     }
+    ]
+   }
+  ],
+  "/api/bridge/sessions": [
+   200,
+   {
+    "calibs": [
+     {
+      "baseline_mm": "number",
+      "cols": "number",
+      "created_at": "string",
+      "id": "string",
+      "rms_px": "number",
+      "rows": "number",
+      "square_mm": "number"
+     }
+    ],
+    "ok": "bool",
+    "sessions": [
+     {
+      "id": "string",
+      "n_pairs": "number",
+      "pairs": [
+       "string"
+      ]
      }
     ]
    }

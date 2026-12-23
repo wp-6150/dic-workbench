@@ -236,10 +236,10 @@ def main() -> int:
             {"op": "console"},
         ])
         e = json.loads(B.ev(res2, "entry") or "{}")
-        c.add("侧栏实验区有四个独立入口（lab1 / lab2 / lab3 / lab4），旧 calib 已移除",
-              all(k in (e.get("nav") or []) for k in ("lab1", "lab2", "lab3", "lab4"))
+        c.add("侧栏实验区有五个独立入口（lab1 ~ lab5），旧 calib 已移除",
+              all(k in (e.get("nav") or []) for k in ("lab1", "lab2", "lab3", "lab4", "lab5"))
               and "calib" not in (e.get("nav") or []), "侧栏=%s" % e.get("nav"))
-        c.add("四个实验各有一个 .lab-wrap[data-lab]", e.get("wraps") == ["lab1", "lab2", "lab3", "lab4"], "views=%s" % e.get("wraps"))
+        c.add("五个实验各有一个 .lab-wrap[data-lab]", e.get("wraps") == ["lab1", "lab2", "lab3", "lab4", "lab5"], "views=%s" % e.get("wraps"))
         c.add("#lab2 落到「实验二 · 单目标定」", e.get("view") == "v-lab2" and e.get("title") == "实验二 · 单目标定", "view=%s 标题=%s" % (e.get("view"), e.get("title")))
         c.add("#lab3 是独立的实验三页（不是实验二）", B.ev(res2, "alias") == "v-lab3", "view=%s" % B.ev(res2, "alias"))
         badges = e.get("badges") or []

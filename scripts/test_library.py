@@ -168,7 +168,7 @@ def main():
         tabs = init.get('tabs') or []
         c.add('资料库页签：讲义｜线代｜A/B/C（带全称）', len(tabs) == 5 and tabs[0] == '讲义' and tabs[1] == '线代' and tabs[2].startswith('A ') and tabs[3].startswith('B ') and tabs[4].startswith('C '), str(tabs))
         c.add('主区是资料库、A 页签文件面板打开', init.get('view') == 'v-library' and init.get('pane') == ['files'], str(init.get('pane')))
-        c.add('侧栏 6 项（总览/资料库/实验一~四），无三人提交区', init.get('nav') == ['overview', 'library', 'lab1', 'lab2', 'lab3', 'lab4'], str(init.get('nav')))
+        c.add('侧栏 7 项（总览/资料库/实验一~五），无三人提交区', init.get('nav') == ['overview', 'library', 'lab1', 'lab2', 'lab3', 'lab4', 'lab5'], str(init.get('nav')))
         ta = json.loads(ev(res, 'treeA') or '{}')
         c.add('A 分类渲染文件夹树与文件', ta.get('crumb', '').startswith('A-立体视觉标定与三维重建') and (ta.get('n') or 0) >= 2 and (ta.get('rows') or 0) >= 1, str(ta))
         al = json.loads(ev(res, 'toAlg') or '{}')

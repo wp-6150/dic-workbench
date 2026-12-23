@@ -46,6 +46,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 **引擎 / 前端（改抽取器、评分器或 `app/static/**` 后必跑）**
 
 - 角点识别核心：`.venv/Scripts/python.exe scripts/test_corner.py`（合成棋盘格，不启服务）
+- 挠度对比核心（实验五）：`.venv/Scripts/python.exe scripts/test_bridge.py`（合成双目 + 3 mm 棋盘格，不启服务；验相机挠度回到真值、差值与相对误差、Excel 导出）
 - 语法：`.venv/Scripts/python.exe -m py_compile app/*.py scripts/*.py`、`node --check app/static/js/*.js`
 
 **需要真浏览器（本机 Edge + `scripts/cdp.js`）**：`layout_regression.py`（布局回归）、`perf_check.py`（首屏耗时预算）、`shot_ui.py`（截图）。这几条要先手动起服务与无头浏览器，跑法见各自 docstring。
@@ -55,7 +56,7 @@ Issues 与 spec 都是 `.scratch/<feature-slug>/` 下的 markdown 文件 —— 
 - `.venv/Scripts/python.exe scripts/test_process.py` —— 采集台的**数据处理页**（8321 /process）与相机标定页的
   单入口/徽标/照片分组。没在跑就自己起 8321 与 8770，在跑就复用（用户的服务不连坐）。**改了
   `采集台/process_page.html`、`采集台/process_api.py` 或标定页的入口与徽标，必须跑这个。**
-- `scripts/test_library.py`（资料库页签/文件夹/侧栏拍照按钮，自起 8101 隔离数据根）与 `scripts/test_ui_fixes.py`（2026-12-22 修复回归，8102）—— 都自己起服务与浏览器，跑完关掉。
+- `scripts/test_library.py`（资料库页签/文件夹/侧栏拍照按钮，自起 8101 隔离数据根）与 `scripts/test_ui_fixes.py`（2026-12-22 修复回归，8102）、`scripts/test_bridge_ui.py`（实验五挠度对比页，自起 8103 隔离数据根 + 合成会话）—— 都自己起服务与浏览器，跑完关掉。
 
 **放映版幻灯片（改 `handouts/*/…/pages/**` 或 `slides-build/**` 后必跑）**
 
@@ -96,6 +97,7 @@ cd "handouts/2026-10-11/第三章-单目标定方法"
 | 实验页有编辑/删除入口、照片文件夹真建在磁盘上、张数按目录实时数、方案真落盘、删除可恢复、乱格式与超 50 MB 会被拒、同一文件只留一条记录 | `scripts/test_labs.py`（真浏览器 + 真数据库 22 条断言；用「把张数写死为 0」注入验证过会报红） |
 | 发出去的 zip 里照片/规格/采集台数据/说明得齐全；没照片时不许悄悄给个空包 | `scripts/test_export.py`（11 条；用「右相机照片不进包」注入验证过会报红），已并入 `accept.py` |
 | 全项目只许一份「怎么用」的说明，任何文档都不许写版本对比 | `scripts/check_docs.py`（只有 `使用说明.md` 能写操作步骤；「上一版/本版新增/版本区别」报红），已并入 `accept.py` |
+| 实验五挠度对比：合成双目下相机挠度回到真值、差值/相对误差按定义、Excel 可导出 | `scripts/test_bridge.py`（合成真值，不启服务）+ `scripts/test_bridge_ui.py`（真浏览器 17 条，8103 隔离） |
 
 > 这三个 skill 装在本机 `~/.dsh/skills`，但**不会自动运行**：
 > 没有任何东西会替你调用它们，只能靠这张表在收尾时逐条走一遍。

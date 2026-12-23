@@ -13,7 +13,7 @@
     if (view === 'handout') return renderHandout(anchor || HD.cur.hand);
     if (view === 'algebra') return renderAlgebra(anchor || HD.cur.alg);
     // 四个实验各自一页（旧地址 #calib 由 app.js 的 route() 归一为实验二 lab2）
-    if (view === 'lab1' || view === 'lab2' || view === 'lab3' || view === 'lab4') return renderLab(view);
+    if (view === 'lab1' || view === 'lab2' || view === 'lab3' || view === 'lab4' || view === 'lab5') return renderLab(view);
     return Promise.resolve();
   }
 

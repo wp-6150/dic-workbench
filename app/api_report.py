@@ -13,7 +13,7 @@ import re
 import paths
 from common import _err
 
-IDS = ('lab1', 'lab2', 'lab3', 'lab4')
+IDS = ('lab1', 'lab2', 'lab3', 'lab4', 'lab5')
 DEFAULT_DIR = os.path.join(paths.STATIC, 'report')
 CUSTOM_DIR = os.path.join(paths.APP_ROOT, '数据', '实验内容')
 PARTS = {
@@ -24,7 +24,7 @@ PARTS = {
 
 def _args(exp_id, part=None):
     if exp_id not in IDS:
-        raise _err(404, '没有这个实验', '只能是实验一至实验四（lab1 / lab2 / lab3 / lab4）')
+        raise _err(404, '没有这个实验', '只能是实验一至实验五（lab1 / lab2 / lab3 / lab4 / lab5）')
     if part is None:
         return None
     if part not in PARTS:

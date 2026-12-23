@@ -52,6 +52,7 @@ import api_export  # noqa: E402
 import api_labs  # noqa: E402
 import api_report  # noqa: E402
 import api_corner  # noqa: E402
+import api_bridge  # noqa: E402
 import api_calib_params  # noqa: E402
 import api_library  # noqa: E402
 import api_settings  # noqa: E402
@@ -61,7 +62,7 @@ import api_update  # noqa: E402
 import api_export_photos  # noqa: E402
 import pages  # noqa: E402
 from bootstrap import _bootstrap_handouts, _bootstrap_labs  # noqa: E402
-from lab_migrate import ensure_four_labs  # noqa: E402
+from lab_migrate import ensure_four_labs, ensure_five_labs  # noqa: E402
 from common import DATA, HANDOUTS, OUT, STATIC, UPLOADS  # noqa: E402
 from common import _read_json  # noqa: E402
 
@@ -88,6 +89,7 @@ api_base.register(app)
 api_labs.register(app)
 api_report.register(app)
 api_corner.register(app)
+api_bridge.register(app)
 api_calib_params.register(app)
 api_library.register(app)
 api_settings.register(app)
@@ -150,6 +152,7 @@ def main():
     _read_json("terms.json", _seed.DEFAULT_TERMS)
     _bootstrap_labs()
     ensure_four_labs()
+    ensure_five_labs()
     _bootstrap_handouts()
 
     print("=" * 62)

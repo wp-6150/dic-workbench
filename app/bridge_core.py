@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -71,6 +72,81 @@ def _fnum(v, label):
         raise ValueError("%s 不是有限数字" % label)
     return f
 
+
+def _brief(text, n=78):
+    s = str(text or "").strip()
+    m = re.search(r"平均重投影误差\s*([0-9.]+)\s*px（上限\s*([0-9.]+)\s*px）", s)
+    if m:
+        return "三角化平均重投影 %s px，上限 %s px" % (m.group(1), m.group(2))
+    return s if len(s) <= n else s[:n] + "…"
+
+
+def _reorder4(corners, cols, rows):
+    g = np.asarray(corners, dtype=np.float64).reshape(int(rows), int(cols), 2)
+    return [g.reshape(-1, 2), g[::-1, ::-1].reshape(-1, 2), g[::-1, :].reshape(-1, 2), g[:, ::-1].reshape(-1, 2)]
+
+
+def _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm):
+    """标定来源的外参与这次照片对不上时：左右内参仍用标定来源的（固定不动），
+    只用本次会话自己的成对照片重解 R、T（cv2.stereoCalibrate + CALIB_FIX_INTRINSIC）。
+    返回 (新的标定副本, 立体 RMS, 用上的对数)。"""
+    import copy
+    import cv2
+    tc, ts = _modules()
+    geo = ts.stereo_from_calib(calib)
+    KL, DL, KR, DR = geo["KL"], geo["DL"], geo["KR"], geo["DR"]
+    cli = tc._cli()
+    d = Path(session_dir)
+    pairs, _mode = cli.build_pairs(cli.list_images(str(d / "raw" / "left")),
+                                   cli.list_images(str(d / "raw" / "right")), [])
+    if not pairs:
+        raise ValueError("本次会话没有能配对的左右照片，解不出外参")
+    obj = cli.board_object_points(cols, rows, square_mm).astype(np.float32)
+    objs, img_l, img_r = [], [], []
+    prev_l, shape0 = None, None
+    for _key, lp, rp in pairs:
+        gl, gr = cli.imread_gray(str(lp)), cli.imread_gray(str(rp))
+        if gl is None or gr is None:
+            continue
+        rl, _ml = cli.detect_corners(gl, (cols, rows), "auto")
+        rr, _mr = cli.detect_corners(gr, (cols, rows), "auto")
+        if rl is None or rr is None or len(rl) != cols * rows or len(rr) != cols * rows:
+            continue
+        cand_l = _reorder4(rl, cols, rows)
+        left = cand_l[0] if prev_l is None else min(
+            cand_l, key=lambda c: float(np.median(np.linalg.norm(c - prev_l, axis=1))))
+        right = min(_reorder4(rr, cols, rows), key=lambda c: float((c - left).std(axis=0).sum()))
+        objs.append(obj)
+        img_l.append(np.ascontiguousarray(left, dtype=np.float32))
+        img_r.append(np.ascontiguousarray(right, dtype=np.float32))
+        prev_l = left
+        if shape0 is None:
+            shape0 = (int(gl.shape[1]), int(gl.shape[0]))
+    n = len(objs)
+    if n < 3:
+        raise ValueError("本次会话能同时检出 %d×%d 内角点的配对只有 %d 对（至少 3 对），解不出外参" % (cols, rows, n))
+    size = shape0
+    sz = calib.get("image_size") if isinstance(calib, dict) else None
+    if isinstance(sz, (list, tuple)) and len(sz) == 2:
+        try:
+            size = (int(sz[0]), int(sz[1]))
+        except (TypeError, ValueError):
+            pass
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 500, 1e-10)
+    s_rms, _, _, _, _, R, T, _, _ = cv2.stereoCalibrate(
+        objs, img_l, img_r, KL.copy(), DL.reshape(1, -1), KR.copy(), DR.reshape(1, -1), size,
+        flags=cv2.CALIB_FIX_INTRINSIC, criteria=crit)
+    R = np.asarray(R, dtype=np.float64)
+    T = np.asarray(T, dtype=np.float64).reshape(3)
+    s_rms = float(s_rms)
+    if not np.isfinite(s_rms) or s_rms > 1.0:
+        raise ValueError("用本次 %d 对照片重解外参的立体误差 %.2f px（超过 1.0 px），这些照片解不出可靠的外参" % (n, s_rms))
+    cal2 = copy.deepcopy(calib)
+    cal2["stereo"] = {"R": R.tolist(), "T_mm": T.tolist(), "baseline_mm": float(np.linalg.norm(T)),
+                      "rms_px": s_rms,
+                      "rel_rotation_deg": float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))),
+                      "used_pairs": [str(k) for k, _l, _r in pairs], "resolved_from_session": True}
+    return cal2, s_rms, n
 
 def resolve_session_dir(name):
     root = runs_root().resolve()
@@ -142,7 +218,24 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     cols, rows, square_mm = tc.norm_board_args(cols, rows, square_mm)
     if dial_dir not in (1, -1):
         raise ValueError("表的方向只能是 1（向下挠读数变大）或 -1（向下挠读数变小）")
-    res = ts.run_stereo_tracking(str(session_dir), cols, rows, square_mm, calib=calib)
+    extrinsic_note, calib_used = "", calib
+    try:
+        res = ts.run_stereo_tracking(str(session_dir), cols, rows, square_mm, calib=calib)
+    except ValueError as exc:
+        first = str(exc)
+        try:
+            cal2, s_rms, n_pairs = _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm)
+        except ValueError as exc2:
+            raise ValueError("%s；试着用本次照片重解双目外参也没成：%s" % (first, exc2))
+        calib_used = cal2
+        try:
+            res = ts.run_stereo_tracking(str(session_dir), cols, rows, square_mm, calib=cal2)
+        except ValueError as exc3:
+            raise ValueError("%s；用本次 %d 对照片重解外参后仍不能用：%s" % (first, n_pairs, exc3))
+        old = (calib.get("stereo") or {}) if isinstance(calib, dict) else {}
+        extrinsic_note = ("标定来源的外参与这次照片对不上（%s）。已改用这份标定的左右内参 + 本次会话的 %d 对照片重解外参："
+                          "立体 RMS %.3f px、基线 %.1f mm（原标定自带立体 RMS %.2f px）。"
+                          % (_brief(first), n_pairs, s_rms, float(np.linalg.norm(cal2["stereo"]["T_mm"])), _num(old.get("rms_px"))))
     frames = res.get("frames") or []
     by_pair = {str(f.get("pair")): f for f in frames}
     order = [str(f.get("pair")) for f in frames]
@@ -213,7 +306,7 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
             out["dial_disp_mm"] = dd
             diff = round(out["cam_down_mm"] - dd, 4)
             out["diff_mm"] = diff
-            if abs(dd) > 1e-9:
+            if abs(dd) >= 0.05:
                 out["rel_pct"] = round(abs(diff) / abs(dd) * 100.0, 2)
         stages.append(out)
 
@@ -233,12 +326,13 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
         "dial_ref_mm": dial_ref,
         "dial_dir": dial_dir,
     }
-    st = calib.get("stereo") if isinstance(calib, dict) else {}
+    st = calib_used.get("stereo") if isinstance(calib_used, dict) else {}
     st = st if isinstance(st, dict) else {}
     return {"ok": True, "cols": cols, "rows": rows, "square_mm": square_mm, "n_corners": cols * rows,
             "reference": {"pair": ref, "index": fr_ref.get("index"), "dial_mm": dial_ref},
             "calib": {"baseline_mm": round(_num(st.get("baseline_mm")), 3),
                       "rms_px": round(_num(st.get("rms_px")), 4)},
+            "extrinsic_resolved": bool(extrinsic_note), "extrinsic_note": extrinsic_note,
             "stages": stages, "summary": summary}
 
 
@@ -292,6 +386,7 @@ def export_xlsx(result):
     notes = [["项目", "内容"],
              ["试验会话", str(result.get("session") or "")],
              ["标定来源", str(result.get("calib_session") or "")],
+             ["外参来源", (result.get("extrinsic_note") or "标定来源写的外参（与本次照片相符）") if result.get("extrinsic_resolved") else "标定来源写的外参（与本次照片相符）"],
              ["双目标定基线(mm)", cal.get("baseline_mm")],
              ["双目标定重投影RMS(px)", cal.get("rms_px")],
              ["棋盘格内角点", "%s × %s" % (result.get("cols"), result.get("rows"))],
@@ -306,7 +401,7 @@ def export_xlsx(result):
              ["最大相对误差(%)", s.get("max_rel_pct")],
              ["算法", "每级把左右照片的棋盘格内角点三角化成左相机系三维坐标(mm)，位移 = 该级 − 0 点；"
                       "相机挠度 = 所有角点竖向（Y，向下为正）位移的平均；差值 = 相机挠度 − 表位移；"
-                      "相对误差 = |差值| ÷ |表位移| × 100%"],
+                      "相对误差 = |差值| ÷ |表位移| × 100%（表位移小于 0.05 mm 时不显示，免得除以接近 0 的数）"],
              ["导出时间", time.strftime("%Y-%m-%d %H:%M:%S")]]
     data = xlsx_min.build_xlsx([
         {"name": "逐级对照", "rows": rows,

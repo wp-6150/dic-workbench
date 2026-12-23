@@ -141,9 +141,14 @@ def main():
             dd = round(r["dial_mm"] - DIAL0, 4)
             if abs(r["dial_disp_mm"] - dd) > 1e-6: okdiff = False
             if abs(r["diff_mm"] - round(r["cam_down_mm"] - dd, 4)) > 1e-6: okdiff = False
-            if abs(dd) > 1e-9:
-                want = round(abs(r["diff_mm"]) / abs(dd) * 100.0, 2)
-                if abs(r["rel_pct"] - want) > 1e-6: okdiff = False
+            if abs(dd) >= 0.05:
+                if r["rel_pct"] is None:
+                    okdiff = False
+                else:
+                    want = round(abs(r["diff_mm"]) / abs(dd) * 100.0, 2)
+                    if abs(r["rel_pct"] - want) > 1e-6: okdiff = False
+            elif r["rel_pct"] is not None:
+                okdiff = False
         chk("表位移 / 差值 / 相对误差按定义算对", okdiff)
         s = res["summary"]
         chk("摘要：参与对比 8 级、最大绝对差值对得上",
@@ -166,6 +171,19 @@ def main():
         r5 = res3["stages"][5]
         chk("表读数反向时（读数随下挠变小）表位移仍为正", abs(r5["dial_disp_mm"] - TRUE[5]) <= 0.011,
             "dial_disp=%.4f 真值=%.2f" % (r5["dial_disp_mm"], TRUE[5]))
+
+        # 标定给的外参和照片对不上（模拟标定过期）→ 用本次照片 + 标定内参重解外参
+        bad = make_calib()
+        ang = np.radians(3.0)
+        bad["stereo"]["R"] = [[float(np.cos(ang)), 0.0, float(np.sin(ang))], [0.0, 1.0, 0.0],
+                               [float(-np.sin(ang)), 0.0, float(np.cos(ang))]]
+        bad["stereo"]["T_mm"] = [-150.0, 10.0, 5.0]
+        bad["stereo"]["baseline_mm"] = float(np.linalg.norm(bad["stereo"]["T_mm"]))
+        res4 = bridge_core.analyze(base, bad, COLS, ROWS, SQ, rows_in=make_rows(), ref_pair="P0001")
+        worst4 = max(abs(r["cam_down_mm"] - d) for r, d in zip(res4["stages"], TRUE))
+        chk("标定外参与照片对不上时：改用本次照片重解外参并算出挠度",
+            res4.get("extrinsic_resolved") is True and "重解外参" in (res4.get("extrinsic_note") or "")
+            and worst4 < 0.05, "重解后最大误差 %.4f mm" % worst4)
 
         # 导出 xlsx
         data, fname = bridge_core.export_xlsx(dict(res, session="合成会话", calib_session="合成标定"))

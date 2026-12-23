@@ -212,8 +212,9 @@
       bits.push('表读数没填齐或只用了 0 点那一级，还没算出差值');
     }
     if (s.n_failed) bits.push('<span style="color:#b45309">' + s.n_failed + ' 级没算成（鼠标停在状态上看原因）</span>');
+    var note = res.extrinsic_note ? '<p class="tiny" style="margin:0 0 8px;color:#b45309">' + esc(res.extrinsic_note) + '</p>' : '';
     out.innerHTML = '<div class="sec-t"><h2>逐级对照</h2></div>'
-      + '<div class="card"><div class="card-b"><p class="tiny" style="margin:0 0 8px">' + bits.join(' · ') + '</p>'
+      + '<div class="card"><div class="card-b">' + note + '<p class="tiny" style="margin:0 0 8px">' + bits.join(' · ') + '</p>'
       + '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>级</th><th>照片</th><th>阶段</th><th class="num">荷载</th>'
       + '<th class="num">相机挠度 (mm)</th><th class="num">表读数 (mm)</th><th class="num">表位移 (mm)</th><th class="num">差值 (mm)</th>'
       + '<th class="num">相对误差</th><th class="num">角点离散 (mm)</th><th class="num">重投影 (px)</th><th>状态</th></tr></thead><tbody>' + trs + '</tbody></table></div>'

@@ -5,8 +5,9 @@
   1. detect_probe(gray)：在图像里找百分表测头（金属探杆的高光区），给出外接框与中心坐标；
   2. pick_columns(corners, cols, rows, probe)：从测头中心沿垂直向上找最近的内角点 → 它所在的列是
      中心列；取中心列与左右相邻列（缺哪列就只用实际存在的那几列）；
-  3. distance_weights(mean_us, probe_x)：按「该列平均横坐标 − 测头中心横坐标」的水平距离做反距离
-     归一化加权（距离越近权重越高）：w_i = (1/d_i) ÷ Σ(1/d_j)；某列距离为 0 时它独占权重。
+  3. distance_weights(mean_us, probe_x)：按「该列平均横坐标 − 测头中心横坐标」的水平距离做
+     平方反比归一化加权（非线性，距离越近权重越大）：w_i = (1/d_i²) ÷ Σ(1/d_j²)；某列距离为 0 时它独占权重。
+     不用线性权重：梁的挠度沿梁不是直线（等强度悬臂梁近似二次抛物线），按距离线性分摊会低估近处那列。
 """
 from __future__ import annotations
 
@@ -142,8 +143,10 @@ def column_stats(corners, cols, rows, col):
             "mean_u": round(float(sub[:, 0].mean()), 2), "mean_v": round(float(sub[:, 1].mean()), 2)}
 
 
-def distance_weights(mean_us, probe_x):
-    """反距离归一化权重：d_i = |列平均横坐标 − 测头中心横坐标|，w_i = (1/d_i)/Σ(1/d_j)；d=0 的列独占权重。"""
+def distance_weights(mean_us, probe_x, power=2.0):
+    """平方反比归一化权重（非线性）：d_i = |列平均横坐标 − 测头中心横坐标|，
+    w_i = (1/d_i^power)/Σ(1/d_j^power)，power 默认 2（距离 2:1 时权重 4:1，不是线性的 2:1）；
+    d=0 的列独占权重。"""
     dx = [abs(float(u) - float(probe_x)) for u in mean_us]
     zero = [i for i, x in enumerate(dx) if x <= 1e-6]
     if zero:
@@ -151,6 +154,6 @@ def distance_weights(mean_us, probe_x):
         for i in zero:
             w[i] = 1.0 / len(zero)
         return dx, w
-    inv = [1.0 / x for x in dx]
+    inv = [1.0 / (x ** float(power)) for x in dx]
     s = sum(inv)
     return dx, [v / s for v in inv]

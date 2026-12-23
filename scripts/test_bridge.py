@@ -228,6 +228,15 @@ def main():
         chk("某列与测头横坐标重合：该列独占权重", abs(ws[0] - 1.0) < 1e-9 and abs(ws[1]) < 1e-9)
         _, ws2 = bp.distance_weights([160.0, 180.0], 170.0)
         chk("等距两列权重各半、归一化为 1", abs(ws2[0] - 0.5) < 1e-9 and abs(ws2[1] - 0.5) < 1e-9)
+        _, ws3 = bp.distance_weights([10.0, 20.0], 0.0)
+        chk("权重是平方反比（非线性）：距离 2:1 时权重 4:1（0.8 / 0.2），不是线性的二比一",
+            abs(ws3[0] - 0.8) < 1e-9 and abs(ws3[1] - 0.2) < 1e-9, str(ws3))
+        cds5 = st[5]["columns"]
+        dd5 = [max(c["distance_px"], 1e-9) for c in cds5]
+        tot5 = sum(1.0 / (x * x) for x in dd5)
+        chk("返回的归一化权重与平方反比公式一致",
+            all(abs(c["weight"] - round((1.0 / (x * x)) / tot5, 4)) <= 0.0002 for c, x in zip(cds5, dd5)),
+            str([(c["distance_px"], c["weight"]) for c in cds5]))
 
         # 整场没有测头 → 逐级给 probe_failed 与原因
         base2 = tempfile.mkdtemp(prefix="bridge_noprobe_")

@@ -26,12 +26,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 import bridge_core  # noqa: E402
 import bridge_export  # noqa: E402
+import bridge_probe  # noqa: E402
 
-W, H = 960, 640
-FX, FY, CX, CY = 900.0, 900.0, 480.0, 320.0
+W, H = 1280, 960
+FX, FY, CX, CY = 2500.0, 2500.0, 640.0, 480.0
 BASELINE = 60.0
 COLS, ROWS, SQ = 7, 5, 3.0
 Z0 = 230.0
+X_CENTER = 23.9   # 棋盘格中心放在物方 X=+23.9 mm：左右相机都能拍到（和实拍里板在画面右侧一样）
 S = 48            # 纹理里每格多少像素
 M = 2             # 四周留几格白边（检出棋盘格要靠它）
 PHASES = ["load"] * 6 + ["unload"] * 3
@@ -40,15 +42,19 @@ DIAL0 = 0.50                                            # 空载表读数 mm
 GAUGE_ERR = [0.0, 0.01, 0.0, -0.01, 0.0, 0.01, 0.0, -0.01, 0.0]
 
 
+BG, PAPER, WHITE_SQ, BLACK_SQ, PROBE_V = 40, 150, 185, 10, 250
+PROBE_X = X_CENTER + 4.09   # 测头（探杆）物方横坐标 mm：靠第 5 列（0 基 4）
+PROBE_Y0, PROBE_Y1 = 17.5, 33.0   # 探杆上下端（物方 y，mm，向下为正）：在棋盘格下方，约 169 px 长
+
+
 def make_board_texture():
     tw = (COLS + 1 + 2 * M) * S
     th = (ROWS + 1 + 2 * M) * S
-    tex = np.full((th, tw), 255, np.uint8)
+    tex = np.full((th, tw), PAPER, np.uint8)
     for i in range(COLS + 1):
         for j in range(ROWS + 1):
-            if (i + j) % 2 == 0:
-                y0, x0 = (M + j) * S, (M + i) * S
-                tex[y0:y0 + S, x0:x0 + S] = 0
+            y0, x0 = (M + j) * S, (M + i) * S
+            tex[y0:y0 + S, x0:x0 + S] = BLACK_SQ if (i + j) % 2 == 0 else WHITE_SQ
     return tex
 
 
@@ -61,10 +67,10 @@ def project(pts, side):
     return np.stack([u, v], axis=1)
 
 
-def render(tex, d):
+def render(tex, d, probe=True):
     x0 = -(COLS - 1) * SQ / 2.0
     y0 = -(ROWS - 1) * SQ / 2.0
-    xa = x0 - (1 + M) * SQ
+    xa = X_CENTER + x0 - (1 + M) * SQ
     ya = y0 - (1 + M) * SQ + d
     xb = xa + tex.shape[1] / S * SQ
     yb = ya + tex.shape[0] / S * SQ
@@ -72,11 +78,22 @@ def render(tex, d):
     th, tw = tex.shape
     src = np.float32([[0, 0], [tw, 0], [tw, th], [0, th]])
     out = {}
+    ss = 3      # 3 倍超采样再缩回来，免得斜边混叠把角点位置带偏
     for side in ("L", "R"):
-        dst = project(plane, side).astype(np.float32)
+        dst = project(plane, side).astype(np.float32) * ss
         Hm = cv2.getPerspectiveTransform(src, dst)
-        out[side] = cv2.warpPerspective(tex, Hm, (W, H), flags=cv2.INTER_LINEAR,
-                                        borderMode=cv2.BORDER_CONSTANT, borderValue=255)
+        img = cv2.warpPerspective(tex, Hm, (W * ss, H * ss), flags=cv2.INTER_LINEAR,
+                                  borderMode=cv2.BORDER_CONSTANT, borderValue=BG)
+        if probe:
+            # 假测头：一根竖直的亮金属杆（中间断一小段，像实拍被夹子挡断一样），固定在物方不动
+            px = float(project([(PROBE_X, 0.0, Z0)], side)[0, 0]) * ss
+            v0 = float(project([(PROBE_X, PROBE_Y0, Z0)], side)[0, 1]) * ss
+            v1 = float(project([(PROBE_X, PROBE_Y1, Z0)], side)[0, 1]) * ss
+            vm = v0 + (v1 - v0) * 0.55
+            hw = 6 * ss
+            cv2.rectangle(img, (int(round(px - hw)), int(round(v0))), (int(round(px + hw)), int(round(vm)) - 1), PROBE_V, -1)
+            cv2.rectangle(img, (int(round(px - hw)), int(round(vm)) + 14 * ss), (int(round(px + hw)), int(round(v1))), PROBE_V, -1)
+        out[side] = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
     return out
 
 
@@ -89,13 +106,13 @@ def make_calib():
                        "baseline_mm": BASELINE, "rms_px": 0.1}}
 
 
-def build_session(base):
+def build_session(base, probe=True):
     ld, rd = os.path.join(base, "raw", "left"), os.path.join(base, "raw", "right")
     os.makedirs(ld, exist_ok=True)
     os.makedirs(rd, exist_ok=True)
     tex = make_board_texture()
     for k, d in enumerate(TRUE):
-        imgs = render(tex, d)
+        imgs = render(tex, d, probe=probe)
         for side, folder in (("L", ld), ("R", rd)):
             path = os.path.join(folder, "P%04d_%s.png" % (k + 1, side))
             ok, buf = cv2.imencode(".png", imgs[side])
@@ -159,6 +176,71 @@ def main():
         chk("阶段标签：前 6 级加载、后 3 级卸载",
             [r["phase_label"] for r in st] == ["加载"] * 6 + ["卸载"] * 3)
 
+        # —— 测头识别 + 三列反距离加权 ——
+        st0 = st[0]
+        pr = st0.get("probe") or {}
+        chk("测头识别：给出外接框与中心坐标",
+            pr.get("ok") is True and len(pr.get("bbox") or []) == 4 and len(pr.get("center") or []) == 2,
+            "center=%s bbox=%s" % (pr.get("center"), pr.get("bbox")))
+        cp = st0.get("column_pick") or {}
+        cds = st0.get("columns") or []
+        chk("中心列 = 测头上方最近内角点所在列（第 5 列 / 0 基 4），取它和左右相邻共三列",
+            cp.get("ok") is True and cp.get("center_col") == 4 and cp.get("selected") == [3, 4, 5]
+            and cp.get("missing") == [] and len(cds) == 3,
+            "center_col=%s selected=%s" % (cp.get("center_col"), cp.get("selected")))
+        chk("每列返回全部角点坐标、序号、平均值、距离、权重、该列位移",
+            all(len(c.get("corners_px") or []) == ROWS and len(c.get("corner_indices") or []) == ROWS
+                and c.get("mean_u") is not None and c.get("weight") is not None and c.get("down_mm") is not None
+                for c in cds))
+        wsum = sum(c["weight"] for c in cds)
+        center_c = [c for c in cds if c["role"] == "center"][0]
+        chk("权重归一化为 1，离测头越近权重越大（中心列最重）",
+            abs(wsum - 1.0) < 0.002 and center_c["weight"] == max(c["weight"] for c in cds),
+            "w=%s" % [c["weight"] for c in cds])
+        px0 = pr["center"][0]
+        chk("水平距离 = |该列平均横坐标 − 测头中心横坐标|",
+            all(abs(c["distance_px"] - abs(c["mean_u"] - px0)) < 0.05 for c in cds),
+            str([(c["mean_u"], c["distance_px"]) for c in cds]))
+
+        # —— 边界情况（直接测 bridge_probe 的纯函数）——
+        bp = bridge_probe
+        pbad = bp.detect_probe(np.full((300, 400), 30, np.uint8))
+        chk("测头识别失败：返回 ok=False 与明确原因", pbad.get("ok") is False and bool(pbad.get("reason")), str(pbad.get("reason")))
+        pts = np.array([[100 + c * 20.0, 100 + r * 20.0] for r in range(5) for c in range(7)], float)
+        pk = bp.pick_columns(pts, 7, 5, [160.0, 50.0])
+        chk("测头上方没有内角点：返回 no_corner_above 与原因",
+            pk.get("ok") is False and pk.get("status") == "no_corner_above" and bool(pk.get("reason")), str(pk)[:80])
+        pk2 = bp.pick_columns(pts, 7, 5, [160.0, 250.0])
+        chk("测头在板下方：中心列取最近内角点所在列", pk2.get("ok") and pk2.get("center_col") == 3 and pk2.get("selected") == [2, 3, 4])
+        pk3 = bp.pick_columns(pts, 7, 5, [100.0, 250.0])
+        chk("中心列贴画面左边：缺左邻列，只用中心列与右邻列（状态标注缺列）",
+            pk3.get("ok") and pk3.get("center_col") == 0 and pk3.get("selected") == [0, 1]
+            and pk3.get("missing") == ["left"] and pk3.get("status") == "ok_missing_left", str(pk3.get("missing")))
+        pk4 = bp.pick_columns(pts, 7, 5, [220.0, 250.0])
+        chk("中心列贴画面右边：缺右邻列",
+            pk4.get("ok") and pk4.get("center_col") == 6 and pk4.get("selected") == [5, 6]
+            and pk4.get("missing") == ["right"] and pk4.get("status") == "ok_missing_right", str(pk4.get("missing")))
+        pts_m = np.array([[240 - c * 20.0, 100 + r * 20.0] for r in range(5) for c in range(7)], float)
+        pkm = bp.pick_columns(pts_m, 7, 5, [240.0, 250.0])
+        chk("角点列序在画面里左右镜像时，缺列仍按画面左右标注",
+            pkm.get("ok") and pkm.get("center_col") == 0 and pkm.get("missing") == ["right"], str(pkm.get("missing")))
+        dxs, ws = bp.distance_weights([100.0, 120.0], 100.0)
+        chk("某列与测头横坐标重合：该列独占权重", abs(ws[0] - 1.0) < 1e-9 and abs(ws[1]) < 1e-9)
+        _, ws2 = bp.distance_weights([160.0, 180.0], 170.0)
+        chk("等距两列权重各半、归一化为 1", abs(ws2[0] - 0.5) < 1e-9 and abs(ws2[1] - 0.5) < 1e-9)
+
+        # 整场没有测头 → 逐级给 probe_failed 与原因
+        base2 = tempfile.mkdtemp(prefix="bridge_noprobe_")
+        try:
+            build_session(base2, probe=False)
+            res5 = bridge_core.analyze(base2, calib, COLS, ROWS, SQ, rows_in=make_rows(), ref_pair="P0001")
+            r5b = res5["stages"][1]
+            chk("整场认不出测头：逐级 probe_failed、写明原因，不计入结果",
+                (not r5b["ok"]) and r5b["status"] == "probe_failed" and "测头识别失败" in r5b["why"]
+                and res5["summary"]["n_probe_failed"] == 9,
+                "why=%s" % r5b["why"])
+        finally:
+            shutil.rmtree(base2, ignore_errors=True)
         # 没用的一级 → 不参与对比
         rows2 = make_rows()
         rows2[3]["use"] = False
@@ -220,8 +302,10 @@ def main():
         sheet = z.read("xl/worksheets/sheet1.xml").decode("utf-8")
         wb = z.read("xl/workbook.xml").decode("utf-8")
         chk("Excel 是合法 zip、每份 XML 都能解析", xml_ok and "[Content_Types].xml" in names and "xl/workbook.xml" in names)
-        chk("Excel 两张表：逐级对照 / 说明，且写着 9 级的正常",
-            "逐级对照" in wb and "说明" in wb and sheet.count("正常") == 9 and "相机挠度(mm)" in sheet,
+        s2 = z.read("xl/worksheets/sheet2.xml").decode("utf-8")
+        chk("Excel 三张表：逐级对照 / 列明细 / 说明；9 级正常、含加权挠度与列权重",
+            all(k in wb for k in ("逐级对照", "列明细", "说明")) and sheet.count("正常") == 9
+            and "相机挠度·加权(mm)" in sheet and "中心列" in sheet and "权重" in s2 and "中心列" in s2,
             "正常×%d" % sheet.count("正常"))
         chk("导出文件名带会话名", fname == "挠度对比_合成会话.xlsx", fname)
 

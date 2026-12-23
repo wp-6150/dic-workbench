@@ -150,9 +150,12 @@ def main():
                   if(out&&out.querySelector('tbody tr')) break;
                   if(msg.indexOf('计算中')<0&&msg&&!/^算好了/.test(msg)) break; await w(500); }
                 const out=box.querySelector('[data-b=\"out\"]');
-                const rows=out?[...out.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.textContent.trim())):[];
+                const tables=out?[...out.querySelectorAll('table')]:[];
+                const rows=tables.length?[...tables[0].querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.textContent.trim())):[];
+                const heads=tables.map(t=>(t.querySelector('thead')||{}).textContent||'');
+                const detail=(tables[1]||{}).textContent||'';
                 const cans=out?[...out.querySelectorAll('canvas')].map(x=>({w:x.width,h:x.height})):[];
-                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, cans,
+                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, heads, detail, cans,
                   xls:!q('[data-b=\"xls\"]').disabled, sum:(out&&out.querySelector('p.tiny')||{}).textContent||''});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "01-实验五-挠度对比-算完.png")},
             {"op": "eval", "label": "scroll", "js": "(()=>{const o=document.querySelector('#bridge-box-lab5 [data-b=\"out\"]');if(o)o.scrollIntoView({block:'start'});return 1;})()"},
@@ -195,6 +198,13 @@ def main():
             c.add("阶段列：前 6 行加载、后 3 行卸载",
                   [rows[i][2] for i in range(9)] == ["加载"] * 6 + ["卸载"] * 3)
             c.add("摘要写着参与对比 8 级", "参与对比 8 级" in (rr.get("sum") or ""), (rr.get("sum") or "")[:120])
+            heads = rr.get("heads") or []
+            c.add("逐级对照表后还有「测头位置与选列明细」表：含测头中心/外接框、中心列、所选列、列均值、距离、权重、该列位移",
+                  len(heads) == 2 and all(k in heads[1] for k in ("测头中心", "测头外接框", "中心列", "所选列", "缺列", "该列角点均值", "到测头水平距离", "权重", "该列竖向位移")),
+                  str(heads)[:200])
+            dt = rr.get("detail") or ""
+            c.add("明细表里有测头中心坐标、三列角色（中心列/左邻列/右邻列）与权重 0.x",
+                  "中心列" in dt and "左邻列" in dt and "右邻列" in dt and "0." in dt, dt[:120])
             c.add("选了左右内参来源后，结果里注明内参来源", ("内参：" in (rr.get("sum") or "")) and CID in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
         cans = rr.get("cans") or []
         c.add("两张曲线图都画出来了（有像素宽高）", len(cans) == 2 and all(x.get("w", 0) > 100 and x.get("h", 0) > 50 for x in cans), str(cans))

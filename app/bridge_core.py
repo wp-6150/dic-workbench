@@ -19,6 +19,9 @@ from pathlib import Path
 
 import numpy as np
 
+from bridge_probe import detect_probe, pick_columns, column_stats, distance_weights
+from bridge_stereo import resolve_stereo_extrinsic, grid_badness, fix_grid_pairing
+
 CAPTURE_DIR = Path(__file__).resolve().parent.parent / "采集台"
 PHASE_LABEL = {"load": "加载", "unload": "卸载"}
 
@@ -81,71 +84,6 @@ def _brief(text, n=78):
     return s if len(s) <= n else s[:n] + "…"
 
 
-def _reorder4(corners, cols, rows):
-    g = np.asarray(corners, dtype=np.float64).reshape(int(rows), int(cols), 2)
-    return [g.reshape(-1, 2), g[::-1, ::-1].reshape(-1, 2), g[::-1, :].reshape(-1, 2), g[:, ::-1].reshape(-1, 2)]
-
-
-def _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm):
-    """标定来源的外参与这次照片对不上时：左右内参仍用标定来源的（固定不动），
-    只用本次会话自己的成对照片重解 R、T（cv2.stereoCalibrate + CALIB_FIX_INTRINSIC）。
-    返回 (新的标定副本, 立体 RMS, 用上的对数)。"""
-    import cv2
-    tc, ts = _modules()
-    geo = ts.stereo_from_calib(calib)
-    KL, DL, KR, DR = geo["KL"], geo["DL"], geo["KR"], geo["DR"]
-    cli = tc._cli()
-    d = Path(session_dir)
-    pairs, _mode = cli.build_pairs(cli.list_images(str(d / "raw" / "left")),
-                                   cli.list_images(str(d / "raw" / "right")), [])
-    if not pairs:
-        raise ValueError("本次会话没有能配对的左右照片，解不出外参")
-    obj = cli.board_object_points(cols, rows, square_mm).astype(np.float32)
-    objs, img_l, img_r = [], [], []
-    prev_l, shape0 = None, None
-    for _key, lp, rp in pairs:
-        gl, gr = cli.imread_gray(str(lp)), cli.imread_gray(str(rp))
-        if gl is None or gr is None:
-            continue
-        rl, _ml = cli.detect_corners(gl, (cols, rows), "auto")
-        rr, _mr = cli.detect_corners(gr, (cols, rows), "auto")
-        if rl is None or rr is None or len(rl) != cols * rows or len(rr) != cols * rows:
-            continue
-        cand_l = _reorder4(rl, cols, rows)
-        left = cand_l[0] if prev_l is None else min(
-            cand_l, key=lambda c: float(np.median(np.linalg.norm(c - prev_l, axis=1))))
-        right = min(_reorder4(rr, cols, rows), key=lambda c: float((c - left).std(axis=0).sum()))
-        objs.append(obj)
-        img_l.append(np.ascontiguousarray(left, dtype=np.float32))
-        img_r.append(np.ascontiguousarray(right, dtype=np.float32))
-        prev_l = left
-        if shape0 is None:
-            shape0 = (int(gl.shape[1]), int(gl.shape[0]))
-    n = len(objs)
-    if n < 3:
-        raise ValueError("本次会话能同时检出 %d×%d 内角点的配对只有 %d 对（至少 3 对），解不出外参" % (cols, rows, n))
-    size = shape0
-    sz = calib.get("image_size") if isinstance(calib, dict) else None
-    if isinstance(sz, (list, tuple)) and len(sz) == 2:
-        try:
-            size = (int(sz[0]), int(sz[1]))
-        except (TypeError, ValueError):
-            pass
-    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 500, 1e-10)
-    s_rms, _, _, _, _, R, T, _, _ = cv2.stereoCalibrate(
-        objs, img_l, img_r, KL.copy(), DL.reshape(1, -1), KR.copy(), DR.reshape(1, -1), size,
-        flags=cv2.CALIB_FIX_INTRINSIC, criteria=crit)
-    R = np.asarray(R, dtype=np.float64)
-    T = np.asarray(T, dtype=np.float64).reshape(3)
-    s_rms = float(s_rms)
-    if not np.isfinite(s_rms) or s_rms > 1.0:
-        raise ValueError("用本次 %d 对照片重解外参的立体误差 %.2f px（超过 1.0 px），这些照片解不出可靠的外参" % (n, s_rms))
-    cal2 = copy.deepcopy(calib)
-    cal2["stereo"] = {"R": R.tolist(), "T_mm": T.tolist(), "baseline_mm": float(np.linalg.norm(T)),
-                      "rms_px": s_rms,
-                      "rel_rotation_deg": float(np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))),
-                      "used_pairs": [str(k) for k, _l, _r in pairs], "resolved_from_session": True}
-    return cal2, s_rms, n
 
 
 SIDE_NAME = {"L": "左相机", "R": "右相机"}
@@ -264,7 +202,7 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     except ValueError as exc:
         first = str(exc)
         try:
-            cal2, s_rms, n_pairs = _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm)
+            cal2, s_rms, n_pairs = resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm)
         except ValueError as exc2:
             raise ValueError("%s；试着用本次照片重解双目外参也没成：%s" % (first, exc2))
         calib_used = cal2
@@ -278,6 +216,20 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
                           "立体 RMS %.3f px、基线 %.1f mm（原标定自带立体 RMS %.2f px）。"
                           % (_brief(first), who, n_pairs, s_rms, float(np.linalg.norm(cal2["stereo"]["T_mm"])), _num(old.get("rms_px"))))
     frames = res.get("frames") or []
+    for f in frames:
+        if not f.get("ok"):
+            continue
+        try:
+            bad = grid_badness(f.get("coords_mm"), cols, rows, square_mm)
+        except Exception:
+            bad = 0.0
+        if bad > 0.35:
+            fixed = fix_grid_pairing(f, cols, rows, square_mm, calib_used)
+            if fixed:
+                f.update(fixed)
+            else:
+                f["ok"] = False
+                f["why"] = "左右角点三维网格被拉歪（相邻角点间距偏离格子 %.1f mm 太多），这一对不可靠" % square_mm
     by_pair = {str(f.get("pair")): f for f in frames}
     order = [str(f.get("pair")) for f in frames]
     if not order:
@@ -313,35 +265,88 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     dial_ref = next((s["dial"] for s in stages_in if s["pair"] == ref), None)
 
     stages = []
+    cli = tc._cli()
+    probe_fail, missing_cols = 0, 0
     for i, s in enumerate(stages_in):
         fr = by_pair[s["pair"]]
         out = {"no": i + 1, "pair": s["pair"], "index": fr.get("index"), "phase": s["phase"],
                "phase_label": PHASE_LABEL[s["phase"]], "load": s["load"], "dial_mm": s["dial"],
-               "use": s["use"], "ok": False, "why": "",
+               "use": s["use"], "ok": False, "status": "", "why": "",
+               "probe": None, "column_pick": None, "columns": [],
                "cam_down_mm": None, "cam_right_mm": None, "cam_depth_mm": None, "cam_norm_mm": None,
                "cam_spread_mm": None, "reproj_rms_px": None, "dial_disp_mm": None,
                "diff_mm": None, "rel_pct": None}
         if not s["use"]:
+            out["status"] = "unused"
             out["why"] = "这一级没参与计算"
             stages.append(out)
             continue
         if not fr.get("ok"):
+            out["status"] = "stereo_failed"
             out["why"] = str(fr.get("why") or "角点没检出或左右对不上")
             stages.append(out)
             continue
         X = np.asarray(fr.get("coords_mm"), dtype=float).reshape(-1, 3)
         if X.shape != Xref.shape:
+            out["status"] = "corner_count_changed"
             out["why"] = "这一对检出的角点数（%d）和 0 点（%d）不一样" % (X.shape[0], Xref.shape[0])
             stages.append(out)
             continue
-        d = X - Xref
-        mv = d.mean(axis=0)
+        corners_px = fr.get("corners") or []
+        gray = cli.imread_gray(str(Path(session_dir) / fr.get("file"))) if fr.get("file") else None
+        probe = detect_probe(gray) if gray is not None else {"ok": False, "reason": "读不到左相机照片"}
+        out["probe"] = probe
+        out["reproj_rms_px"] = round(float(fr.get("reproj_rms_px") or 0.0), 3)
+        if not probe.get("ok"):
+            out["status"] = "probe_failed"
+            out["why"] = "测头识别失败：%s" % (probe.get("reason") or "原因不明")
+            probe_fail += 1
+            stages.append(out)
+            continue
+        pick = pick_columns(corners_px, cols, rows, probe.get("center"))
+        out["column_pick"] = pick
+        if not pick.get("ok"):
+            out["status"] = pick.get("status") or "no_columns"
+            out["why"] = "选列失败：%s" % (pick.get("reason") or "测头上方没有可用内角点")
+            probe_fail += 1
+            stages.append(out)
+            continue
+        if pick.get("missing"):
+            missing_cols += 1
+        cols_info = [column_stats(corners_px, cols, rows, c) for c in pick["selected"]]
+        dxs, ws = distance_weights([c["mean_u"] for c in cols_info], probe["center"][0])
+        wdx = wdy = wdz = 0.0
+        center_u = next((c["mean_u"] for c in cols_info if c["col"] == pick["center_col"]), probe["center"][0])
+        for c, dxi, w in zip(cols_info, dxs, ws):
+            idx = c["corner_indices"]
+            mv = (X[idx] - Xref[idx]).mean(axis=0)
+            if c["col"] == pick["center_col"]:
+                c["role"] = "center"
+            elif c["mean_u"] < center_u:
+                c["role"] = "left"
+            else:
+                c["role"] = "right"
+            c["distance_px"] = round(float(dxi), 2)
+            c["weight"] = round(float(w), 4)
+            c["down_mm"] = round(float(mv[1]), 4)
+            c["right_mm"] = round(float(mv[0]), 4)
+            c["depth_mm"] = round(float(mv[2]), 4)
+            wdx += w * float(mv[0])
+            wdy += w * float(mv[1])
+            wdz += w * float(mv[2])
+        spread = math.sqrt(sum(w * (c["down_mm"] - wdy) ** 2 for c, w in zip(cols_info, ws)))
+        out["columns"] = cols_info
         out.update({"ok": True,
-                    "cam_down_mm": round(float(mv[1]), 4), "cam_right_mm": round(float(mv[0]), 4),
-                    "cam_depth_mm": round(float(mv[2]), 4),
-                    "cam_norm_mm": round(float(np.linalg.norm(mv)), 4),
-                    "cam_spread_mm": round(float(d[:, 1].std()), 4),
-                    "reproj_rms_px": round(float(fr.get("reproj_rms_px") or 0.0), 3)})
+                    "cam_down_mm": round(wdy, 4), "cam_right_mm": round(wdx, 4),
+                    "cam_depth_mm": round(wdz, 4),
+                    "cam_norm_mm": round(float(np.linalg.norm([wdx, wdy, wdz])), 4),
+                    "cam_spread_mm": round(float(spread), 4)})
+        if pick.get("missing"):
+            out["status"] = pick.get("status") or "ok_missing"
+            miss_txt = "、".join("左邻列" if m == "left" else "右邻列" for m in pick["missing"])
+            out["why"] = "缺%s，已只用中心列与实际存在的相邻列重新归一化" % miss_txt
+        else:
+            out["status"] = "ok"
         if s["dial"] is not None and dial_ref is not None:
             dd = round(dial_dir * (s["dial"] - dial_ref), 4)
             out["dial_disp_mm"] = dd
@@ -359,6 +364,8 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
         "n_used": sum(1 for r in stages if r["use"]),
         "n_ok": len(ok_rows),
         "n_failed": sum(1 for r in stages if r["use"] and not r["ok"]),
+        "n_probe_failed": probe_fail,
+        "n_missing_neighbor": missing_cols,
         "n_compared": len(cmp_rows),
         "max_cam_down_mm": round(max([r["cam_down_mm"] for r in ok_rows], default=0.0), 4),
         "max_abs_diff_mm": round(max([abs(v) for v in diffs], default=0.0), 4),
@@ -410,4 +417,3 @@ def analyze_request(payload):
     res["session"] = session
     res["calib_session"] = calib_session
     return res
-

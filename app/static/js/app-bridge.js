@@ -178,7 +178,7 @@
     tb.addEventListener('input', onRow);
     tb.addEventListener('change', onRow);
     q('[data-b="run"]').addEventListener('click', function () { runAnalyze(box); });
-    q('[data-b="xls"]').addEventListener('click', function () { exportXls(box); });
+    q('[data-b="xls"]').addEventListener('click', function () { window.BRIDGERESULT.exportXls(box, lastResult); });
   }
 
   function runAnalyze(box) {
@@ -198,76 +198,9 @@
         btn.disabled = false;
         if (!x.ok) { msg.textContent = errText(x.j, x.status); return; }
         lastResult = x.j; msg.textContent = '算好了。'; xls.disabled = false;
-        showResult(box, x.j);
+        window.BRIDGERESULT.show(box, x.j, { step: state.dial_kind === '0.001' ? 3 : 2 });
       })
       .catch(function (e) { btn.disabled = false; msg.textContent = '出错了：' + (e.message || e); });
-  }
-
-  function showResult(box, res) {
-    var out = box.querySelector('[data-b="out"]');
-    var s = res.summary || {}, rows = res.stages || [];
-    var step = state.dial_kind === '0.001' ? 3 : 2;
-    var trs = rows.map(function (r) {
-      var status = r.ok ? '<span class="badge ok">正常</span>'
-        : '<span class="badge muted" title="' + A(r.why) + '">' + (r.use ? '没算成' : '没用') + '</span>';
-      var load = (r.load === null || r.load === undefined) ? '—' : esc(String(r.load));
-      return '<tr' + (r.use ? '' : ' style="opacity:.5"') + '><td>' + r.no + '</td><td class="mono">' + esc(r.pair) + '</td><td>' + esc(r.phase_label) + '</td>'
-        + '<td class="num">' + load + '</td>'
-        + '<td class="num">' + f(r.cam_down_mm, 3) + '</td>'
-        + '<td class="num">' + f(r.dial_mm, step) + '</td>'
-        + '<td class="num">' + f(r.dial_disp_mm, 3) + '</td>'
-        + '<td class="num">' + f(r.diff_mm, 3) + '</td>'
-        + '<td class="num">' + (r.rel_pct === null || r.rel_pct === undefined ? '—' : f(r.rel_pct, 2) + '%') + '</td>'
-        + '<td class="num">' + f(r.cam_spread_mm, 3) + '</td>'
-        + '<td class="num">' + f(r.reproj_rms_px, 2) + '</td>'
-        + '<td>' + status + '</td></tr>';
-    }).join('');
-    var bits = ['0 点：' + esc(res.reference.pair), '参与对比 ' + s.n_compared + ' 级', '相机最大挠度 ' + f(s.max_cam_down_mm, 3) + ' mm'];
-    if (res.intrinsics_note) bits.push('内参：' + esc(res.intrinsics_note));
-    if (s.n_compared > 0) {
-      bits.push('最大绝对差值 ' + f(s.max_abs_diff_mm, 3) + ' mm');
-      bits.push('差值均方根 ' + f(s.rms_diff_mm, 3) + ' mm');
-      bits.push('最大相对误差 ' + f(s.max_rel_pct, 2) + '%');
-    } else {
-      bits.push('表读数没填齐或只用了 0 点那一级，还没算出差值');
-    }
-    if (s.n_failed) bits.push('<span style="color:#b45309">' + s.n_failed + ' 级没算成（鼠标停在状态上看原因）</span>');
-    var note = res.extrinsic_note ? '<p class="tiny" style="margin:0 0 8px;color:#b45309">' + esc(res.extrinsic_note) + '</p>' : '';
-    out.innerHTML = '<div class="sec-t"><h2>逐级对照</h2></div>'
-      + '<div class="card"><div class="card-b">' + note + '<p class="tiny" style="margin:0 0 8px">' + bits.join(' · ') + '</p>'
-      + '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>级</th><th>照片</th><th>阶段</th><th class="num">荷载</th>'
-      + '<th class="num">相机挠度 (mm)</th><th class="num">表读数 (mm)</th><th class="num">表位移 (mm)</th><th class="num">差值 (mm)</th>'
-      + '<th class="num">相对误差</th><th class="num">角点离散 (mm)</th><th class="num">重投影 (px)</th><th>状态</th></tr></thead><tbody>' + trs + '</tbody></table></div>'
-      + '<p class="tiny muted" style="margin:8px 0 0">相机挠度 = 所有棋盘格角点竖向位移的平均（向下为正）；差值 = 相机挠度 − 表位移；相对误差 = |差值| ÷ |表位移| × 100%。</p>'
-      + '</div></div>'
-      + '<div class="sec-t"><h2>曲线</h2></div>'
-      + '<div class="card"><div class="card-b">'
-      + '<canvas data-b="c1" style="width:100%;height:240px;display:block"></canvas>'
-      + '<p class="tiny muted" style="margin:4px 0 10px">横轴 = 上表的级序。蓝线：相机换算挠度；橙线：表位移（mm）。</p>'
-      + '<canvas data-b="c2" style="width:100%;height:170px;display:block"></canvas>'
-      + '<p class="tiny muted" style="margin:4px 0 0">每一级的差值（相机挠度 − 表位移，mm）。柱子在 0 线上方 = 相机比表大，下方 = 相机比表小。</p>'
-      + '</div></div>';
-    window.BRIDGECHART.all(out, lastResult);
-  }
-
-  function exportXls(box) {
-    if (!lastResult) return;
-    var msg = box.querySelector('[data-b="msg"]');
-    msg.textContent = '正在生成 Excel…';
-    fetch('/api/bridge/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lastResult) })
-      .then(function (r) {
-        if (r.ok) return r.blob();
-        return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(errText(j, r.status)); });
-      })
-      .then(function (blob) {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = '挠度对比_' + (lastResult.session || '') + '.xlsx';
-        document.body.appendChild(a); a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
-        msg.textContent = '已导出 Excel。';
-      })
-      .catch(function (e) { msg.textContent = '导出失败：' + (e.message || e); });
   }
 
   window.addEventListener('resize', function () {

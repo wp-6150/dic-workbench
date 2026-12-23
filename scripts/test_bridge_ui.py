@@ -128,15 +128,17 @@ def main():
                 const q=s=>box.querySelector(s);
                 const opts=el=>el?[...el.options].map(o=>o.value):[];
                 return JSON.stringify({sess:opts(q('[data-b=\"sess\"]')), calib:opts(q('[data-b=\"calib\"]')),
+                  inl:opts(q('[data-b=\"inl\"]')), inr:opts(q('[data-b=\"inr\"]')),
                   rows:box.querySelectorAll('tbody[data-b=\"tbody\"] tr').length,
                   cols:q('[data-b=\"cols\"]')&&q('[data-b=\"cols\"]').value,
                   sq:q('[data-b=\"sq\"]')&&q('[data-b=\"sq\"]').value,
                   ref:q('[data-b=\"ref\"]')&&q('[data-b=\"ref\"]').value});})()"""},
             {"op": "eval", "label": "run", "await": True, "js": """(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
-                const dials=""" + json.dumps(dials) + """;
+                const dials=""" + json.dumps(dials) + """; const CID=""" + json.dumps(CID) + """;
                 const box=document.getElementById('bridge-box-lab5'); const q=s=>box.querySelector(s);
                 const setVal=(el,v,evn)=>{el.value=v;el.dispatchEvent(new Event(evn||'input',{bubbles:true}));};
                 setVal(q('[data-b=\"cols\"]'),'7'); setVal(q('[data-b=\"rows\"]'),'5'); setVal(q('[data-b=\"sq\"]'),'3');
+                setVal(q('[data-b=\"inl\"]'),CID,'change'); setVal(q('[data-b=\"inr\"]'),CID,'change');
                 const trs=[...box.querySelectorAll('tbody[data-b=\"tbody\"] tr')];
                 trs.forEach((tr,i)=>{ setVal(tr.querySelector('[data-r=\"dial\"]'), String(dials[i]));
                   if(i>=6){ const sel=tr.querySelector('[data-r=\"phase\"]'); sel.value='unload'; sel.dispatchEvent(new Event('change',{bubbles:true})); }
@@ -174,9 +176,11 @@ def main():
               and init.get("head") == "实验五 挠度对比" and init.get("tabs") == ["方案", "工具", "数据", "结论"]
               and init.get("wraps") == 5, str(init)[:220])
         tl = json.loads(ev(res, "tools") or "{}")
-        c.add("工具页出现挠度对比面板：会话/标定都能选，逐级表 9 行",
+        c.add("工具页出现挠度对比面板：会话/标定/左右内参都能选，逐级表 9 行",
               SID in (tl.get("sess") or []) and CID in (tl.get("calib") or []) and tl.get("rows") == 9
-              and tl.get("sq") == "3" and tl.get("ref") == "P0001", str(tl)[:260])
+              and tl.get("sq") == "3" and tl.get("ref") == "P0001"
+              and (tl.get("inl") or [None])[0] == "" and CID in (tl.get("inl") or [])
+              and CID in (tl.get("inr") or []), str(tl)[:300])
         rr = json.loads(ev(res, "run") or "{}")
         rows = rr.get("rows") or []
         c.add("点计算对比后出 9 行逐级对照表", rr.get("n") == 9, "msg=%s" % rr.get("msg"))
@@ -191,6 +195,7 @@ def main():
             c.add("阶段列：前 6 行加载、后 3 行卸载",
                   [rows[i][2] for i in range(9)] == ["加载"] * 6 + ["卸载"] * 3)
             c.add("摘要写着参与对比 8 级", "参与对比 8 级" in (rr.get("sum") or ""), (rr.get("sum") or "")[:120])
+            c.add("选了左右内参来源后，结果里注明内参来源", ("内参：" in (rr.get("sum") or "")) and CID in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
         cans = rr.get("cans") or []
         c.add("两张曲线图都画出来了（有像素宽高）", len(cans) == 2 and all(x.get("w", 0) > 100 and x.get("h", 0) > 50 for x in cans), str(cans))
         c.add("算完后「导出 Excel」按钮可点", rr.get("xls") is True)

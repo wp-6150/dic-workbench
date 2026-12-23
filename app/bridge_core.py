@@ -9,12 +9,12 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import os
 import re
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -90,7 +90,6 @@ def _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm):
     """标定来源的外参与这次照片对不上时：左右内参仍用标定来源的（固定不动），
     只用本次会话自己的成对照片重解 R、T（cv2.stereoCalibrate + CALIB_FIX_INTRINSIC）。
     返回 (新的标定副本, 立体 RMS, 用上的对数)。"""
-    import copy
     import cv2
     tc, ts = _modules()
     geo = ts.stereo_from_calib(calib)
@@ -148,6 +147,39 @@ def _resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm):
                       "used_pairs": [str(k) for k, _l, _r in pairs], "resolved_from_session": True}
     return cal2, s_rms, n
 
+
+SIDE_NAME = {"L": "左相机", "R": "右相机"}
+
+
+def _mono_of(session_dir, side, what):
+    p = Path(session_dir) / "calib" / "calibration.json"
+    try:
+        j = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise ValueError("%s（%s）的标定文件读不出来：%s" % (what, Path(session_dir).name, exc))
+    m = (j.get("mono") or {}).get(side) if isinstance(j, dict) else None
+    if not isinstance(m, dict):
+        raise ValueError("%s（%s）里没有%s的单目标定结果（mono.%s）" % (what, Path(session_dir).name, SIDE_NAME.get(side, side), side))
+    return j, m
+
+
+def overlay_intrinsics(calib, left_dir=None, right_dir=None):
+    """把标定来源自带的左右内参换成另外两次单目标定的结果（只取它们的 mono.L / mono.R）。
+    没指定哪一侧就沿用标定来源原来的。返回 (新的标定副本, 说明文字)。"""
+    out = copy.deepcopy(calib)
+    notes = []
+    size0 = tuple(out.get("image_size") or ()) if isinstance(out, dict) else ()
+    for side, sdir, what in (("L", left_dir, "左内参来源"), ("R", right_dir, "右内参来源")):
+        if not sdir:
+            continue
+        j, m = _mono_of(sdir, side, what)
+        sz = tuple(j.get("image_size") or ()) if isinstance(j, dict) else ()
+        if size0 and sz and size0 != sz:
+            raise ValueError("%s（%s）的画幅 %d×%d 和标定来源的 %d×%d 不一致" % (what, Path(sdir).name, sz[0], sz[1], size0[0], size0[1]))
+        out.setdefault("mono", {})[side] = m
+        notes.append("%s %s" % (SIDE_NAME[side], Path(sdir).name))
+    return out, "；".join(notes)
+
 def resolve_session_dir(name):
     root = runs_root().resolve()
     s = str(name or "").strip()
@@ -171,9 +203,9 @@ def list_sessions():
     tc, _ts = _modules()
     cli = tc._cli()
     root = runs_root()
-    sessions, calibs = [], []
+    sessions, calibs, mono_left, mono_right = [], [], [], []
     if not root.is_dir():
-        return {"ok": True, "sessions": sessions, "calibs": calibs}
+        return {"ok": True, "sessions": sessions, "calibs": calibs, "mono_left": mono_left, "mono_right": mono_right}
     for d in sorted(root.iterdir(), key=lambda p: p.name):
         if not d.is_dir():
             continue
@@ -194,14 +226,22 @@ def list_sessions():
         except Exception:
             continue
         mono = j.get("mono") if isinstance(j, dict) else None
+        if not isinstance(mono, dict):
+            continue
+        bd = j.get("board") if isinstance(j.get("board"), dict) else {}
+        for side, bucket in (("L", mono_left), ("R", mono_right)):
+            m = mono.get(side)
+            if isinstance(m, dict) and m.get("fx") is not None:
+                bucket.append({"id": d.name, "fx": round(_num(m.get("fx")), 2), "fy": round(_num(m.get("fy")), 2),
+                               "rms_px": round(_num(m.get("rms_px")), 4), "used": len(m.get("used_files") or []),
+                               "created_at": str(j.get("created_at") or "")})
         st = j.get("stereo") if isinstance(j, dict) else None
-        if not (isinstance(mono, dict) and isinstance(st, dict)):
+        if not isinstance(st, dict):
             continue
         if not (isinstance(mono.get("L"), dict) and isinstance(mono.get("R"), dict)):
             continue
         if not (st.get("R") is not None and (st.get("T_mm") is not None or st.get("T") is not None)):
             continue
-        bd = j.get("board") if isinstance(j.get("board"), dict) else {}
         calibs.append({
             "id": d.name, "cols": _int(bd.get("cols")), "rows": _int(bd.get("rows")),
             "square_mm": _num(bd.get("square_mm")),
@@ -209,10 +249,10 @@ def list_sessions():
             "rms_px": round(_num(st.get("rms_px")), 4),
             "created_at": str(j.get("created_at") or ""),
         })
-    return {"ok": True, "sessions": sessions, "calibs": calibs}
+    return {"ok": True, "sessions": sessions, "calibs": calibs, "mono_left": mono_left, "mono_right": mono_right}
 
 
-def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=None, dial_dir=1):
+def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=None, dial_dir=1, intrinsics_note=""):
     """对一次会话做逐级挠度换算并与表读数比较。session_dir 是目录；calib 是 calibration.json 的内容。"""
     tc, ts = _modules()
     cols, rows, square_mm = tc.norm_board_args(cols, rows, square_mm)
@@ -233,9 +273,10 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
         except ValueError as exc3:
             raise ValueError("%s；用本次 %d 对照片重解外参后仍不能用：%s" % (first, n_pairs, exc3))
         old = (calib.get("stereo") or {}) if isinstance(calib, dict) else {}
-        extrinsic_note = ("标定来源的外参与这次照片对不上（%s）。已改用这份标定的左右内参 + 本次会话的 %d 对照片重解外参："
+        who = intrinsics_note or "这份标定的左右内参"
+        extrinsic_note = ("标定来源的外参与这次照片对不上（%s）。已改用 %s + 本次会话的 %d 对照片重解外参："
                           "立体 RMS %.3f px、基线 %.1f mm（原标定自带立体 RMS %.2f px）。"
-                          % (_brief(first), n_pairs, s_rms, float(np.linalg.norm(cal2["stereo"]["T_mm"])), _num(old.get("rms_px"))))
+                          % (_brief(first), who, n_pairs, s_rms, float(np.linalg.norm(cal2["stereo"]["T_mm"])), _num(old.get("rms_px"))))
     frames = res.get("frames") or []
     by_pair = {str(f.get("pair")): f for f in frames}
     order = [str(f.get("pair")) for f in frames]
@@ -333,6 +374,7 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
             "calib": {"baseline_mm": round(_num(st.get("baseline_mm")), 3),
                       "rms_px": round(_num(st.get("rms_px")), 4)},
             "extrinsic_resolved": bool(extrinsic_note), "extrinsic_note": extrinsic_note,
+            "intrinsics_note": intrinsics_note,
             "stages": stages, "summary": summary}
 
 
@@ -350,63 +392,22 @@ def analyze_request(payload):
     d = resolve_session_dir(session)
     cd = resolve_session_dir(calib_session)
     calib = tc.load_calib(cd)
+    l_src = str(p.get("mono_left_session") or "").strip()
+    r_src = str(p.get("mono_right_session") or "").strip()
+    try:
+        calib, intr_note = overlay_intrinsics(calib,
+            resolve_session_dir(l_src) if l_src else None,
+            resolve_session_dir(r_src) if r_src else None)
+    except ValueError as exc:
+        raise ValueError("内参来源用不了：%s" % exc)
     try:
         dd = float(p.get("dial_dir", 1))
     except (TypeError, ValueError):
         dd = 1.0
     res = analyze(d, calib, board.get("cols"), board.get("rows"), board.get("square_mm"),
-                  rows_in=p.get("rows"), ref_pair=p.get("ref_pair"), dial_dir=(-1 if dd < 0 else 1))
+                  rows_in=p.get("rows"), ref_pair=p.get("ref_pair"), dial_dir=(-1 if dd < 0 else 1),
+                  intrinsics_note=intr_note)
     res["session"] = session
     res["calib_session"] = calib_session
     return res
 
-
-def export_xlsx(result):
-    """把算好的结果做成 Excel（两张表：逐级对照 / 说明）。返回 (字节, 文件名)。"""
-    if not isinstance(result, dict) or not isinstance(result.get("stages"), list) or not result["stages"]:
-        raise ValueError("还没有算好的结果，先点「计算对比」再导出")
-    import xlsx_min
-    head = ["序号", "照片", "阶段", "荷载", "表读数(mm)", "表位移(mm)", "相机挠度(mm)",
-            "水平位移(mm)", "前后位移(mm)", "角点离散(mm)", "立体重投影(px)", "差值(mm)",
-            "相对误差(%)", "状态"]
-
-    def nz(v):
-        return "" if v is None else v
-
-    rows = [head]
-    for r in result["stages"]:
-        rows.append([r.get("no"), r.get("pair"), r.get("phase_label") or "",
-                     nz(r.get("load")), nz(r.get("dial_mm")), nz(r.get("dial_disp_mm")),
-                     nz(r.get("cam_down_mm")), nz(r.get("cam_right_mm")), nz(r.get("cam_depth_mm")),
-                     nz(r.get("cam_spread_mm")), nz(r.get("reproj_rms_px")), nz(r.get("diff_mm")),
-                     nz(r.get("rel_pct")), "正常" if r.get("ok") else (r.get("why") or "")])
-    ref = result.get("reference") or {}
-    cal = result.get("calib") or {}
-    s = result.get("summary") or {}
-    notes = [["项目", "内容"],
-             ["试验会话", str(result.get("session") or "")],
-             ["标定来源", str(result.get("calib_session") or "")],
-             ["外参来源", (result.get("extrinsic_note") or "标定来源写的外参（与本次照片相符）") if result.get("extrinsic_resolved") else "标定来源写的外参（与本次照片相符）"],
-             ["双目标定基线(mm)", cal.get("baseline_mm")],
-             ["双目标定重投影RMS(px)", cal.get("rms_px")],
-             ["棋盘格内角点", "%s × %s" % (result.get("cols"), result.get("rows"))],
-             ["格子边长(mm)", result.get("square_mm")],
-             ["0 点（空载）", str(ref.get("pair") or "")],
-             ["0 点表读数(mm)", ref.get("dial_mm") if ref.get("dial_mm") is not None else "没填"],
-             ["表的方向", "向下挠读数变大" if s.get("dial_dir", 1) > 0 else "向下挠读数变小"],
-             ["参与对比级数", s.get("n_compared")],
-             ["相机最大挠度(mm)", s.get("max_cam_down_mm")],
-             ["最大绝对差值(mm)", s.get("max_abs_diff_mm")],
-             ["差值均方根RMS(mm)", s.get("rms_diff_mm")],
-             ["最大相对误差(%)", s.get("max_rel_pct")],
-             ["算法", "每级把左右照片的棋盘格内角点三角化成左相机系三维坐标(mm)，位移 = 该级 − 0 点；"
-                      "相机挠度 = 所有角点竖向（Y，向下为正）位移的平均；差值 = 相机挠度 − 表位移；"
-                      "相对误差 = |差值| ÷ |表位移| × 100%（表位移小于 0.05 mm 时不显示，免得除以接近 0 的数）"],
-             ["导出时间", time.strftime("%Y-%m-%d %H:%M:%S")]]
-    data = xlsx_min.build_xlsx([
-        {"name": "逐级对照", "rows": rows,
-         "widths": [6, 10, 8, 9, 11, 11, 12, 11, 11, 12, 13, 10, 11, 34]},
-        {"name": "说明", "rows": notes, "widths": [22, 96]},
-    ])
-    fname = "挠度对比_%s.xlsx" % (result.get("session") or time.strftime("%Y%m%d-%H%M%S"))
-    return data, fname

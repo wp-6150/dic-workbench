@@ -14,6 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from common import _err
 import bridge_core as core
+import bridge_export
 
 
 async def api_bridge_sessions():
@@ -34,7 +35,7 @@ async def api_bridge_analyze(payload: dict):
 
 async def api_bridge_export(payload: dict):
     try:
-        data, fname = await run_in_threadpool(core.export_xlsx, payload or {})
+        data, fname = await run_in_threadpool(bridge_export.export_xlsx, payload or {})
     except ValueError as exc:
         raise _err(400, "导出没做成", str(exc))
     except Exception as exc:

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import shutil
 import sys
@@ -24,6 +25,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 import bridge_core  # noqa: E402
+import bridge_export  # noqa: E402
 
 W, H = 960, 640
 FX, FY, CX, CY = 900.0, 900.0, 480.0, 320.0
@@ -185,8 +187,28 @@ def main():
             res4.get("extrinsic_resolved") is True and "重解外参" in (res4.get("extrinsic_note") or "")
             and worst4 < 0.05, "重解后最大误差 %.4f mm" % worst4)
 
+        # 左右内参可以分别改用另两次单目标定的结果（只借 mono.L / mono.R）
+        ld, rd = os.path.join(base, "monoL"), os.path.join(base, "monoR")
+        os.makedirs(os.path.join(ld, "calib")); os.makedirs(os.path.join(rd, "calib"))
+        base_cal = make_calib()
+        ml = dict(base_cal["mono"]["L"]); ml["fx"] = 1234.5
+        mr = dict(base_cal["mono"]["R"]); mr["fx"] = 2345.5
+        with open(os.path.join(ld, "calib", "calibration.json"), "w", encoding="utf-8") as f:
+            json.dump({"image_size": base_cal["image_size"], "mono": {"L": ml}}, f)
+        with open(os.path.join(rd, "calib", "calibration.json"), "w", encoding="utf-8") as f:
+            json.dump({"image_size": base_cal["image_size"], "mono": {"R": mr}}, f)
+        c3, note3 = bridge_core.overlay_intrinsics(base_cal, ld, rd)
+        chk("左右内参可分别换成另两次单目标定（只借 mono.L / mono.R）",
+            c3["mono"]["L"]["fx"] == 1234.5 and c3["mono"]["R"]["fx"] == 2345.5
+            and "左相机" in note3 and "右相机" in note3, note3)
+        try:
+            bridge_core.overlay_intrinsics(base_cal, rd, None)
+            chk("内参来源里没有对应那一侧（mono.L）会被挡下", False)
+        except ValueError as e:
+            chk("内参来源里没有对应那一侧（mono.L）会被挡下", "mono.L" in str(e), str(e)[:60])
+
         # 导出 xlsx
-        data, fname = bridge_core.export_xlsx(dict(res, session="合成会话", calib_session="合成标定"))
+        data, fname = bridge_export.export_xlsx(dict(res, session="合成会话", calib_session="合成标定"))
         z = zipfile.ZipFile(io.BytesIO(data))
         names = z.namelist()
         xml_ok = True
@@ -210,7 +232,7 @@ def main():
         except ValueError as e:
             chk("0 点选不存在的照片会报中文错", "0 点" in str(e), str(e)[:60])
         try:
-            bridge_core.export_xlsx({"stages": []})
+            bridge_export.export_xlsx({"stages": []})
             chk("没算过就导出会被挡住", False)
         except ValueError as e:
             chk("没算过就导出会被挡住", "计算对比" in str(e), str(e))

@@ -162,6 +162,26 @@
       "square_mm": "number"
      }
     ],
+    "mono_left": [
+     {
+      "created_at": "string",
+      "fx": "number",
+      "fy": "number",
+      "id": "string",
+      "rms_px": "number",
+      "used": "number"
+     }
+    ],
+    "mono_right": [
+     {
+      "created_at": "string",
+      "fx": "number",
+      "fy": "number",
+      "id": "string",
+      "rms_px": "number",
+      "used": "number"
+     }
+    ],
     "ok": "bool",
     "sessions": [
      {

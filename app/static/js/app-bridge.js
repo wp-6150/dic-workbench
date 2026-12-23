@@ -25,18 +25,23 @@
     return (pairs || []).map(function (p) { return { pair: p, phase: 'load', load: '', dial: '', use: true }; });
   }
 
-  function fixState(st, sv, cv) {
+  function fixState(st, sv, cv, ml, mr) {
     var ids = {}, cids = {};
     sv.forEach(function (s) { ids[s.id] = s; });
     cv.forEach(function (c) { cids[c.id] = c; });
+    var lids = {}, rids = {};
+    (ml || []).forEach(function (m) { lids[m.id] = 1; });
+    (mr || []).forEach(function (m) { rids[m.id] = 1; });
     if (!st || !ids[st.session]) {
-      var d = { calib_session: '', session: '', bcols: 11, brows: 8, square_mm: 3, dial_kind: '0.01', dial_dir: 1, ref_pair: '', rows: [] };
+      var d = { calib_session: '', session: '', in_l: '', in_r: '', bcols: 11, brows: 8, square_mm: 3, dial_kind: '0.01', dial_dir: 1, ref_pair: '', rows: [] };
       if (cv.length) d.calib_session = cv[cv.length - 1].id;
       var s0 = sv[sv.length - 1];
       if (s0) { d.session = s0.id; d.rows = mkRows(s0.pairs); d.ref_pair = s0.pairs[0] || ''; }
       return d;
     }
     if (!cids[st.calib_session]) st.calib_session = cv.length ? cv[cv.length - 1].id : '';
+    st.in_l = lids[st.in_l] ? st.in_l : '';
+    st.in_r = rids[st.in_r] ? st.in_r : '';
     st.bcols = parseInt(st.bcols, 10) || 11;
     st.brows = parseInt(st.brows, 10) || 8;
     st.square_mm = (st.square_mm === '' || st.square_mm == null || isNaN(st.square_mm)) ? 3 : Number(st.square_mm);
@@ -59,20 +64,25 @@
     box.innerHTML = '<div class="card"><div class="card-b"><div class="empty sm">读取照片会话…</div></div></div>';
     fetch('/api/bridge/sessions').then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) throw new Error(errText(j, 200));
-      var sv = j.sessions || [], cv = j.calibs || [];
+      var sv = j.sessions || [], cv = j.calibs || [], ml = j.mono_left || [], mr = j.mono_right || [];
       if (!sv.length) {
         box.innerHTML = '<div class="card"><div class="card-b"><div class="empty sm">还没有左右成对的照片会话。先到采集台用左右相机成对拍照：空载拍第一对，之后每加/卸一级各拍一对。</div></div></div>';
         return;
       }
-      state = fixState(loadState(), sv, cv);
+      state = fixState(loadState(), sv, cv, ml, mr);
       saveState();
-      draw(box, sv, cv);
+      draw(box, sv, cv, ml, mr);
     }).catch(function (e) {
       box.innerHTML = '<div class="card"><div class="card-b"><div class="empty sm">读不出会话列表：' + esc(e.message || e) + '</div></div></div>';
     });
   }
 
-  function draw(box, sv, cv) {
+  function draw(box, sv, cv, ml, mr) {
+    function monoOpts(list) {
+      return '<option value="">跟随标定来源</option>' + (list || []).map(function (m) {
+        return '<option value="' + A(m.id) + '">' + esc(m.id) + '（fx ' + f(m.fx, 0) + '，' + m.used + ' 张，RMS ' + f(m.rms_px, 3) + ' px）</option>';
+      }).join('');
+    }
     var calOpts = cv.map(function (c) {
       return '<option value="' + A(c.id) + '">' + esc(c.id) + '（基线 ' + f(c.baseline_mm, 1) + ' mm，RMS ' + f(c.rms_px, 2) + ' px）</option>';
     }).join('');
@@ -100,6 +110,10 @@
       + '<label class="field" style="min-width:230px"><span class="tiny muted">试验会话（拍桥的那次）</span><select class="input" data-b="sess">' + sesOpts + '</select></label>'
       + '</div>'
       + '<div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">'
+      + '<label class="field" style="min-width:300px"><span class="tiny muted">左相机内参（可选：另一次单目标定的结果）</span><select class="input" data-b="inl">' + monoOpts(ml) + '</select></label>'
+      + '<label class="field" style="min-width:300px"><span class="tiny muted">右相机内参（可选：另一次单目标定的结果）</span><select class="input" data-b="inr">' + monoOpts(mr) + '</select></label>'
+      + '</div>'
+      + '<div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">'
       + '<label class="field"><span class="tiny muted">内角点列数</span><input class="input" type="number" min="2" max="40" step="1" data-b="cols" style="width:84px" value="' + A(state.bcols) + '"></label>'
       + '<label class="field"><span class="tiny muted">内角点行数</span><input class="input" type="number" min="2" max="40" step="1" data-b="rows" style="width:84px" value="' + A(state.brows) + '"></label>'
       + '<label class="field"><span class="tiny muted">每格边长 (mm)</span><input class="input" type="number" step="any" data-b="sq" style="width:90px" value="' + A(state.square_mm) + '"></label>'
@@ -118,15 +132,19 @@
     var q = function (sel) { return box.querySelector(sel); };
     q('[data-b="calib"]').value = state.calib_session;
     q('[data-b="sess"]').value = state.session;
+    q('[data-b="inl"]').value = state.in_l;
+    q('[data-b="inr"]').value = state.in_r;
     q('[data-b="ref"]').value = state.ref_pair;
     lastResult = null;
     q('[data-b="calib"]').addEventListener('change', function () { state.calib_session = this.value; saveState(); });
+    q('[data-b="inl"]').addEventListener('change', function () { state.in_l = this.value; saveState(); });
+    q('[data-b="inr"]').addEventListener('change', function () { state.in_r = this.value; saveState(); });
     q('[data-b="sess"]').addEventListener('change', function () {
       state.session = this.value;
       var s = sv.filter(function (x) { return x.id === state.session; })[0];
       state.rows = mkRows(s ? s.pairs : []);
       state.ref_pair = s && s.pairs[0] ? s.pairs[0] : '';
-      saveState(); draw(box, sv, cv);
+      saveState(); draw(box, sv, cv, ml, mr);
     });
     function numBind(name, key, isInt) {
       q('[data-b="' + name + '"]').addEventListener('input', function () {
@@ -167,6 +185,7 @@
     var msg = box.querySelector('[data-b="msg"]'), btn = box.querySelector('[data-b="run"]'), xls = box.querySelector('[data-b="xls"]');
     var payload = {
       session: state.session, calib_session: state.calib_session,
+      mono_left_session: state.in_l, mono_right_session: state.in_r,
       board: { cols: state.bcols, rows: state.brows, square_mm: state.square_mm },
       dial_dir: state.dial_dir, ref_pair: state.ref_pair,
       rows: state.rows.map(function (r) { return { pair: r.pair, phase: r.phase, load: r.load, dial: r.dial, use: r.use }; })
@@ -204,6 +223,7 @@
         + '<td>' + status + '</td></tr>';
     }).join('');
     var bits = ['0 点：' + esc(res.reference.pair), '参与对比 ' + s.n_compared + ' 级', '相机最大挠度 ' + f(s.max_cam_down_mm, 3) + ' mm'];
+    if (res.intrinsics_note) bits.push('内参：' + esc(res.intrinsics_note));
     if (s.n_compared > 0) {
       bits.push('最大绝对差值 ' + f(s.max_abs_diff_mm, 3) + ' mm');
       bits.push('差值均方根 ' + f(s.rms_diff_mm, 3) + ' mm');

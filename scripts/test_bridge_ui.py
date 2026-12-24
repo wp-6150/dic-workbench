@@ -155,11 +155,19 @@ def main():
                 const heads=tables.map(t=>(t.querySelector('thead')||{}).textContent||'');
                 const detail=(tables[1]||{}).textContent||'';
                 const cans=out?[...out.querySelectorAll('canvas')].map(x=>({w:x.width,h:x.height})):[];
-                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, heads, detail, cans,
+                const figs=out?[...out.querySelectorAll('figure.annot-fig')]:[];
+                const annot=figs.map(f=>{const im=f.querySelector('img.annot-img');return {w:im?im.naturalWidth:0,h:im?im.naturalHeight:0,src:im?im.getAttribute('src').slice(0,23):'',zoom:im?(im.getAttribute('data-zoom')||'').slice(0,23):'',cap:(f.querySelector('figcaption')||{}).textContent||''};});
+                const secT=out?[...out.querySelectorAll('.sec-t h2')].map(h=>h.textContent):[];
+                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, heads, detail, cans, annot, secT,
                   xls:!q('[data-b=\"xls\"]').disabled, sum:(out&&out.querySelector('p.tiny')||{}).textContent||''});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "01-实验五-挠度对比-算完.png")},
             {"op": "eval", "label": "scroll", "js": "(()=>{const o=document.querySelector('#bridge-box-lab5 [data-b=\"out\"]');if(o)o.scrollIntoView({block:'start'});return 1;})()"},
             {"op": "shot", "path": os.path.join(SHOTS, "02-实验五-逐级对照与曲线.png")},
+            {"op": "eval", "label": "annotview", "js": "(()=>{const out=document.querySelector('#bridge-box-lab5 [data-b=\"out\"]');const h=out&&[...out.querySelectorAll('.sec-t h2')].find(x=>x.textContent.indexOf('标注图')>=0);if(h)h.scrollIntoView({block:'start'});return 1;})()"},
+            {"op": "shot", "path": os.path.join(SHOTS, "03-实验五-标注图-测头与所求点.png")},
+            {"op": "eval", "label": "lb", "js": "(()=>{const out=document.querySelector('#bridge-box-lab5 [data-b=\"out\"]');const im=out&&out.querySelector('img.annot-img');if(!im)return JSON.stringify({no:true});im.click();const lb=document.getElementById('bridge-lb');const li=lb&&lb.querySelector('img');const open=!!lb&&lb.style.display!=='none';const a=li?li.getAttribute('src').slice(0,23):'';if(li)li.click();const b=li?li.getAttribute('src').slice(0,23):'';const cap=(lb&&lb.querySelector('div')||{}).textContent||'';return JSON.stringify({open,a,b,cap});})()"},
+            {"op": "shot", "path": os.path.join(SHOTS, "04-实验五-标注图-点开放大.png")},
+            {"op": "eval", "label": "lbclose", "js": "(()=>{const lb=document.getElementById('bridge-lb');if(lb)lb.click();return JSON.stringify({closed:!lb||lb.style.display==='none'});})()"},
             {"op": "eval", "label": "export", "await": True, "js": """(async()=>{
                 const payload=""" + json.dumps(payload) + """;
                 const r=await fetch('/api/bridge/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -206,6 +214,23 @@ def main():
             c.add("明细表里有测头中心坐标、三列角色（中心列/左邻列/右邻列）与权重 0.x",
                   "中心列" in dt and "左邻列" in dt and "右邻列" in dt and "0." in dt, dt[:120])
             c.add("选了左右内参来源后，结果里注明内参来源", ("内参：" in (rr.get("sum") or "")) and CID in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
+        an = rr.get("annot") or []
+        c.add("结果里有「标注图（测头 ROI 与所求点）」区：9 张标注图（JPEG data URL、已加载出像素），并带局部放大图",
+              any("标注图" in h for h in (rr.get("secT") or [])) and len(an) == 9
+              and all(x.get("src", "").startswith("data:image/jpeg;base64,") and x.get("w", 0) > 200 and x.get("h", 0) > 200
+                      and x.get("zoom", "").startswith("data:image/jpeg;base64,") for x in an),
+              "n=%d %s" % (len(an), str([(x.get("w"), x.get("h")) for x in an])[:120]))
+        c.add("标注图图注写明测头中心、所求点 x（mm）与相机挠度",
+              len(an) == 9 and all(("测头 (" in x.get("cap", "") and "所求点 x =" in x.get("cap", "")
+                                     and "相机挠度" in x.get("cap", "")) for x in an),
+              str((an[4] if len(an) > 4 else {}).get("cap", ""))[:160])
+        lb = json.loads(ev(res, "lb") or "{}")
+        c.add("点标注图弹出灯箱放大；再点图片在整幅 / 局部放大之间切换",
+              lb.get("open") is True and str(lb.get("a", "")).startswith("data:image/jpeg;base64,")
+              and str(lb.get("b", "")).startswith("data:image/jpeg;base64,") and "所求点 x" in (lb.get("cap") or ""),
+              str(lb)[:160])
+        lc = json.loads(ev(res, "lbclose") or "{}")
+        c.add("点空白处关闭灯箱", lc.get("closed") is True, str(lc))
         cans = rr.get("cans") or []
         c.add("两张曲线图都画出来了（有像素宽高）", len(cans) == 2 and all(x.get("w", 0) > 100 and x.get("h", 0) > 50 for x in cans), str(cans))
         c.add("算完后「导出 Excel」按钮可点", rr.get("xls") is True)

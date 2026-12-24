@@ -238,6 +238,19 @@ def main():
             all(abs(c["weight"] - round((1.0 / (x * x)) / tot5, 4)) <= 0.0002 for c, x in zip(cds5, dd5)),
             str([(c["distance_px"], c["weight"]) for c in cds5]))
 
+        # —— 标注图（页面显示用）：每级带整幅 + 局部放大 JPEG data URL，且给出所求点 x 与 I1..In 交点表 ——
+        anns = [r.get("annot") for r in st]
+        chk("每级都带标注图：整幅 + 局部放大（JPEG data URL）",
+            all(a and a.get("ok") and str(a.get("png", "")).startswith("data:image/jpeg;base64,")
+                and str(a.get("zoom", "")).startswith("data:image/jpeg;base64,") for a in anns),
+            "png 字符数 %s" % [len(a.get("png") or "") for a in anns][:3])
+        a0 = anns[0] or {}
+        tg = a0.get("target") or {}
+        chk("标注图带所求点 x（垂线与离测头最近一行网格线的交点，mm）与从上到下的交点 I1..I5",
+            abs(tg.get("x_mm", -99) - 13.09) < 0.15
+            and [it["id"] for it in a0.get("I") or []] == ["I1", "I2", "I3", "I4", "I5"]
+            and all(a0["I"][i]["v"] < a0["I"][i + 1]["v"] for i in range(4)), "target=%s" % tg)
+
         # 整场没有测头 → 逐级给 probe_failed 与原因
         base2 = tempfile.mkdtemp(prefix="bridge_noprobe_")
         try:
@@ -248,6 +261,7 @@ def main():
                 (not r5b["ok"]) and r5b["status"] == "probe_failed" and "测头识别失败" in r5b["why"]
                 and res5["summary"]["n_probe_failed"] == 9,
                 "why=%s" % r5b["why"])
+            chk("没认出测头的级不给标注图（annot 为空）", r5b.get("annot") is None)
         finally:
             shutil.rmtree(base2, ignore_errors=True)
         # 没用的一级 → 不参与对比

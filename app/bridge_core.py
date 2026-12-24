@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from bridge_probe import detect_probe, pick_columns, column_stats, distance_weights
+from bridge_annot import annotate_stage
 from bridge_stereo import resolve_stereo_extrinsic, grid_badness, fix_grid_pairing
 
 CAPTURE_DIR = Path(__file__).resolve().parent.parent / "采集台"
@@ -272,7 +273,7 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
         out = {"no": i + 1, "pair": s["pair"], "index": fr.get("index"), "phase": s["phase"],
                "phase_label": PHASE_LABEL[s["phase"]], "load": s["load"], "dial_mm": s["dial"],
                "use": s["use"], "ok": False, "status": "", "why": "",
-               "probe": None, "column_pick": None, "columns": [],
+               "probe": None, "column_pick": None, "columns": [], "annot": None,
                "cam_down_mm": None, "cam_right_mm": None, "cam_depth_mm": None, "cam_norm_mm": None,
                "cam_spread_mm": None, "reproj_rms_px": None, "dial_disp_mm": None,
                "diff_mm": None, "rel_pct": None}
@@ -341,6 +342,7 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
                     "cam_depth_mm": round(wdz, 4),
                     "cam_norm_mm": round(float(np.linalg.norm([wdx, wdy, wdz])), 4),
                     "cam_spread_mm": round(float(spread), 4)})
+        out["annot"] = annotate_stage(str(Path(session_dir) / fr.get("file")), corners_px, cols, rows, square_mm, probe, pick, cols_info, out["cam_down_mm"])
         if pick.get("missing"):
             out["status"] = pick.get("status") or "ok_missing"
             miss_txt = "、".join("左邻列" if m == "left" else "右邻列" for m in pick["missing"])

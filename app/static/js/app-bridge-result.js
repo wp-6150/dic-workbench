@@ -60,6 +60,49 @@
       }).join('');
     }).join('');
   }
+  /* 标注图：每级一张左相机照片的裁剪，画了测头 ROI、垂线、网格线、交点 I1~In、P1~Pn、所求点 x。点图放大；放大后点图在整幅/局部之间切换。 */
+  var lbEl = null;
+  function lightbox() {
+    lbEl = lbEl || document.getElementById('bridge-lb');
+    if (lbEl) return lbEl;
+    lbEl = document.createElement('div');
+    lbEl.id = 'bridge-lb';
+    lbEl.style.cssText = 'display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:16px;box-sizing:border-box';
+    lbEl.innerHTML = '<img alt="" style="max-width:96vw;max-height:85vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.55);cursor:zoom-in">'
+      + '<div style="color:#fff;font-size:13px;margin-top:10px;text-align:center;max-width:92vw;line-height:1.7;cursor:pointer"></div>';
+    document.body.appendChild(lbEl);
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') lbEl.style.display = 'none'; });
+    return lbEl;
+  }
+  function openLightbox(src, zoom, cap) {
+    var lb = lightbox(), im = lb.querySelector('img'), cp = lb.querySelector('div');
+    lb._ann = src; lb._zoom = zoom || ''; lb._isZoom = false;
+    im.src = src; cp.textContent = (cap || '') + (zoom ? '　（点图片切换 整幅 / 局部放大；点空白处关闭）' : '　（点空白处关闭）');
+    im.onclick = function (ev) { if (lb._zoom) { lb._isZoom = !lb._isZoom; im.src = lb._isZoom ? lb._zoom : lb._ann; ev.stopPropagation(); } };
+    lb.onclick = function (ev) { if (ev.target === lb || ev.target === cp) lb.style.display = 'none'; };
+    lb.style.display = 'flex';
+  }
+  function annotSection(rows) {
+    var items = rows.filter(function (r) { return r.annot && r.annot.ok && r.annot.png; });
+    if (!items.length) return '';
+    var cards = items.map(function (r) {
+      var a = r.annot, t = a.target || {}, c = (r.probe && r.probe.center) || [0, 0];
+      var cap = '第 ' + r.no + ' 级 · ' + esc(r.pair) + ' · 测头 (' + f(c[0], 1) + ', ' + f(c[1], 1) + ') px';
+      if (t.x_mm !== undefined && t.x_mm !== null) cap += ' · 所求点 x = ' + f(t.x_mm, 2) + ' mm（垂线与 ' + esc(t.id || '') + ' 交点）';
+      if (r.cam_down_mm !== null && r.cam_down_mm !== undefined) cap += ' · 相机挠度 ' + f(r.cam_down_mm, 3) + ' mm';
+      return '<figure class="annot-fig" style="margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)">'
+        + '<img class="annot-img" src="' + a.png + '" data-zoom="' + (a.zoom || '') + '" data-cap="' + A(cap) + '" alt="' + A(r.pair) + ' 标注图" style="width:100%;display:block;cursor:zoom-in">'
+        + '<figcaption class="tiny" style="padding:6px 8px;line-height:1.55;color:var(--ink-2)">' + cap + '</figcaption></figure>';
+    }).join('');
+    return '<div class="sec-t"><h2>标注图（测头 ROI 与所求点）</h2></div>'
+      + '<div class="card"><div class="card-b">'
+      + '<p class="tiny muted" style="margin:0 0 8px">每张左相机照片上：红椭圆 = 识别到的测头 ROI；蓝色虚线 = 过测头中心的垂线（u = 测头中心横坐标）；'
+      + '绿线 = 棋盘格行/列网格线；青十字 = 垂线与各行网格线的交点 I1~In（从上到下）；彩点 = 离测头最近那一行的内角点 P1~Pn；'
+      + '黄星 = 所求点 x（垂线与该行网格线的交点，x 从 P1 沿行量起，单位 mm）；橙圈 = 参与平方反比加权的那几列角点。点图片可放大（放大后点图片在整幅/局部放大之间切换）。</p>'
+      + '<div class="annot-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">' + cards + '</div>'
+      + '</div></div>';
+  }
+
   function show(box, res, opts) {
     opts = opts || {};
     var step = opts.step || 2;
@@ -104,6 +147,7 @@
       + '<p class="tiny muted" style="margin:8px 0 0">测头中心 = 探杆高亮反光区的像素质心；中心列 = 从测头中心沿垂直向上最近的内角点所在列；'
       + '权重 w = (1/d²) ÷ Σ(1/d²)，d 是该列平均横坐标到测头中心横坐标的水平距离：平方反比（非线性），越近越重；缺邻列时只用实际存在的列重新归一化。</p>'
       + '</div></div>'
+      + annotSection(rows)
       + '<div class="sec-t"><h2>曲线</h2></div>'
       + '<div class="card"><div class="card-b">'
       + '<canvas data-b="c1" style="width:100%;height:240px;display:block"></canvas>'
@@ -111,6 +155,10 @@
       + '<canvas data-b="c2" style="width:100%;height:170px;display:block"></canvas>'
       + '<p class="tiny muted" style="margin:4px 0 0">每一级的差值（相机挠度 − 表位移，mm）。柱子在 0 线上方 = 相机比表大，下方 = 相机比表小。</p>'
       + '</div></div>';
+    out.onclick = function (ev) {
+      var img = ev.target && ev.target.closest ? ev.target.closest('img.annot-img') : null;
+      if (img) openLightbox(img.getAttribute('src'), img.getAttribute('data-zoom') || '', img.getAttribute('data-cap') || '');
+    };
     window.BRIDGECHART.all(out, res);
   }
 

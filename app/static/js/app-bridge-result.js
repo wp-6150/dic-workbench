@@ -89,16 +89,17 @@
     if (r.cam_down_mm !== null && r.cam_down_mm !== undefined) cap += ' · 相机挠度 ' + f(r.cam_down_mm, 3) + ' mm';
     return cap;
   }
-  function annotSection(rows) {
+  /* 左栏：各级标注图拼成一张总览 + 图例（右栏是两张数据表，见 show()） */
+  function annotLeft(rows) {
     var items = rows.filter(function (r) { return r.annot && r.annot.ok && r.annot.png; });
     if (!items.length) return '';
-    return '<div class="sec-t"><h2>标注图（测头 ROI 与所求点）</h2></div>'
-      + '<div class="card"><div class="card-b">'
-      + '<p class="tiny muted" style="margin:0 0 8px">每格是左相机照片的一级：红椭圆 = 测头 ROI；蓝色虚线 = 过测头中心的垂线（u = 测头中心横坐标）；'
+    return '<div style="flex:0 1 440px;min-width:260px;max-width:100%">'
+      + '<div data-b="sheetwrap" style="width:100%"><div class="empty sm">正在把各级标注图拼成一张总览…</div></div>'
+      + '<div style="font-size:12px;line-height:1.65;color:var(--muted);margin:8px 0 0">每格是左相机照片的一级：红椭圆 = 测头 ROI；蓝色虚线 = 过测头中心的垂线（u = 测头中心横坐标）；'
       + '绿线 = 棋盘格行/列网格线；青十字 = 垂线与各行网格线的交点 I1~In（从上到下）；彩点 = 离测头最近那一行的内角点 P1~Pn；'
-      + '黄星 = 所求点 x（垂线与该行网格线的交点，x 从 P1 沿行量起，单位 mm）；橙圈 = 参与平方反比加权的那几列角点。各级已合并成下方一张总览；<b>点任意一级的格子</b>看该级大图（再点图片可在整幅 / 局部放大间切换）。</p>'
-      + '<div data-b="sheetwrap" style="max-width:min(1000px,calc(100vw - 270px));margin:0 auto 0 0"><div class="empty sm">正在把各级标注图拼成一张总览…</div></div>'
-      + '</div></div>';
+      + '黄星 = 所求点 x（垂线与该行网格线的交点，x 从 P1 沿行量起，单位 mm）；橙圈 = 参与平方反比加权的那几列角点。'
+      + '<b style="color:var(--ink-2)">点任意一级的格子</b>看该级大图（再点图片可在整幅 / 局部放大间切换）。</div>'
+      + '</div>';
   }
   /* 把各级的标注图拼成一张总览拼图（canvas，图注用中文）：每格 = 该级标注图 + 级号/照片/阶段 + 所求点 x 与相机挠度 */
   function buildSheet(out, res) {
@@ -106,8 +107,8 @@
     if (!wrap) return;
     var stages = (res.stages || []).filter(function (r) { return r.annot && r.annot.ok && r.annot.png; });
     if (!stages.length) { wrap.innerHTML = '<div class="empty sm">没有可显示的标注图</div>'; return; }
-    var n = stages.length, cols = n <= 3 ? n : (n <= 8 ? 4 : 5);
-    var CW = 190, GAP = 10, PAD = 12, CAPH = 46;
+    var n = stages.length, cols = n <= 3 ? n : (n <= 4 ? 2 : 3);
+    var CW = 150, GAP = 10, PAD = 12, CAPH = 46;
     var loads = stages.map(function (r) {
       return new Promise(function (resolve) {
         var im = new Image();
@@ -186,23 +187,28 @@
     if (s.n_failed) bits.push('<span style="color:#b45309">' + s.n_failed + ' 级没算成（鼠标停在状态上看原因）</span>');
     if (s.n_missing_neighbor) bits.push('<span style="color:#b45309">' + s.n_missing_neighbor + ' 级缺邻列（只用实际存在的列重新归一化）</span>');
     var note = res.extrinsic_note ? '<p class="tiny" style="margin:0 0 8px;color:#b45309">' + esc(res.extrinsic_note) + '</p>' : '';
-    out.innerHTML = '<div class="sec-t"><h2>逐级对照</h2></div>'
-      + '<div class="card"><div class="card-b">' + note + '<p class="tiny" style="margin:0 0 8px">' + bits.join(' · ') + '</p>'
-      + '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>级</th><th>照片</th><th>阶段</th><th class="num">荷载</th>'
-      + '<th class="num">相机挠度 (mm)</th><th class="num">表读数 (mm)</th><th class="num">表位移 (mm)</th><th class="num">差值 (mm)</th>'
+    var h3 = 'font-size:13px;font-weight:600;margin:12px 0 6px;color:var(--ink)';
+    out.innerHTML = '<div class="sec-t"><h2>挠度对比结果（标注图 · 逐级对照 · 测头选列明细）</h2></div>'
+      + '<div class="card"><div class="card-b">' + note
+      + '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">'
+      + annotLeft(rows)
+      + '<div style="flex:1 1 520px;min-width:0">'
+      + '<h3 style="' + h3 + '">逐级对照</h3>'
+      + '<p class="tiny" style="margin:0 0 8px">' + bits.join(' · ') + '</p>'
+      + '<div class="tbl-wrap"><table class="tbl" style="font-size:12px;white-space:nowrap"><thead><tr><th>级</th><th>照片</th><th>阶段</th><th class="num">荷载</th>'
+      + '<th class="num">相机挠度</th><th class="num">表读数</th><th class="num">表位移</th><th class="num">差值</th>'
       + '<th class="num">相对误差</th><th>状态</th></tr></thead><tbody>' + trs + '</tbody></table></div>'
-      + '<p class="tiny muted" style="margin:8px 0 0">相机挠度 = 测头附近三列内角点竖向位移的平方反比加权平均（非线性；向下为正）；差值 = 相机挠度 − 表位移；相对误差 = |差值| ÷ |表位移| × 100%。</p>'
-      + '</div></div>'
-      + '<div class="sec-t"><h2>测头位置与选列明细</h2></div>'
-      + '<div class="card"><div class="card-b"><div class="tbl-wrap"><table class="tbl"><thead><tr>'
+      + '<p class="tiny muted" style="margin:6px 0 0">单位：相机挠度 / 表读数 / 表位移 / 差值都是 mm，相对误差是 %。相机挠度 = 测头附近三列内角点竖向位移的平方反比加权平均（非线性；向下为正）；差值 = 相机挠度 − 表位移；相对误差 = |差值| ÷ |表位移| × 100%。</p>'
+      + '<h3 style="' + h3 + '">测头位置与选列明细</h3>'
+      + '<div class="tbl-wrap" style="max-height:460px;overflow:auto"><table class="tbl"><thead><tr>'
       + '<th>级</th><th>测头中心 (px)</th><th>测头外接框 (px)</th><th>中心列</th><th>所选列</th><th>缺列</th>'
       + '<th style="white-space:nowrap">列</th><th class="num" style="white-space:nowrap">该列角点均值 u, v</th><th style="white-space:nowrap">该列全部角点坐标 px</th><th class="num" style="white-space:nowrap">到测头水平距离 px</th>'
       + '<th class="num" style="white-space:nowrap">权重</th><th class="num" style="white-space:nowrap">该列竖向位移 mm</th></tr></thead><tbody>'
       + detailRows(rows) + '</tbody></table></div>'
-      + '<p class="tiny muted" style="margin:8px 0 0">测头中心 = 探杆高亮反光区的像素质心；中心列 = 从测头中心沿垂直向上最近的内角点所在列；'
+      + '<p class="tiny muted" style="margin:6px 0 0">测头中心 = 探杆高亮反光区的像素质心；中心列 = 从测头中心沿垂直向上最近的内角点所在列；'
       + '权重 w = (1/d²) ÷ Σ(1/d²)，d 是该列平均横坐标到测头中心横坐标的水平距离：平方反比（非线性），越近越重；缺邻列时只用实际存在的列重新归一化。</p>'
       + '</div></div>'
-      + annotSection(rows)
+      + '</div></div>'
       + '<div class="sec-t"><h2>曲线</h2></div>'
       + '<div class="card"><div class="card-b">'
       + '<canvas data-b="c1" style="width:100%;height:240px;display:block"></canvas>'

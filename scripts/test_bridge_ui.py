@@ -157,8 +157,9 @@ def main():
                 const cans=out?[...out.querySelectorAll('canvas[data-b=\"c1\"],canvas[data-b=\"c2\"]')].map(x=>({w:x.width,h:x.height})):[];
                 const sh=out?out.querySelector('canvas.annot-sheet'):null;
                 const sheet=sh?{w:sh.width,h:sh.height,n:(out._annotSheet?out._annotSheet.stages.length:0),rects:(out._annotSheet?out._annotSheet.rects.length:0),caps:(out._annotSheet?out._annotSheet.stages.map(r=>'第'+r.no+'级 '+r.pair+' x='+(r.annot&&r.annot.target?r.annot.target.x_mm:'')+' cam='+(r.cam_down_mm==null?'':Number(r.cam_down_mm).toFixed(3))):[])}:null;
+                const layout=(sh&&tables[0])?{sameCard:sh.closest('.card')===tables[0].closest('.card'),leftOfTable:sh.getBoundingClientRect().right<=tables[0].getBoundingClientRect().left+2}:null;
                 const secT=out?[...out.querySelectorAll('.sec-t h2')].map(h=>h.textContent):[];
-                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, heads, detail, cans, sheet, secT,
+                return JSON.stringify({msg:q('[data-b=\"msg\"]').textContent, n:rows.length, rows, heads, detail, cans, sheet, layout, secT,
                   xls:!q('[data-b=\"xls\"]').disabled, sum:(out&&out.querySelector('p.tiny')||{}).textContent||''});})()"""},
             {"op": "shot", "path": os.path.join(SHOTS, "01-实验五-挠度对比-算完.png")},
             {"op": "eval", "label": "scroll", "js": "(()=>{const o=document.querySelector('#bridge-box-lab5 [data-b=\"out\"]');if(o)o.scrollIntoView({block:'start'});return 1;})()"},
@@ -215,11 +216,14 @@ def main():
                   "中心列" in dt and "左邻列" in dt and "右邻列" in dt and "0." in dt, dt[:120])
             c.add("选了左右内参来源后，结果里注明内参来源", ("内参：" in (rr.get("sum") or "")) and CID in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
         sh = rr.get("sheet") or {}
-        c.add("结果里有「标注图（测头 ROI 与所求点）」区：9 级合并成一张拼图（canvas，逐格带级号/照片/所求点 x/相机挠度）",
-              any("标注图" in h for h in (rr.get("secT") or [])) and sh.get("w", 0) > 1000 and sh.get("h", 0) > 700
+        c.add("结果里 9 级合并成一张标注拼图（canvas，逐格带级号/照片/所求点 x/相机挠度）",
+              any("标注图" in h for h in (rr.get("secT") or [])) and sh.get("w", 0) > 400 and sh.get("h", 0) > 800
               and sh.get("n") == 9 and sh.get("rects") == 9 and len(sh.get("caps") or []) == 9
               and "P0005" in str((sh.get("caps") or [""] * 9)[4]) and "cam=1.202" in str((sh.get("caps") or [""] * 9)[4]),
               "sheet=%s" % str(sh)[:200])
+        lay = rr.get("layout") or {}
+        c.add("标注图、逐级对照、测头选列明细合并在同一张卡里：左边是图、右边是两张数据表",
+              lay.get("sameCard") is True and lay.get("leftOfTable") is True, str(lay))
         lb = json.loads(ev(res, "lb") or "{}")
         c.add("点拼图里某一格弹出该级大图（灯箱）；再点图片在整幅 / 局部放大之间切换",
               lb.get("open") is True and lb.get("a", 0) > 20000 and lb.get("b", 0) > 5000 and lb.get("a") != lb.get("b")

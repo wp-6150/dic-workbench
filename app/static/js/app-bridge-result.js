@@ -82,30 +82,85 @@
     lb.onclick = function (ev) { if (ev.target === lb || ev.target === cp) lb.style.display = 'none'; };
     lb.style.display = 'flex';
   }
+  function annotCap(r) {
+    var a = r.annot || {}, t = a.target || {}, c = (r.probe && r.probe.center) || [0, 0];
+    var cap = '第 ' + r.no + ' 级 · ' + r.pair + ' · 测头 (' + f(c[0], 1) + ', ' + f(c[1], 1) + ') px';
+    if (t.x_mm !== undefined && t.x_mm !== null) cap += ' · 所求点 x = ' + f(t.x_mm, 2) + ' mm（垂线与 ' + (t.id || '') + ' 交点）';
+    if (r.cam_down_mm !== null && r.cam_down_mm !== undefined) cap += ' · 相机挠度 ' + f(r.cam_down_mm, 3) + ' mm';
+    return cap;
+  }
   function annotSection(rows) {
     var items = rows.filter(function (r) { return r.annot && r.annot.ok && r.annot.png; });
     if (!items.length) return '';
-    var cards = items.map(function (r) {
-      var a = r.annot, t = a.target || {}, c = (r.probe && r.probe.center) || [0, 0];
-      var cap = '第 ' + r.no + ' 级 · ' + esc(r.pair) + ' · 测头 (' + f(c[0], 1) + ', ' + f(c[1], 1) + ') px';
-      if (t.x_mm !== undefined && t.x_mm !== null) cap += ' · 所求点 x = ' + f(t.x_mm, 2) + ' mm（垂线与 ' + esc(t.id || '') + ' 交点）';
-      if (r.cam_down_mm !== null && r.cam_down_mm !== undefined) cap += ' · 相机挠度 ' + f(r.cam_down_mm, 3) + ' mm';
-      return '<figure class="annot-fig" style="margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)">'
-        + '<img class="annot-img" src="' + a.png + '" data-zoom="' + (a.zoom || '') + '" data-cap="' + A(cap) + '" alt="' + A(r.pair) + ' 标注图" style="width:100%;display:block;cursor:zoom-in">'
-        + '<figcaption class="tiny" style="padding:6px 8px;line-height:1.55;color:var(--ink-2)">' + cap + '</figcaption></figure>';
-    }).join('');
     return '<div class="sec-t"><h2>标注图（测头 ROI 与所求点）</h2></div>'
       + '<div class="card"><div class="card-b">'
-      + '<p class="tiny muted" style="margin:0 0 8px">每张左相机照片上：红椭圆 = 识别到的测头 ROI；蓝色虚线 = 过测头中心的垂线（u = 测头中心横坐标）；'
+      + '<p class="tiny muted" style="margin:0 0 8px">每格是左相机照片的一级：红椭圆 = 测头 ROI；蓝色虚线 = 过测头中心的垂线（u = 测头中心横坐标）；'
       + '绿线 = 棋盘格行/列网格线；青十字 = 垂线与各行网格线的交点 I1~In（从上到下）；彩点 = 离测头最近那一行的内角点 P1~Pn；'
-      + '黄星 = 所求点 x（垂线与该行网格线的交点，x 从 P1 沿行量起，单位 mm）；橙圈 = 参与平方反比加权的那几列角点。点图片可放大（放大后点图片在整幅/局部放大之间切换）。</p>'
-      + '<div class="annot-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">' + cards + '</div>'
+      + '黄星 = 所求点 x（垂线与该行网格线的交点，x 从 P1 沿行量起，单位 mm）；橙圈 = 参与平方反比加权的那几列角点。各级已合并成下方一张总览；<b>点任意一级的格子</b>看该级大图（再点图片可在整幅 / 局部放大间切换）。</p>'
+      + '<div data-b="sheetwrap" style="max-width:min(1000px,calc(100vw - 270px));margin:0 auto 0 0"><div class="empty sm">正在把各级标注图拼成一张总览…</div></div>'
       + '</div></div>';
+  }
+  /* 把各级的标注图拼成一张总览拼图（canvas，图注用中文）：每格 = 该级标注图 + 级号/照片/阶段 + 所求点 x 与相机挠度 */
+  function buildSheet(out, res) {
+    var wrap = out.querySelector('[data-b="sheetwrap"]');
+    if (!wrap) return;
+    var stages = (res.stages || []).filter(function (r) { return r.annot && r.annot.ok && r.annot.png; });
+    if (!stages.length) { wrap.innerHTML = '<div class="empty sm">没有可显示的标注图</div>'; return; }
+    var n = stages.length, cols = n <= 3 ? n : (n <= 8 ? 4 : 5);
+    var CW = 190, GAP = 10, PAD = 12, CAPH = 46;
+    var loads = stages.map(function (r) {
+      return new Promise(function (resolve) {
+        var im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { resolve(null); };
+        im.src = r.annot.png;
+      });
+    });
+    Promise.all(loads).then(function (imgs) {
+      var first = null;
+      for (var k = 0; k < imgs.length; k++) if (imgs[k] && imgs[k].naturalWidth) { first = imgs[k]; break; }
+      var ar = first ? first.naturalHeight / first.naturalWidth : 2.09;
+      var imgH = Math.round(CW * ar), rowsN = Math.ceil(n / cols), cellH = imgH + CAPH;
+      var W = PAD * 2 + cols * CW + (cols - 1) * GAP;
+      var H = PAD * 2 + rowsN * cellH + (rowsN - 1) * GAP;
+      var cv = document.createElement('canvas');
+      cv.className = 'annot-sheet';
+      cv.width = W; cv.height = H;
+      cv.title = '点任意一级看该级大图';
+      cv.style.cssText = 'width:100%;display:block;border-radius:8px;cursor:zoom-in;background:#14171a';
+      var g = cv.getContext('2d');
+      g.fillStyle = '#14171a'; g.fillRect(0, 0, W, H);
+      var rects = [];
+      stages.forEach(function (r, i) {
+        var cx = PAD + (i % cols) * (CW + GAP), cy = PAD + Math.floor(i / cols) * (cellH + GAP);
+        var im = imgs[i];
+        if (im && im.naturalWidth) g.drawImage(im, cx, cy, CW, imgH);
+        else { g.fillStyle = '#1d2127'; g.fillRect(cx, cy, CW, imgH); }
+        g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, CW - 1, imgH - 1);
+        g.fillStyle = '#1d2127'; g.fillRect(cx, cy + imgH, CW, CAPH);
+        g.textBaseline = 'top';
+        g.fillStyle = '#c6ff3d';
+        g.font = '600 12px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+        g.fillText('第' + r.no + '级 · ' + r.pair + (r.phase_label ? ' · ' + r.phase_label : ''), cx + 7, cy + imgH + 7, CW - 14);
+        g.fillStyle = '#e8eaed';
+        g.font = '11px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+        var tt = r.annot.target || {}, t2 = '';
+        if (tt.x_mm !== undefined && tt.x_mm !== null) t2 += '所求 x=' + Number(tt.x_mm).toFixed(2) + ' mm';
+        if (r.cam_down_mm !== null && r.cam_down_mm !== undefined) t2 += (t2 ? ' · ' : '') + '相机 ' + Number(r.cam_down_mm).toFixed(3) + ' mm';
+        g.fillText(t2, cx + 7, cy + imgH + 25, CW - 14);
+        rects.push({ x: cx, y: cy, w: CW, h: cellH, i: i });
+      });
+      out._annotSheet = { W: W, H: H, rects: rects, stages: stages };
+      wrap.innerHTML = '';
+      wrap.appendChild(cv);
+    });
   }
 
   function show(box, res, opts) {
     opts = opts || {};
     var step = opts.step || 2;
+    var pane = box.closest ? box.closest('.lab-pane') : null;
+    if (pane) pane.style.minWidth = '0';   /* 网格子项默认 min-width:auto 会被宽表撑出屏幕，收住它（表格自己在 .tbl-wrap 里横向滚） */
     var out = box.querySelector('[data-b="out"]');
     var s = res.summary || {}, rows = res.stages || [];
     var trs = rows.map(function (r) {
@@ -155,10 +210,24 @@
       + '<canvas data-b="c2" style="width:100%;height:170px;display:block"></canvas>'
       + '<p class="tiny muted" style="margin:4px 0 0">每一级的差值（相机挠度 − 表位移，mm）。柱子在 0 线上方 = 相机比表大，下方 = 相机比表小。</p>'
       + '</div></div>';
+    out._annotSheet = null;
     out.onclick = function (ev) {
-      var img = ev.target && ev.target.closest ? ev.target.closest('img.annot-img') : null;
-      if (img) openLightbox(img.getAttribute('src'), img.getAttribute('data-zoom') || '', img.getAttribute('data-cap') || '');
+      var cv = ev.target && ev.target.closest ? ev.target.closest('canvas.annot-sheet') : null;
+      var sh = out._annotSheet;
+      if (!cv || !sh) return;
+      var r = cv.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var sx = (ev.clientX - r.left) * sh.W / r.width, sy = (ev.clientY - r.top) * sh.H / r.height;
+      for (var i = 0; i < sh.rects.length; i++) {
+        var c = sh.rects[i];
+        if (sx >= c.x && sx <= c.x + c.w && sy >= c.y && sy <= c.y + c.h) {
+          var st = sh.stages[c.i];
+          openLightbox(st.annot.png, st.annot.zoom || '', annotCap(st));
+          return;
+        }
+      }
     };
+    buildSheet(out, res);
     window.BRIDGECHART.all(out, res);
   }
 

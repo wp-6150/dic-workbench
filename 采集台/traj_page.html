@@ -10,8 +10,9 @@
 <body>
 <header><h1>轨迹追踪</h1><span class="hint">双目立体 / 单相机 · 棋盘格角点</span><span class="sp"></span><a class="link" href="/process">← 返回数据处理</a></header>
 <main>
+<div class="pickgrid" id="pickGrid">
 <section class="card" id="cardPick">
-<h2>1 · 选会话、追踪方式和棋盘格</h2>
+<h2><span class="secn"></span>选会话、追踪方式和棋盘格</h2>
 <div class="body">
 <div class="row ctlrow">
 <label>会话 <select id="selSession"></select></label>
@@ -32,8 +33,28 @@
 </div>
 </section>
 
+<section class="card" id="cardBoards">
+<h2><span class="secn"></span>追踪用棋盘格图案</h2>
+<div class="body">
+<div class="hint">追踪要用棋盘格（内角点列/行按你实际用的板填，不印编号）。平板整屏 1:1 显示用 标定/board/tracking 的 PNG；要打印用 标定/board/print 的 PDF（A4、按 100% 实际大小，纸下方带 100 mm 校验尺）。实物方格边长用尺子量过后填上面的「方格边长 mm」。点开条目看预览。</div>
+<div id="boards"><div class="hint">正在读取棋盘格清单…</div></div>
+</div>
+</section>
+</div><!-- /pickgrid -->
+
+<section class="card" id="cardHow">
+<h2><span class="secn"></span>怎么用</h2>
+<div class="body">
+<ol class="howlist">
+<li><b>选会话</b>：上次看过的会话会自动选中；换会话后上一个会话的追踪结果先收起，不混在一起。</li>
+<li><b>确认追踪方式与棋盘格</b>：双目立体 / 单相机、内角点列 / 行、方格边长 mm（默认按标定结果或千分表绑定自动填）。</li>
+<li><b>点「开始追踪」</b>：结果会落盘（<span class="mono">数据/traj/_last/</span>）；下次进来、参数和照片都没变时直接恢复上次结果，不用重算。</li>
+</ol>
+</div>
+</section>
+
 <section class="card" id="cardWork" hidden>
-<h2>2 · 逐步看图与位移 <span class="sp"></span><span class="hint num" id="viewMeta"></span></h2>
+<h2><span class="secn"></span>逐步看图与位移 <span class="sp"></span><span class="hint num" id="viewMeta"></span></h2>
 <div class="workgrid">
   <div class="pane photopane" id="cardView">
     <div class="bar">
@@ -60,10 +81,9 @@
     <div class="chart-head"><b>步进位移图</b><span class="sp"></span><span class="hint num" id="stepChartHint"></span></div>
     <div class="chartwrap"><canvas id="cvStep"></canvas></div>
     <div class="legend" id="stepLegend">
-      <span><b class="u">●</b> 实测步长（当前关注点，三维距离）</span>
-      <span><b class="t">—</b> 理论步长</span>
-      <span><b class="e">▮</b> 差异（实测 − 理论）</span>
-      <span class="hint">点图跳到对应步；切换左侧照片时，图与表联动到当前步</span>
+      <span><b class="u">●</b> 实测步长</span>
+      <span><b class="t">—</b> 理论值（真值）</span>
+      <span><b class="e">▮</b> 差异</span>
     </div>
     <div class="stats" id="stepStats"></div>
   </div>
@@ -71,7 +91,7 @@
 </section>
 
 <section class="card" id="cardSteps" hidden>
-<h2>3 · 逐步角点位移对照（实际距离 vs 理论值） <span class="sp"></span><span class="hint num" id="stepTableMeta"></span><button class="mini" id="btnStepCsv">导出逐步角点误差 CSV</button></h2>
+<h2><span class="secn"></span>逐步角点位移对照（实际距离 vs 理论值） <span class="sp"></span><span class="hint num" id="stepTableMeta"></span><button class="mini" id="btnStepCsv">导出逐步角点误差 CSV</button></h2>
 <div class="body">
 <div class="row stepsrow"><div class="tabs" id="stepTabs"></div><span class="hint num" id="stepSummary"></span></div>
 <div class="tablewrap short"><table>
@@ -83,7 +103,7 @@
 </section>
 
 <section class="card" id="cardAnalysis" hidden>
-<h2>4 · 夹角与位移函数分析</h2>
+<h2><span class="secn"></span>夹角与位移函数分析</h2>
 <div class="body two">
   <div class="half"><h3>标定板与相机的夹角 → 三角函数关系</h3><div id="trigBox" class="analysis"></div></div>
   <div class="half"><h3>位移随步变化 → 一次分段函数</h3><div id="pieceBox" class="analysis"></div></div>
@@ -91,7 +111,7 @@
 </section>
 
 <section class="card" id="cardTrack" hidden>
-<h2>5 · 运动轨迹（空间三视图；横纵轴都是毫米，相对参考帧，原点 = 参考帧位置）</h2>
+<h2><span class="secn"></span>运动轨迹（空间三视图；横纵轴都是毫米，相对参考帧，原点 = 参考帧位置）</h2>
 <div class="bar"><span class="hint num" id="trackMeta"></span><span class="sp"></span><span class="hint">轨迹线浅→深 = 从早到晚；红点 = 当前帧</span></div>
 <div class="views">
 <div class="fig"><div class="lbl">X–Y 平面（X 向右，Y 向下＝画面下方）</div><canvas id="cvXY"></canvas></div>
@@ -102,7 +122,7 @@
 </section>
 
 <section class="card" id="cardChart" hidden>
-<h2>6 · 相对参考帧的位移（横轴：帧号，相对参考帧）</h2>
+<h2><span class="secn"></span>相对参考帧的位移（横轴：帧号，相对参考帧）</h2>
 <div class="two">
 <div><div class="fig"><div class="lbl" id="lblPx">像素位移</div><canvas id="cvPx"></canvas></div>
 <div class="legend"><span><b class="u">Δu</b> 水平 px</span><span><b class="v">Δv</b> 垂直 px</span></div></div>
@@ -112,7 +132,7 @@
 </section>
 
 <section class="card" id="cardTable" hidden>
-<h2>7 · 逐帧数据（当前关注点；X / Y / Z 为相机系实际坐标） <span class="sp"></span><button class="mini" id="btnCsv">导出 CSV（整板中心 + 全部角点 × 全部帧）</button></h2>
+<h2><span class="secn"></span>逐帧数据（当前关注点；X / Y / Z 为相机系实际坐标） <span class="sp"></span><button class="mini" id="btnCsv">导出 CSV（整板中心 + 全部角点 × 全部帧）</button></h2>
 <div class="tablewrap"><table>
 <thead><tr><th>帧号</th><th>文件</th><th>Δu px</th><th>Δv px</th><th>ΔX mm</th><th>ΔY mm</th><th>ΔZ mm</th><th>X mm</th><th>Y mm</th><th>Z mm</th><th title="每帧（每对）的立体重投影/单目重投影误差，只看这一帧解得准不准，不是运动轨迹">重投影RMS px</th><th title="同一对左右两张照片 grab() 返回时刻的极差（毫秒），超判废线判废。量的是取帧完成时刻，不是曝光时刻；板子运动时不能拿它当曝光同步的证明">同步差 ms</th><th>说明</th></tr></thead>
 <tbody id="tblBody"></tbody>
@@ -120,16 +140,25 @@
 <div class="body"><div class="hint" id="syncNote"></div></div>
 </section>
 
-<section class="card" id="cardBoards">
-<h2>8 · 追踪用棋盘格图案</h2>
+<section class="card" id="cardGauge" hidden>
+<h2><span class="secn"></span>千分表真值对照 <span class="sp"></span><span class="hint">真值 = 表读数变化（本帧 − 第 1 帧）</span></h2>
 <div class="body">
-<div class="hint">追踪要用棋盘格（内角点列/行按你实际用的板填，不印编号）。平板整屏 1:1 显示用 标定/board/tracking 的 PNG；要打印用 标定/board/print 的 PDF（A4、按 100% 实际大小，纸下方带 100 mm 校验尺）。实物方格边长用尺子量过后填上面的「方格边长 mm」。点开条目看预览。</div>
-<div id="boards"><div class="hint">正在读取棋盘格清单…</div></div>
+<div class="hint" id="gaugeMeta"></div>
+<div class="stats mt" id="gaugeStats"></div>
+<div class="chartwrap mt"><canvas id="cvGauge"></canvas></div>
+<div class="legend"><span><b class="t">—</b> 真值（千分表读数变化）</span><span><b class="u">●</b> 相机实测（全部内角点位移均值）</span></div>
+<div class="tablewrap mt"><table>
+<thead><tr><th>帧</th><th>照片对</th><th>千分表读数 mm</th><th>真值：读数变化 mm</th><th>相机实测：位移均值 mm<br>向上为正</th><th>差值 mm<br>相机实测 − 真值</th><th>相对误差 %</th><th>说明</th></tr></thead>
+<tbody id="tblGaugeBody"></tbody>
+</table></div>
+<div class="hint mt" id="gaugeCalib"></div>
 </div>
 </section>
 </main>
 <script src="/trajectory-plot.js"></script>
 <script src="/trajectory-steps.js"></script>
+<script src="/trajectory-gauge.js"></script>
+<script src="/trajectory-extra.js"></script>
 <script src="/trajectory.js"></script>
 </body>
 </html>

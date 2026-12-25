@@ -5,172 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>数据处理 · 双目采集台</title>
 <link rel="icon" href="data:,">
-<style>
-  :root{--fg:#1f2328;--dim:#6a737d;--line:#e3e6ea;--bg:#f6f7f9;--card:#fff;
-        --ok:#12a150;--bad:#d1242f;--warn:#bf8700;--accent:#2f6feb}
-  *{box-sizing:border-box}
-  [hidden]{display:none !important}   /* .card 用了 display:flex，不写这条 hidden 属性就压不住它 */
-  /* 整页不滚：只有面板内部滚（照片列表 / 结果 / 误差表） */
-  html,body{height:100%;overflow:hidden}
-  body{margin:0;display:flex;flex-direction:column;
-       font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--fg);background:var(--bg)}
-  header{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 14px;
-         background:var(--card);border-bottom:1px solid var(--line)}
-  header h1{font-size:15px;margin:0;font-weight:600}
-  header .sp{flex:1}
-  a.link{color:var(--accent);text-decoration:none}
-  select,input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--fg)}
-  input[type=number]{width:62px}
-  button{font:inherit;padding:4px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;white-space:nowrap}
-  button:hover{border-color:#c7ccd3}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.on{border-color:var(--accent);color:var(--accent)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  button.mini{padding:1px 8px;font-size:12px}
+<link rel="stylesheet" href="/process.css?v=20261256a">
 
-  /* ---------- 顶部常驻流水线：五步算法节点 + 重投影误差 ---------- */
-  .pipe{flex:0 0 auto;display:flex;align-items:stretch;padding:11px 10px 4px;
-        border-bottom:1px solid var(--line);background:var(--card)}
-  .step{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;
-        padding:3px 7px 4px;border:1px solid var(--line);border-radius:7px;background:#fff}
-  .step .hd{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:12px;font-weight:600;line-height:1.25}
-  .step .hd b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .step .hd .ty{font-size:11px;font-weight:400;color:var(--dim);white-space:nowrap}
-  .step .hd .ck{margin-left:auto;font-size:11px;color:var(--ok);line-height:1}
-  .step .io{display:flex;gap:5px;min-width:0;font-size:11px;line-height:1.25}
-  .step .io .lbl{flex:0 0 auto;color:var(--dim)}
-  .step .io .tx{flex:1 1 auto;min-width:0;word-break:break-word}
-  .step .io .tx b{font-weight:600;font-variant-numeric:tabular-nums}
-  .step.done{border-color:#cde7d7;background:#fbfdfc}
-  .step.wait .tx,.step.wait .hd b{color:var(--dim)}
-  /* 当前这一步：靠卡片自己的边框与淡底强调，不再浮一个药丸压在上面 */
-  .step.now{border-color:var(--accent);background:#f4f8ff}
-  .step.now .hd b{color:var(--accent)}
-  .pipe .arw{flex:0 0 auto;align-self:center;padding:0 5px;color:#b6bec7;font-size:12px;line-height:1}
-  .pipe .sep{flex:0 0 auto;width:1px;margin:0 9px;background:var(--line)}
-  .step.err{flex:1.5 1 0}
-  /* 窄窗口（1024 / 750）下六张步骤卡改成换行排，别挤成一根竖条、标题被省略号吃掉 */
-  @media (max-width:1100px){
-    .pipe{flex-wrap:wrap;gap:6px 8px;padding:8px 8px 6px}
-    .pipe .arw,.pipe .sep{display:none}      /* 换行之后箭头就指不清了，去掉更干净 */
-    .step,.step.err{flex:1 1 210px;min-width:200px}
-  }
-  .step .path{display:block;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--dim);
-              overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-  /* ---------- 三栏 ---------- */
-  .wrap{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 350px;
-        gap:8px;padding:8px;overflow:hidden}
-  .col{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
-  .col.right{overflow-y:auto;overflow-x:hidden}
-  .col.right>.card{flex:0 0 auto}       /* 默认按内容高度，别被压扁 */
-  #paneStats{flex:0 0 auto}                    /* 结果卡按内容高：一屏看完，不许它内部滚 */
-  #paneChart{flex:1 1 auto;min-height:170px}   /* 剩多少高度给图表，图跟着长；挤的时候也不低于 170 */
-  /* 有超标照片时这张卡可以矮一点（最多 176px，里面自己滚），
-     但每行的照片名与原因文字都完整换行、不截断 —— 缩的是高度，不是内容 */
-  #paneHigh{flex:2 1 auto;min-height:110px;max-height:260px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:7px;min-height:0;display:flex;flex-direction:column}
-  .card>h2{display:flex;align-items:center;gap:6px;font-size:12px;margin:0;padding:5px 10px;
-           border-bottom:1px solid var(--line);color:var(--dim);font-weight:600;flex:0 0 auto}
-  .card>h2 .sp{flex:1}
-  .card>.body{padding:7px 10px;min-height:0;flex:1 1 auto}
-  .card>.body.scroll{overflow:auto}
-  .card>.foot{padding:6px 10px 8px;flex:0 0 auto}   /* 参数折叠起来，开始标定也还在 */
-  .card.grow{flex:1 1 0}
-  .side-h{font-size:11px;color:var(--dim);padding:4px 10px 2px;background:#fafbfc}
-  .frame{display:flex;align-items:center;gap:6px;padding:3px 10px;cursor:pointer;border-left:3px solid transparent;font-size:12px}
-  .frame:hover{background:#f3f6fa}
-  .frame.on{background:#eef4ff;border-left-color:var(--accent)}
-  .frame .nm{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis}
-  .frame .er{font-variant-numeric:tabular-nums;font-size:12px;color:var(--dim)}
-  .frame .er.bad{color:var(--bad);font-weight:600}
-  .frame .ex{font-size:11px;color:var(--dim)}
-  /* 双目按一对一行：左/右两个小按钮切换看哪张；已删除的统一放在列表最下面 */
-  .frame .sb{font:inherit;font-size:11px;line-height:15px;padding:0 5px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--dim);cursor:pointer}
-  .frame .sb:hover{border-color:#c3c9d2}
-  .frame .sb.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  .frame.del{color:var(--dim)}
-  .side-h.del-h{border-top:1px solid var(--line);margin-top:2px;padding-top:5px}
-  .frame .sb-restore{font:inherit;font-size:11px;line-height:15px;padding:0 5px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--dim);cursor:pointer}
-  .frame .sb-restore:hover{border-color:#c3c9d2;color:var(--fg)}
-
-  /* 中间：大图 */
-  .card.mid{min-height:0}
-  .bar{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;padding:5px 10px;border-bottom:1px solid var(--line);font-size:12px;flex:0 0 auto}
-  .bar label{display:flex;gap:4px;align-items:center;color:var(--dim);white-space:nowrap}
-  .bar .info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
-  .viewer{flex:1 1 auto;position:relative;background:#111;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:0 0 6px 6px}
-  .viewer img{max-width:100%;max-height:100%;display:block}
-  .viewer canvas{position:absolute;left:0;top:0;pointer-events:none}
-  .viewer .ph{color:#9aa4af;font-size:13px;padding:30px}
-
-  /* 右栏内容 */
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:12px}
-  .kv .k{color:var(--dim)}
-  .kv b{font-weight:600;font-variant-numeric:tabular-nums;word-break:break-all}
-  /* 标定结果：左/右并成两列，行高收紧，一屏看完（字号仍只用 11/12） */
-  table.st{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
-  table.st th{font-weight:600;color:var(--dim);text-align:left;padding:0 2px;
-              font-variant-numeric:tabular-nums}
-  table.st td{padding:0 2px;font-variant-numeric:tabular-nums;vertical-align:top;
-              white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  table.st td.k{color:var(--dim);white-space:nowrap}
-  table.st td.w{white-space:normal;word-break:break-all;font-size:11px}
-  table.st td.v{font-size:11px}                 /* 数值列用 11px（四档里最小的那档），保证不截断 */
-  table.st tr.hd td{border-top:1px solid var(--line);padding-top:2px}
-  table.m{width:100%;border-collapse:collapse;font-size:12px}
-  table.m td{padding:1px 2px;font-variant-numeric:tabular-nums;vertical-align:top}
-  table.m tr{vertical-align:top}
-  table.ht td{padding:1px 3px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;line-height:1.35}
-  table.ht td:first-child{font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:nowrap}
-  table.ht td.e{color:var(--bad);font-weight:600;white-space:nowrap;text-align:right}
-  table.ht td.r{font-size:11px;color:var(--fg)}
-  table.ht tr.om td{color:var(--dim);font-size:11px}
-  table.ht tbody tr{cursor:pointer}
-  table.ht tbody tr:hover{background:#f3f6fa}
-  .fig{padding:4px 10px 6px;overflow:auto}   /* 窗口特别矮时图能内部滚，不悄悄裁掉坐标轴 */
-  .fig .lbl{font-size:11px;color:var(--dim);margin:2px 0}
-  .fig canvas{display:block;width:100%;background:#fcfcfd;border-radius:4px}
-/* 重投影误差图：照 MATLAB 相机标定 App 的比例做，够高才看得清每根柱子 */
-#sc{height:132px;min-height:96px;cursor:crosshair}   /* 高度由 drawErrChart 按卡片剩余空间定 */
-  .nums{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
-  .nums b{color:var(--fg);font-weight:600}
-  .hint{color:var(--dim);font-size:11px;line-height:1.45}
-  .err{color:var(--bad);font-size:12px}
-  pre.log{margin:0;max-height:120px;overflow:auto;background:#0d1117;color:#c9d1d9;padding:6px 8px;
-          border-radius:0 0 6px 6px;font-size:11px;white-space:pre-wrap}
-  .tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;background:#eef1f4;color:var(--dim)}
-  .tag.ok{background:#e6f4ea;color:var(--ok)}
-  .tag.bad{background:#fde8e8;color:var(--bad)}
-  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .row.mt{margin-top:6px}
-  #impList .frame{padding:2px 6px}
-
-  /* ---------- 分阶段露出：骨架 → 选会话 → 进度 → 结果 ---------- */
-  /* 未选会话 / 未标定：只留一列（选会话 / 照片 / 标定参数），中间大图与右栏整块不出现 */
-  body.st-idle .wrap,body.st-picked .wrap{grid-template-columns:minmax(0,440px);
-        justify-content:center;align-content:start;padding:14px 8px 8px;overflow-y:auto}
-  body.st-idle .col,body.st-picked .col{overflow:visible}
-  body.st-idle .col>.card,body.st-picked .col>.card{flex:0 0 auto}   /* 单列时卡片按内容高，谁也别压谁 */
-  body.st-idle #framesCard,body.st-picked #framesCard{flex:0 0 auto}   /* 单列时照片块按内容高，别长成一大片 */
-  /* 档位用状态色文字，不做色块、不用字符图标 */
-  .grade{font-size:11px;font-weight:600;color:var(--dim);white-space:nowrap}
-  .grade.A{color:var(--ok)}
-  .grade.B{color:var(--accent)}
-  .grade.C{color:var(--warn)}
-  .grade.X{color:var(--bad)}
-  .prog{height:4px;border-radius:2px;background:#eef1f4;overflow:hidden}
-  .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s linear}
-  .chip.limited{border-color:var(--warn);color:var(--warn)}
-  .ack{color:var(--ok);font-weight:600}
-  /* 照片行上的两种标记：角点异常（几何自检）与误差过高（重投影）用不同颜色，别混成一个 */
-  .mk{display:inline-block;padding:0 4px;border-radius:8px;font-size:11px;line-height:15px;white-space:nowrap}
-  .mk.geo{background:#fff2e0;color:#8a5a00}
-  .mk.err{background:#fde8e8;color:var(--bad)}
-  /* 图片上方那条「哪几个角点错位」的说明 */
-  .cnote{padding:3px 10px;line-height:1.45;font-size:11px;color:#8a5a00;background:#fffaf0;
-         border-bottom:1px solid var(--line);flex:0 0 auto}
-</style>
 </head>
 <body>
 <header>
@@ -181,41 +17,41 @@
   <a class="link" href="/">← 回到拍照页</a>
 </header>
 
-<!-- ① 核心算法流水线：五步算法节点，每步写清输入什么、输出什么，当前那一步高亮 -->
+<!-- ① 核心算法流水线：五步算法节点（编号 1–5 固定连续），每步写清输入什么、输出什么，当前那一步高亮 -->
 <div class="pipe">
   <div class="step" id="stp1">
-    <div class="hd"><b>选会话</b><span class="ty">输入数据</span><span class="ck"></span></div>
+    <div class="hd"><span class="sn">1</span><b>选会话</b><span class="ty">输入数据</span><span class="ck"></span></div>
     <div class="io"><span class="lbl">输入</span><span class="tx" id="stInput">还没选会话</span></div>
     <div class="io"><span class="lbl">输出</span><span class="tx" id="stStep1Out">还没选会话</span></div>
   </div>
   <span class="arw">→</span>
   <div class="step" id="stp2">
-    <div class="hd"><b>角点检测</b><span class="ty">算法步骤</span><span class="ck"></span></div>
+    <div class="hd"><span class="sn">2</span><b>角点检测</b><span class="ty">算法步骤</span><span class="ck"></span></div>
     <div class="io"><span class="lbl">输入</span><span class="tx" id="stStep2In">每张照片 + 棋盘格内角点</span></div>
     <div class="io"><span class="lbl">输出</span><span class="tx" id="stStep2Out">待标定</span></div>
   </div>
   <span class="arw">→</span>
   <div class="step" id="stp3">
-    <div class="hd"><b>单目标定</b><span class="ty">算法步骤</span><span class="ck"></span></div>
+    <div class="hd"><span class="sn">3</span><b>单目标定</b><span class="ty">算法步骤</span><span class="ck"></span></div>
     <div class="io"><span class="lbl">输入</span><span class="tx" id="stStep3In">角点 + 格点真实坐标</span></div>
     <div class="io"><span class="lbl">输出</span><span class="tx" id="stStep3Out">待单目标定</span></div>
   </div>
   <span class="arw">→</span>
   <div class="step" id="stp4">
-    <div class="hd"><b>双目标定</b><span class="ty">算法步骤</span><span class="ck"></span></div>
+    <div class="hd"><span class="sn">4</span><b>双目标定</b><span class="ty">算法步骤</span><span class="ck"></span></div>
     <div class="io"><span class="lbl">输入</span><span class="tx" id="stStep4In">左右配对照片 + 两侧内参</span></div>
     <div class="io"><span class="lbl">输出</span><span class="tx" id="stStep4Out">待双目标定</span></div>
   </div>
   <span class="arw">→</span>
   <div class="step" id="stp5">
-    <div class="hd"><b>结果落盘</b><span class="ty">产出</span><span class="ck"></span></div>
+    <div class="hd"><span class="sn">5</span><b>结果落盘</b><span class="ty">产出</span><span class="ck"></span></div>
     <div class="io"><span class="lbl">输入</span><span class="tx" id="stStep5In">上面的内参与外参</span></div>
     <div class="io"><span class="lbl">输出</span><span class="tx" id="stOutput">还没产出结果文件</span></div>
   </div>
   <span class="sep"></span>
   <div class="step err">
     <div class="hd"><b>现在这一步</b><span class="ck"></span></div>
-    <div class="io"><span class="tx" id="stPhase">第 1 步 · 选会话</span></div>
+    <div class="io"><span class="tx" id="stPhase">第 1 / 5 步 · 选会话</span></div>
     <div class="io"><span class="lbl">重投影误差</span><span class="tx" id="stErr">还没标定</span></div>
   </div>
 </div>
@@ -237,7 +73,7 @@
           <label class="hint" title="标定板印着的方格边长，不是内角点间距的估算">边长mm <input type="number" id="impSquare" value="8" step="0.1" style="width:60px"></label>
         </div>
         <div class="row mt">
-          <button class="primary" id="impRun">导入并标定</button>
+          <button class="primary" id="impRun">导入单目标定</button>
           <span class="hint" id="impMsg"></span>
         </div>
       </div>
@@ -287,7 +123,7 @@
         <div class="row mt"><label class="hint" style="width:64px">配对照片</label><select id="mgPair" style="flex:1;min-width:0"></select></div>
         <div class="hint mt" id="mgHint">只借两侧内参；配对用同一瞬间拍了左右的会话，该会话两侧的照片全部参加。</div>
         <div class="row mt">
-          <button class="primary" id="btnMerge">合成双目</button>
+          <button class="primary" id="btnMerge">合成双目（借内参求外参）</button>
           <span class="hint" id="mgMsg"></span>
         </div>
         <pre class="log" id="mgLog" style="display:none"></pre>
@@ -315,7 +151,7 @@
       </div>
       <div class="foot">
         <div class="row">
-          <button class="primary" id="btnRun">开始标定</button>
+          <button class="primary" id="btnRun">会话内直接标定</button>
           <span class="hint" id="runMsg"></span>
         </div>
       </div>
@@ -345,6 +181,7 @@
   <div class="col right" id="rightCol">
     <div class="card" id="paneStats">
       <h2>标定结果<span class="sp"></span><span class="hint" id="statsFrom"></span></h2>
+      <div class="hint" id="srcBar" style="padding:3px 10px;border-bottom:1px solid var(--line)"></div>
       <div class="body" id="stats"><span class="hint">这个会话还没标定过</span></div>
     </div>
 
@@ -368,7 +205,35 @@
     </div>
 
   </div>
+
+  <!-- 右：未选会话 / 未标定时的说明区（出结果后让位给大图 + 结果三栏） -->
+  <aside id="homeSide" aria-label="下一步与最近会话">
+    <div class="card hm-next" id="nextCard" hidden>
+      <h2>下一步</h2>
+      <div class="body">
+        <div class="big">
+          <div id="nextText"></div>
+          <button class="primary btn-main" id="nextRun" type="button">开始标定此会话</button>
+        </div>
+        <div class="hint" style="margin-top:6px">点一下依次跑「角点检测 → 单目标定 → 双目标定 → 结果落盘」；跑完自动显示结果并记住这个会话，下次打开直接回到上次的结果。</div>
+      </div>
+    </div>
+    <div class="card" id="recentCard">
+      <h2>最近会话<span class="sp"></span><span class="hint" id="recentBadge"></span></h2>
+      <div class="hm-list" id="recentList"><div class="hm-empty">读取中…</div></div>
+    </div>
+    <div class="card" id="howCard">
+      <h2>三步走</h2>
+      <div class="body hint" style="line-height:1.75">
+        <b style="color:var(--fg)">1</b> 选一个采集会话：左边下拉，或点上面列表里的一行直接打开<br>
+        <b style="color:var(--fg)">2</b> 填好棋盘格内角点与边长，点「开始标定」<br>
+        <b style="color:var(--fg)">3</b> 结果自动落盘；下次进来会自动回到上次的会话与结果，不用重新标定
+      </div>
+    </div>
+  </aside>
 </div>
+<script src="/process-import.js?v=20261256a"></script>
+<script src="/process-merge.js?v=20261256a"></script>
 <script>
 const $ = id => document.getElementById(id);
 const state = {
@@ -518,13 +383,14 @@ function renderStage(){
   let phase;
   if(state.busy) phase = state.busy;
   else if(state.failNote) phase = '失败 · ' + state.failNote;   // 接口说真实原因，不许只写「看日志」
-  else if(cal) phase = '第 ' + cur + ' 步 · 已标定（' + (cal.stereo ? '双目' : '单目 ' + (mono.join('/') || '待')) + '）'
-                    + (state.mode === 'merged' ? ' · 左右参数合并' : '');
-  else phase = '第 ' + cur + ' 步 · ' + NAMES[cur - 1];
+  else if(cal) phase = '第 ' + cur + ' / 5 步 · 已标定（' + (cal.stereo ? '双目' : '单目 ' + (mono.join('/') || '待')) + '）'
+                    + (state.mode === 'merged' ? ' · 合成双目（借内参求外参）' : '');
+  else phase = '第 ' + cur + ' / 5 步 · ' + NAMES[cur - 1];
   $('stPhase').textContent = phase;
 
   /* ① 选会话：会话名 / 张数 / 棋盘格 */
-  const from = state.mode === 'merged' && state.mergedFrom ? '左目参数 ' + state.mergedFrom.L + ' ｜ 右目参数 ' + state.mergedFrom.R
+  const q = (cal && cal.quality) || {};
+  const from = state.mode === 'merged' && state.mergedFrom ? '左目参数 ' + state.mergedFrom.L + ' ｜ 右目参数 ' + state.mergedFrom.R + ' ｜ 配对 ' + (q.pairs_from || '')
              : state.mode === 'import' && state.importDir ? '导入目录 ' + state.importDir
              : state.cur ? '会话 ' + state.cur.name : '';
   const board = b ? ('棋盘格 ' + b.cols + '×' + b.rows + ' @ ' + b.square_mm + ' mm（' + b.src + '）')
@@ -677,8 +543,7 @@ function gateOf(s){
 function renderGate(){
   const s = state.cur, gate = state.mode === 'session' ? gateOf(s) : null, box = $('gateBox');
   state.gate = gate;
-  /* 「导出内参 / 轨迹」按标定状态出现：选中会话已标定、或导入/合并出了结果就显示；
-     判 X 档只是多一层“先确认一次”，不再把整块入口藏起来（以前只有 X 档才显示 → 有时不见）。 */
+  /* 有结果就显示导出/轨迹；X 档只多一次确认，不藏入口 */
   if(!state.cal){ box.hidden = true; $('gateAsk').hidden = true; return; }
   box.hidden = false;
   const ack = s ? ackedAt(s.name) : null;
@@ -709,11 +574,20 @@ function doExportIntrinsics(){
 function runEntry(entry){
   if(entry === 'export'){ doExportIntrinsics(); return; }
   if(entry === 'trajectory'){
-    if(!(state.mode === 'session' && state.cur)){
-      $('gateNote').textContent = '轨迹追踪要选一个采集会话（导入/合并的结果没有原始照片）';
+    let sess = null;
+    if(state.mode === 'session' && state.cur) sess = state.cur.name;
+    else if(state.mode === 'merged' && state.cal){
+      /* 合成双目用的配对照片会话有原始照片：轨迹页就开它，并把刚合成的这份双目结果带过去自动选中 */
+      sess = state.pairSession || (state.cal.quality && state.cal.quality.pairs_from)
+             || String((state.cal.source && state.cal.source.session) || '').split(/[\\/]/).pop() || null;
+    }
+    if(!sess){
+      $('gateNote').textContent = state.mode === 'import' ? '轨迹追踪要选一个采集会话（导入的结果没有原始照片）' : '轨迹追踪要选一个采集会话';
       return;
     }
-    window.location.href = '/trajectory?session=' + encodeURIComponent(state.cur.name);
+    let u = '/trajectory?session=' + encodeURIComponent(sess);
+    if(state.mode === 'merged' && state.productId) u += '&stereo_id=' + encodeURIComponent(state.productId);
+    window.location.href = u;
     return;
   }
   $('gateNote').innerHTML = '<span class="ack">已确认放行</span> · ' + esc(entry === 'trajectory' ? '轨迹追踪' : entry === 'export' ? '导出内参' : '重建') + ' 在对应页面继续';
@@ -822,6 +696,17 @@ function paintProgress(){
 }
 
 /* ---------------- 会话 ---------------- */
+/* 已处理状态持久化：记住上次打开的会话（浏览器 localStorage，只存会话名不存数据）。
+   再次进入页面自动回到这个会话；它已标定过就直接显示结果，不用重新选、重新标定。
+   URL 带 ?session=xxx 时优先用 URL 里的（从别的页面点回来指定会话）。 */
+const LAST_KEY = 'dic-process-last-session';
+function lastSessionName(){ try{ return window.localStorage.getItem(LAST_KEY) || ''; }catch(e){ return ''; } }
+function rememberSession(name){ try{ if(name) window.localStorage.setItem(LAST_KEY, name); else window.localStorage.removeItem(LAST_KEY); }catch(e){} }
+function wantedSession(){
+  try{ const qp = new URLSearchParams(location.search); if(qp.get('session')) return qp.get('session'); }catch(e){}
+  return lastSessionName();
+}
+
 async function loadSessions(){
   const d = await api('/api/process/sessions');
   if(!d.ok){ $('sessInfo').innerHTML = '<span class="err">' + esc(d.error || '读不到会话') + '</span>'; return; }
@@ -830,13 +715,54 @@ async function loadSessions(){
     return '<option value="' + esc(s.name) + '">' + esc(s.name_display || s.name) + '　(' + s.left + '/' + s.right
          + (s.calibrated ? ' · 已标定' : '') + ')</option>';
   };
-  /* 不自动选中：一进页面停在骨架（选会话 / 标定参数 / 开始标定），会话由用户自己挑 */
   $('sess').innerHTML = state.sessions.length
     ? '<option value="">（先选一个会话）</option>' + state.sessions.map(opt).join('')
     : '<option value="">（数据目录里还没有会话）</option>';
-  $('sess').value = state.cur ? state.cur.name : '';
   fillMergeSelects();
+  if(!state.cur && !state.busy){
+    const want = wantedSession();
+    if(want && state.sessions.some(function(x){ return x.name === want; })){
+      $('sess').value = want;
+      renderStage();
+      onSess();                     /* 自动打开上次的会话并读出已有结果 */
+      return;
+    }
+  }
+  $('sess').value = state.cur ? state.cur.name : '';
+  renderHome();
   renderStage();
+}
+
+/* 右侧说明区：最近会话（点一行直接打开）+ 未标定时的下一步。只在未选会话 / 未标定时显示 */
+function renderHome(){
+  const list = $('recentList'); if(!list) return;
+  const ss = state.sessions || [], cur = state.cur;
+  const nCal = ss.filter(function(x){ return x.calibrated; }).length;
+  const nTr = ss.filter(function(x){ return x.purpose === 'traj'; }).length;
+  const nBr = ss.filter(function(x){ return x.purpose === 'bridge'; }).length;
+  $('recentBadge').textContent = ss.length ? ('共 ' + ss.length + ' 个 · 已标定 ' + nCal + ' · 轨迹 ' + nTr + ' · 挠度 ' + nBr) : '';
+  list.innerHTML = ss.length ? ss.map(function(s){
+    const on = cur && cur.name === s.name;
+    const isCal = !s.purpose || s.purpose === 'calib' || s.purpose === 'other';
+    const tag = isCal
+      ? (s.calibrated ? '<span class="st ok">已标定</span>' : '<span class="st no">未标定</span>')
+      : '<span class="st">' + esc(s.purpose_label || '') + '</span>';
+    return '<button type="button" class="hm-row' + (on ? ' on' : '') + '" data-open="' + esc(s.name) + '" title="打开会话 ' + esc(s.name) + '">'
+      + '<span class="nm">' + esc(s.name_display || s.name) + '</span>'
+      + '<span class="ct">' + (s.left || 0) + '/' + (s.right || 0) + '</span>'
+      + tag
+      + '<span class="go">' + (s.calibrated ? '看结果 →' : '打开 →') + '</span></button>';
+  }).join('') : '<div class="hm-empty">数据目录里还没有采集会话</div>';
+  const nc = $('nextCard');
+  if(nc){
+    nc.hidden = !cur;
+    if(cur){
+      const b = boardNow();
+      $('nextText').innerHTML = '当前会话 <b class="mono">' + esc(cur.name) + '</b> · 左 ' + (cur.left || 0) + ' 张 / 右 ' + (cur.right || 0) + ' 张 · 未标定'
+        + (b ? ' · 棋盘格 ' + b.cols + '×' + b.rows + ' @ ' + b.square_mm + ' mm'
+             : ' · <span style="color:var(--warn)">还没填棋盘格参数，先在左边「标定参数」里填</span>');
+    }
+  }
 }
 
 function onSess(){
@@ -851,13 +777,14 @@ function onSess(){
   $('cmpCard').hidden = true;
   const s = state.sessions.find(function(x){ return x.name === $('sess').value; });
   state.cur = s || null;
+  rememberSession(s ? s.name : '');      /* 记住这次打开的会话，下次进来自动回到这里 */
   $('img').style.display = 'none'; $('cv').width = 0; $('cv').height = 0;
   $('frameInfo').textContent = '左边选一张照片';
   renderFrames(); renderStats(null); renderCharts(); renderHigh();
   if(!s){
     $('sessInfo').textContent = ''; $('gateBox').hidden = true; $('gateAsk').hidden = true;
     state.gate = null; $('log').style.display = 'none';
-    syncBoardPanel(); renderStage(); return;
+    syncBoardPanel(); renderHome(); renderStage(); return;
   }
   $('sessInfo').innerHTML = gradeTag(s) + '左 ' + s.left + ' 张 / 右 ' + s.right + ' 张　'
     + (s.calibrated ? '<span class="tag ok">已标定</span> ' + esc(s.mode || '') : '<span class="tag">未标定</span>')
@@ -867,6 +794,7 @@ function onSess(){
   if(!fillBoard(s.board)){ $('cols').value = ''; $('rows').value = ''; $('square').value = ''; }
   renderGate();
   syncBoardPanel();
+  renderHome();
   loadResult();
   renderStage();
 }
@@ -900,11 +828,12 @@ async function loadResult(){
   state.sel = null;
   renderGate();
   renderStats(cal); renderFrames(); renderCharts(); renderStage(); syncBoardPanel();
+  /* 已有结果就自动打开第一张照片：大图与角点直接出来，不用再点一次左边列表 */
+  if(state.frames.length) selectFrame(0);
   loadDiagnostics();
 }
 
-/* 参数来源那句话很长（"命令行参数 --cols / --rows / --square（手工输入）"），压成一行短话，
-   全文放 title 里，鼠标一停还能看全 */
+/* 长来源压成一行，全文留 title */
 function shortHow(how){
   const s = String(how == null ? '' : how);
   if(!s) return '—';
@@ -922,14 +851,13 @@ function shortDist(dist){
 }
 
 function renderStats(cal){
-  if(!cal){ $('stats').innerHTML = '<span class="hint">这个会话还没标定过</span>'; $('statsFrom').textContent = ''; return; }
+  if(!cal){ $('stats').innerHTML = '<span class="hint">这个会话还没标定过</span>'; $('statsFrom').textContent = ''; $('srcBar').textContent = ''; return; }
   const b = cal.board || {};
   const mono = cal.mono || {};
   const sides = Object.keys(mono);
   const span = sides.length + 1;                 // 名字列 + 每侧一列
   const how = ((b.given || {}).how) || '—';
-  /* 综合误差：左右合并成一个数，口径与档位一致（双目取 stereo.rms_px，单目取该侧 rms_px）。
-     以前把左、右 RMS 分成两列显示，现在并成一个「综合误差」指标。 */
+  /* 综合误差与档位同一口径：双目取 stereo.rms_px，单目取该侧 rms_px */
   const g = state.grade || cal.grade || null;
   let gv = null, gm = '';
   if(g && typeof g.value === 'number' && isFinite(g.value)){ gv = g.value; gm = g.metric || ''; }
@@ -987,7 +915,16 @@ function renderStats(cal){
     + '</td></tr>';
   h += '</tbody></table>';
   $('stats').innerHTML = h;
-  $('statsFrom').textContent = state.mode === 'merged' ? '左右参数合并' : '';
+  const q = cal.quality || {};
+  const src = state.mode === 'merged'
+    ? '内参 L ' + ((q.intrinsics_from || {}).L || '—') + ' / R ' + ((q.intrinsics_from || {}).R || '—')
+      + ' ｜ 配对与角点 ' + (q.pairs_from || '—')
+    : state.mode === 'import' ? '导入目录 ' + (state.importDir || '—')
+    : '本会话 ' + (state.cur ? state.cur.name : '—');
+  $('srcBar').textContent = src;
+  $('srcBar').title = state.resultPath || '';
+  $('statsFrom').textContent = state.mode === 'merged' ? '合成双目'
+    : state.mode === 'import' ? '导入单目' : '会话内直接标定';
 }
 
 function fitCanvas(cv, cssH){
@@ -1719,178 +1656,16 @@ function syncBoardPanel(){
   $('boardSummary').style.display = open ? 'none' : '';
 }
 
-/* ---------------- 导入任意文件夹 ---------------- */
-function toggleImport(force){
-  state.importOpen = (force == null) ? !state.importOpen : !!force;
-  $('impCard').hidden = !state.importOpen;
-  $('btnImport').textContent = state.importOpen ? '收起导入' : '导入文件夹';
-  $('btnImport').classList.toggle('on', state.importOpen);
-}
-
-async function browse(path){
-  const d = await api('/api/process/browse?path=' + encodeURIComponent(path || ''));
-  if(!d.ok){ $('impList').innerHTML = '<span class="err">' + esc(d.error) + '</span>'; return; }
-  $('impPath').value = d.path || '';
-  const row = function(p, label){
-    return '<div class="frame" data-p="' + esc(p) + '"><span class="nm">' + label + '</span></div>';
-  };
-  let h = '';
-  if(d.parent !== null) h += row(d.parent, '↑ 上级（' + esc(d.parent || '盘符') + '）');
-  if(d.path){
-    const sample = (d.sample && d.sample.length)
-      ? '　例：' + d.sample.slice(0, 3).map(esc).join('、') + (d.sample.length > 3 ? ' …' : '') : '';
-    h += '<div style="padding:2px 6px;color:var(--fg)">本目录 <b>' + (d.image_count || 0) + '</b> 张图片' + sample + '</div>';
-  } else {
-    h += '<div style="padding:2px 6px;color:var(--dim)">选一个盘：</div>';
-  }
-  (d.dirs || []).forEach(function(x){
-    h += row(x.path, '📁 ' + esc(x.name) + (x.images ? ' <span class="hint">(' + x.images + ' 张)</span>' : ''));
-  });
-  $('impList').innerHTML = h;
-  Array.prototype.forEach.call($('impList').querySelectorAll('.frame'), function(el){
-    el.onclick = function(){ browse(el.dataset.p); };
-  });
-}
-
-async function runImport(){
-  const dir = $('impPath').value.trim();
-  if(!dir){ $('impMsg').innerHTML = '<span class="err">先选一个文件夹</span>'; return; }
-  $('impRun').disabled = true;
-  $('impMsg').textContent = '标定中…';
-  $('impLog').style.display = 'block'; $('impLog').textContent = '';
-  state.busy = '标定中…（导入 ' + dir + '）';
-  startProgress(0);                       // 事前不知道几张，只报已用时间
-  renderStage();
-  try{
-    const d = await api('/api/process/import', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({dir: dir, cols: +$('impCols').value, rows: +$('impRows').value,
-                            square: +$('impSquare').value})});
-    $('impLog').textContent = d.log || d.error || '';
-    state.busy = '';
-    finishProgress(!!(d.ok && d.result), d.result ? (d.result.frames || []).length : 0);
-    if(d.ok && d.result){
-      state.mode = 'import'; state.importDir = d.dir; state.cal = d.result;
-      state.stats = d.stats || null;
-      state.pairs = d.pairs || []; state.pairStats = d.pair_stats || null;
-      state.grade = (d.result && d.result.grade) || null;
-      state.frames = (d.result.frames || []).slice();
-      state.excluded = new Set(); state.sel = null;
-      state.resultPath = d.result_path || (d.out + '/calibration.json');
-      $('cmpCard').hidden = true;
-      renderGate();
-      $('impMsg').innerHTML = '<span style="color:var(--ok)">完成：' + state.frames.length + ' 张，结果存到 ' + esc(d.out) + '</span>';
-      fillBoard(d.result.board);
-      state.boardOpen = false;
-      renderStats(d.result); renderFrames(); renderCharts(); syncBoardPanel(); renderStage();
-      loadDiagnostics();
-    } else {
-      state.failNote = d.error || '导入标定没通过';
-      $('impMsg').innerHTML = '<span class="err">' + esc(d.error || '失败') + '</span>';
-      renderStage();
-    }
-  }catch(e){
-    state.busy = '';
-    finishProgress(false);
-    $('impMsg').innerHTML = '<span class="err">请求失败：' + esc(e.message) + '</span>';
-    renderStage();
-  }finally{ $('impRun').disabled = false; }
-}
-
-/* ---------------- 左右分别标过 → 合成双目 ---------------- */
-function fillMergeSelects(){
-  const ss = state.sessions || [];
-  const lefts = ss.filter(function(s){ return s.rms && s.rms.L != null; });
-  const rights = ss.filter(function(s){ return s.rms && s.rms.R != null; });
-  const pairs = ss.filter(function(s){ return (s.left || 0) > 0 && (s.right || 0) > 0; });
-  const opt = function(s){ return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; };
-  $('mgLeft').innerHTML = lefts.map(opt).join('') || '<option value="">（没有标过左目的会话）</option>';
-  $('mgRight').innerHTML = rights.map(opt).join('') || '<option value="">（没有标过右目的会话）</option>';
-  $('mgPair').innerHTML = pairs.map(opt).join('') || '<option value="">（没有两侧照片都齐的会话）</option>';
-  if(rights.length && pairs.some(function(s){ return s.name === rights[0].name; })) $('mgPair').value = rights[0].name;
-}
-
-async function runMerge(){
-  const body = {left_session: $('mgLeft').value, right_session: $('mgRight').value,
-                pair_session: $('mgPair').value};
-  if(!body.left_session || !body.right_session || !body.pair_session){
-    $('mgMsg').innerHTML = '<span class="err">三个框都要选</span>'; return;
-  }
-  $('btnMerge').disabled = true;
-  $('mgMsg').textContent = '算双眼中…（要现场给配对会话另一侧检测角点）';
-  $('mgLog').style.display = 'block'; $('mgLog').textContent = '';
-  state.busy = '合成双目标定中…';
-  startProgress(0);
-  renderStage();
-  try{
-    const d = await api('/api/process/stereo-from-mono', {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-    state.busy = '';
-    $('mgLog').textContent = d.log || d.error || '';
-    if(!d.ok){
-      finishProgress(false);
-      state.failNote = d.error || '合成双目没通过';
-      $('mgMsg').innerHTML = '<span class="err">' + esc(d.error || '失败') + '</span>';
-      renderStage(); return;
-    }
-    finishProgress(true, (d.result.frames || []).length);
-    state.mode = 'merged'; state.mergedFrom = {L: body.left_session, R: body.right_session};
-    state.cal = d.result; state.stats = null;
-    state.pairs = (d.pair_view && d.pair_view.pairs) || [];
-    state.pairStats = (d.pair_view && d.pair_view.stats) || null;
-    state.grade = (d.result && d.result.grade) || null;
-    state.frames = (d.result.frames || []).slice();
-    state.resultPath = d.result_path; state.excluded = new Set(); state.sel = null;
-    $('cmpCard').hidden = true;
-    // 合并结果自己算一份误差统计（后端只给 frames 与 stereo）
-    state.stats = statsOfFrames(state.frames);
-    renderGate();
-    fillBoard(d.result.board);
-    state.boardOpen = false;
-    renderStats(d.result); renderFrames(); renderCharts(); syncBoardPanel(); renderStage();
-    $('mgMsg').innerHTML = '<span style="color:var(--ok)">完成：基线 ' + d.baseline_mm.toFixed(2)
-      + ' mm，双目 RMS ' + d.rms_px.toFixed(3) + ' px，配对 ' + d.pairs + ' 对；结果存到 ' + esc(d.out) + '</span>';
-    loadDiagnostics();
-  }catch(e){
-    state.busy = '';
-    finishProgress(false);
-    const old = String(e.message || '').indexOf('JSON') >= 0;
-    $('mgMsg').innerHTML = '<span class="err">'
-      + (old ? '采集台还是旧版本（没重启），重启后这一步才可用' : '请求失败：' + esc(e.message))
-      + '</span>';
-    renderStage();
-  }finally{ $('btnMerge').disabled = false; }
-}
-
-// 合并结果没有后端的 stats，就地算一份同样口径的（均/中位/最大/P90/σ/超阈值数）
-function statsOfFrames(fr){
-  const vals = fr.map(function(f){ return f.reproj_err_px; }).filter(function(v){ return typeof v === 'number'; });
-  if(!vals.length) return null;
-  const sorted = vals.slice().sort(function(a, b){ return a - b; });
-  const sum = vals.reduce(function(a, b){ return a + b; }, 0);
-  const mean = sum / vals.length;
-  const sd = vals.length > 1
-    ? Math.sqrt(vals.reduce(function(a, b){ return a + (b - mean) * (b - mean); }, 0) / (vals.length - 1)) : 0;
-  const per = {};
-  ['L', 'R'].forEach(function(s){
-    const v = fr.filter(function(f){ return f.side === s; })
-                .map(function(f){ return f.reproj_err_px; })
-                .filter(function(x){ return typeof x === 'number'; })
-                .sort(function(a, b){ return a - b; });
-    if(!v.length) return;
-    per[s] = {n: v.length, mean: v.reduce(function(a, b){ return a + b; }, 0) / v.length,
-              median: v[Math.floor(v.length / 2)], max: v[v.length - 1],
-              p90: v[Math.min(v.length - 1, Math.floor(v.length * 0.9))], std: 0};
-  });
-  return {n: vals.length, mean: mean, median: sorted[Math.floor(sorted.length / 2)],
-          max: sorted[sorted.length - 1], p90: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))],
-          std: sd, over_px: OP(),
-          over_count: OP() === null ? 0 : vals.filter(function(v){ return v > OP(); }).length,
-          per_side: per};
-}
-
 /* ---------------- 事件绑定 ---------------- */
 $('sess').onchange = function(){ state.prog = null; stopProgress(); onSess(); };
+$('recentList').onclick = function(ev){
+  const row = ev.target.closest ? ev.target.closest('.hm-row') : null;
+  if(!row) return;
+  const name = row.dataset.open;
+  if(!name || (state.cur && state.cur.name === name)) return;
+  $('sess').value = name; state.prog = null; stopProgress(); onSess();
+};
+$('nextRun').onclick = function(){ $('btnRun').click(); };
 $('btnRun').onclick = run;
 $('btnImport').onclick = function(){ toggleImport(); };
 $('impCollapse').onclick = function(){ toggleImport(false); };
@@ -1905,6 +1680,7 @@ $('btnMergeToggle').onclick = function(){
   $('btnMergeToggle').textContent = body.hidden ? '展开' : '收起';
 };
 $('btnMerge').onclick = runMerge;
+$('mgPair').addEventListener('change', syncMergeBinding);
 $('gateBox').onclick = function(ev){
   const b = ev.target.closest ? ev.target.closest('.chip') : null;
   if(b) clickEntry(b.dataset.entry);
@@ -1920,8 +1696,7 @@ $('gateOk').onclick = function(){
   }
 };
 $('gateNo').onclick = function(){ $('gateAsk').hidden = true; };
-/* 灰色横条：按住上下拖 → 只重画；松手才改「剔除集合」，免得列表每动一下都闪。
-   拖完等于替你把误差最大的那几张勾掉了，接着点「剔除并重算」就是重算剩下的。 */
+/* 拖动时只重画，松手才改剔除集合，免得列表每动一下都闪 */
 function chartValueAt(clientY){
   const g = state.chartGeom; if(!g) return null;
   const r = $('sc').getBoundingClientRect();

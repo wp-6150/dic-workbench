@@ -570,56 +570,62 @@ PAGE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>双目采集台</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--line:#e2e5ea;--ink:#1c2028;--dim:#6b7280;--accent:#2f6feb;--warn:#b45309;--bad:#b42318;}
+:root{--bg:#f3f5f2;--card:#fff;--line:#e2e6e0;--ink:#14181c;--dim:#667085;--accent:#4a7300;--warn:#9a5b00;--bad:#b3261e;}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
      font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;
-       display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:9;}
-h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.02em}
-.tag{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-.dot{width:8px;height:8px;border-radius:50%;background:#c9ced6;display:inline-block;margin-right:6px}
-.dot.live{background:#12a150}.dot.rec{background:#d92d20;animation:pulse 1.2s infinite}
+header{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 20px;
+       display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:9;}
+h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}
+.tag{display:inline-flex;align-items:center;height:26px;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:0 10px;background:#f7f9f6}
+.tag:empty{display:none}
+.dot{width:7px;height:7px;border-radius:50%;background:#b0b8ae;display:inline-block;margin-right:6px}
+.dot.live{background:#1f7a4d}.dot.rec{background:#d92d20;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.35}}
+.hlink{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none}
+.hlink:hover{background:#eef4e4}
+.hspace{flex:1}
 main{padding:16px 20px 40px;max-width:1280px;margin:0 auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,20,.05),0 1px 3px rgba(16,24,20,.04)}
 .view{position:relative;overflow:hidden}
 .view img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0d10}
 .view .cap{position:absolute;left:10px;bottom:8px;font-size:12px;color:#e9edf2;
            background:rgba(0,0,0,.55);border-radius:6px;padding:2px 8px}
-.bar{padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
-button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);
-       border-radius:8px;padding:8px 16px;cursor:pointer;transition:.15s}
-button:hover{border-color:#c3c9d2;background:#fbfcfe}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.primary:hover{background:#2a61d0}
-button.danger{color:var(--bad);border-color:#f0c2bd}
+.bar{padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;height:36px;padding:0 14px;border:1px solid #cfd5cd;background:#fff;color:var(--ink);
+       border-radius:8px;font-weight:500;cursor:pointer;white-space:nowrap;transition:.12s}
+button:hover{border-color:#667085;background:#eef1ed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.primary:hover{background:#3f6300;border-color:#3f6300}
+button.danger{color:var(--bad);border-color:#e8b4af;background:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
 .kpi{padding:12px 14px}
 .kpi .k{font-size:12px;color:var(--dim)}
-.kpi .v{font-size:20px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .v{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .kpi .v small{font-size:12px;font-weight:400;color:var(--dim);margin-left:3px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--dim);font-weight:500;font-size:12px;background:#fafbfc}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:600;font-size:12px;background:#f7f9f6}
+tr:last-child td{border-bottom:0}
 td.num{font-variant-numeric:tabular-nums}
-h2{font-size:13px;color:var(--dim);font-weight:500;margin:22px 0 8px}
-.msg{font-size:13px;padding:8px 12px;border-radius:8px;display:none}
+h2{font-size:14px;color:var(--ink);font-weight:700;margin:22px 0 8px}
+.msg{font-size:13px;padding:8px 12px;border-radius:8px;display:none;margin-top:12px}
 .msg.show{display:block}
-.msg.err{background:#fef3f2;color:var(--bad);border:1px solid #fecdca}
-.msg.ok{background:#ecfdf3;color:#067647;border:1px solid #abefc6}
+.msg.err{background:#fdf2f1;color:var(--bad);border:1px solid #f0c2bd}
+.msg.ok{background:#f0f7f3;color:#1f6b47;border:1px solid #c5e2d4}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 .swap{font-size:12px;color:var(--dim)}
-.k2{font-size:12px;color:var(--dim)}
+.k2{font-size:12px;color:var(--dim);font-weight:600}
 .fld{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
-.fld input{width:88px;font:inherit;font-size:13px;color:var(--ink);
-           border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.fld input{width:88px;height:36px;font:inherit;font-size:13px;color:var(--ink);
+           border:1px solid #cfd5cd;border-radius:8px;padding:0 10px;background:#fff}
+.fld input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,115,0,.12)}
 button.mode.on{background:var(--accent);border-color:var(--accent);color:#fff}
-button.mode.on:hover{background:#2a61d0}
-.warnbox{display:none;margin-top:14px;padding:12px 16px;border-radius:10px;
-         background:#fffbeb;border:1px solid #fde68a;color:#92400e;flex-wrap:wrap;gap:12px;align-items:center}
+button.mode.on:hover{background:#3f6300;border-color:#3f6300}
+.warnbox{display:none;margin-top:12px;padding:12px 16px;border-radius:10px;
+         background:#fdf8ee;border:1px solid #f0d9a8;color:#7a4800;flex-wrap:wrap;gap:12px;align-items:center}
 .warnbox.show{display:flex}
 .warnbox .wt{font-weight:600;font-size:13px}
 .warnbox ul{margin:0;padding-left:18px;font-size:13px;flex:1 1 100%;line-height:1.6}
@@ -634,8 +640,8 @@ button.mode.on:hover{background:#2a61d0}
   <span class="tag"><span id="dot" class="dot"></span><span id="stat">连接中</span></span>
   <span class="tag mono" id="sid">无会话</span>
   <span class="tag" id="map"></span>
-  <span style="flex:1"></span>
-  <a href="/process" style="font-size:13px;color:#2f6feb;text-decoration:none">数据处理 →</a>
+  <span class="hspace"></span>
+  <a class="hlink" href="/process">数据处理 →</a>
 </header>
 <main>
   <div class="grid">
@@ -690,11 +696,11 @@ button.mode.on:hover{background:#2a61d0}
   </div>
 
   <div class="card sparkwrap">
-    <div class="k">亮度时序（最近 90 帧）　<span style="color:#2f6feb">L</span>　<span style="color:#12a150">R</span>
+    <div class="k">亮度时序（最近 90 帧）　<span style="color:#4a7300;font-weight:700">L</span>　<span style="color:#1f7a4d;font-weight:700">R</span>
       　<span id="sparkinfo" style="color:var(--dim)"></span></div>
     <svg viewBox="0 0 1200 90" preserveAspectRatio="none" style="width:100%;height:90px;display:block">
-      <polyline id="lineL" fill="none" stroke="#2f6feb" stroke-width="1.6" points=""></polyline>
-      <polyline id="lineR" fill="none" stroke="#12a150" stroke-width="1.6" points=""></polyline>
+      <polyline id="lineL" fill="none" stroke="#4a7300" stroke-width="1.8" points=""></polyline>
+      <polyline id="lineR" fill="none" stroke="#1f7a4d" stroke-width="1.8" points=""></polyline>
     </svg>
   </div>
 
@@ -978,6 +984,20 @@ def create_app(hub: Optional[Hub], probe_note: str = "", out_root=None) -> Flask
         app.register_blueprint(_traj_bp)
     except Exception as _e:
         print("[警告] 轨迹追踪页没挂上：%s" % _e)
+
+    # 轨迹追踪页内的千分表真值对照（独立蓝图，与平板追踪 truth.json 分开）。
+    try:
+        from traj_gauge_api import bp as _gauge_bp
+        app.register_blueprint(_gauge_bp)
+    except Exception as _e:
+        print("[警告] 千分表真值对照接口没挂上：%s" % _e)
+
+    # 轨迹追踪页的上次结果查询（独立蓝图：traj_api.py 已贴 20 KB 上限）。
+    try:
+        from traj_last_api import bp as _last_bp
+        app.register_blueprint(_last_bp)
+    except Exception as _e:
+        print("[警告] 轨迹上次结果接口没挂上：%s" % _e)
 
     # ---- 相机"重新识别"（2026-12-01）------------------------------------------
     # 这个程序只在**启动那一刻**扫一次相机。相机插晚了、或者被 QQ/相机应用占用过之后才恢复，

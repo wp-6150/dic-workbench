@@ -8,45 +8,46 @@
 
   /* 工具页：采集台服务开关 + 嵌入的采集台（拍照 / 内外参标定 / 轨迹追踪）。 */
   function captureToolsHTML(labId) {
-    return '<div class="card"><div class="card-h"><h2>采集台</h2>'
-      + '<span class="spacer"></span><span class="badge muted">本机 8321</span></div>'
-      + '<div class="card-b">'
-      + '<div class="row" style="margin:0 0 10px;flex-wrap:wrap;align-items:center">'
-      + '<button class="btn sm primary" id="cap-svc-start-' + labId + '">启动采集台</button>'
+    return '<div class="card cap-card"><div class="card-h cap-head"><h2>采集台</h2>'
+      + '<span class="badge muted">本机 8321</span><span class="spacer"></span>'
+      + '<div class="cap-svc">'
+      + '<span class="cap-state tiny" id="cap-svc-state-' + labId + '">正在查采集台在不在跑…</span>'
+      + '<button class="btn sm" id="cap-svc-start-' + labId + '">启动采集台</button>'
       + '<button class="btn sm" id="cap-svc-reload-' + labId + '">重新加载画面</button>'
-      + '<span class="tiny" id="cap-svc-state-' + labId + '">正在查采集台在不在跑…</span></div>'
-      + '<p class="tiny muted" id="cap-svc-msg-' + labId + '" style="margin:0 0 10px"></p>'
-      + '<div class="row" style="margin:0 0 10px;flex-wrap:wrap;align-items:center">'
-      + '<a class="btn sm" id="cap-goto-' + labId + '" target="_blank" rel="noopener">打开拍照（新窗口）</a>'
-      + '<a class="btn sm" id="cap-proc-' + labId + '" target="_blank" rel="noopener">打开数据处理（新窗口）</a>'
-      + '<a class="btn sm" id="cap-traj-' + labId + '" target="_blank" rel="noopener">打开轨迹追踪（新窗口）</a></div>'
-      + '<div class="card-b" style="padding:0">'
-      + '<div class="row" style="margin:0 0 8px;flex-wrap:wrap;align-items:center">'
-      + '<button class="btn sm" id="cap-tab-cap-' + labId + '">① 拍照</button>'
-      + '<button class="btn sm" id="cap-tab-proc-' + labId + '">② 内外参标定</button>'
-      + '<button class="btn sm" id="cap-tab-traj-' + labId + '">③ 轨迹追踪</button>'
+      + '</div></div>'
+      + '<div class="card-b cap-body">'
+      + '<p class="tiny cap-msg" id="cap-svc-msg-' + labId + '"></p>'
+      + '<div class="cap-bar">'
+      + '<div class="cap-tabs" role="tablist" aria-label="采集台内嵌页面">'
+      + '<button type="button" class="cap-tab" id="cap-tab-cap-' + labId + '">拍照</button>'
+      + '<button type="button" class="cap-tab" id="cap-tab-proc-' + labId + '">内外参标定</button>'
+      + '<button type="button" class="cap-tab" id="cap-tab-traj-' + labId + '">轨迹追踪</button>'
       + '</div>'
-      + '<iframe id="cap-frame-' + labId + '" style="width:100%;height:760px;border:1px solid #e3e6ea;border-radius:8px;background:#fff"'
-      + ' loading="lazy" title="双目采集台"></iframe>'
-      + '</div></div></div>';
+      + '<span class="spacer"></span>'
+      + '<div class="cap-links"><span class="tiny muted">新窗口打开</span>'
+      + '<a class="btn sm" id="cap-goto-' + labId + '" target="_blank" rel="noopener">拍照 ↗</a>'
+      + '<a class="btn sm" id="cap-proc-' + labId + '" target="_blank" rel="noopener">数据处理 ↗</a>'
+      + '<a class="btn sm" id="cap-traj-' + labId + '" target="_blank" rel="noopener">轨迹追踪 ↗</a></div>'
+      + '</div>'
+      + '<div class="cap-frame-wrap"><iframe id="cap-frame-' + labId + '" class="cap-frame" loading="lazy" title="双目采集台"></iframe></div>'
+      + '</div></div>';
   }
 
   /* 数据页：照片分组（棋盘格规格 + 新建空文件夹 + 分组列表）。 */
   function photoGroupsHTML(expId, lab) {
     var dis = lab ? '' : ' disabled';
-    var exportRow = lab ? '<div class="row" style="margin:0 0 10px;flex-wrap:wrap;align-items:center">'
-      + '<a class="btn" href="/api/labs/' + lab.id + '/captures/export" target="_blank" rel="noopener">导出这条实验的全部照片（zip）</a>'
+    var exportRow = lab ? '<div class="pg-export">'
+      + '<a class="btn sm" href="/api/labs/' + lab.id + '/captures/export" target="_blank" rel="noopener">导出这条实验的全部照片（zip）</a>'
       + '</div>' : '';
-    return '<div class="sec-t"><h2>照片与分组</h2></div>'
+    return '<div class="sec-t"><h2>照片与分组</h2><span class="spacer"></span><span class="tiny muted">每组对应一次采集会话</span></div>'
       + '<div class="card"><div class="card-b">'
-      + '<div class="row" style="margin:0 0 8px;flex-wrap:wrap;align-items:center">'
-      + '<span class="tiny">列方向内角点</span><input class="input mono" id="cap-bc-' + expId + '" placeholder="11" style="width:64px">'
-      + '<span class="tiny">行方向内角点</span><input class="input mono" id="cap-br-' + expId + '" placeholder="8" style="width:64px">'
-      + '<span class="tiny">方格边长 mm</span><input class="input mono" id="cap-sq-' + expId + '" placeholder="8" style="width:80px">'
+      + '<div class="pg-form">'
+      + '<label class="field"><span class="pg-label">列方向内角点</span><input class="input mono" id="cap-bc-' + expId + '" placeholder="11"></label>'
+      + '<label class="field"><span class="pg-label">行方向内角点</span><input class="input mono" id="cap-br-' + expId + '" placeholder="8"></label>'
+      + '<label class="field"><span class="pg-label">方格边长 mm</span><input class="input mono" id="cap-sq-' + expId + '" placeholder="8"></label>'
+      + '<div class="pg-new"><button class="btn primary" id="cap-new-' + expId + '"' + dis + '>＋ 新建一组空文件夹</button></div>'
       + '</div>'
-      + '<div class="row" style="margin:0 0 10px">'
-      + '<button class="btn primary" id="cap-new-' + expId + '"' + dis + '>＋ 新建一组空文件夹</button>'
-      + '<span class="tiny muted" id="cap-new-msg-' + expId + '"></span></div>'
+      + '<p class="tiny muted pg-msg" id="cap-new-msg-' + expId + '"></p>'
       + exportRow
       + '<div id="cap-list-' + expId + '"><div class="empty sm">读取中…</div></div>'
       + '</div></div>';
@@ -66,7 +67,7 @@
     function say(text, kind) {
       if (!stEl) return;
       stEl.textContent = text;
-      stEl.className = 'tiny ' + (kind || 'muted');
+      stEl.className = 'cap-state tiny ' + (kind || 'muted');
     }
     function detail(text) {
       if (msgEl) msgEl.textContent = text || '';
@@ -144,9 +145,12 @@
         tTraj = $('#cap-tab-traj-' + labId, host);
     function show(which) {
       if (fr) fr.src = box + (which === 'cap' ? '/' : which === 'proc' ? '/process' : '/trajectory');
-      if (tCap) tCap.classList.toggle('primary', which === 'cap');
-      if (tProc) tProc.classList.toggle('primary', which === 'proc');
-      if (tTraj) tTraj.classList.toggle('primary', which === 'traj');
+      [[tCap, 'cap'], [tProc, 'proc'], [tTraj, 'traj']].forEach(function (p) {
+        if (!p[0]) return;
+        var on = which === p[1];
+        p[0].classList.toggle('on', on);
+        p[0].setAttribute('aria-selected', on ? 'true' : 'false');
+      });
     }
     if (tCap) tCap.onclick = function () { show('cap'); };
     if (tProc) tProc.onclick = function () { show('proc'); };

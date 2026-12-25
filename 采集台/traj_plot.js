@@ -118,8 +118,8 @@ function exportCsv(){
 /* ---------- 步进位移图（左照片、右图联动：cur = S.step） ---------- */
 function drawStepChart(){
   const cv=$("cvStep");if(!cv||!S.data||!S.steps||!S.steps.length)return;
-  const wrap=cv.parentElement,W=Math.max(360,Math.round(wrap.clientWidth)),H=310,q=window.devicePixelRatio||1;
-  cv.width=W*q;cv.height=H*q;cv.style.width=W+"px";cv.style.height=H+"px";
+  const W=Math.max(360,Math.round(cv.clientWidth)),H=Math.max(310,Math.round(cv.clientHeight)),q=window.devicePixelRatio||1;
+  cv.width=W*q;cv.height=H*q;
   const g=cv.getContext("2d");g.setTransform(q,0,0,q,0,0);
   g.fillStyle="#fcfcfd";g.fillRect(0,0,W,H);
   const steps=S.steps,n=steps.length,cur=Math.max(0,Math.min(n-1,S.step)),k=S.corner;
@@ -129,7 +129,7 @@ function drawStepChart(){
   S.stepChartLayout={L,pw,n,W};
   const vals=steps.map(st=>st.ok?(st.rows.find(x=>x.k===k)||null):null);
   const hasTh=steps.some(st=>st.theoryAbs!==null);
-  const mainH=hasTh?172:226,errTop=T+mainH+36,errH=48;
+  const mainH=H-(hasTh?138:84),errTop=T+mainH+36,errH=48;
   let mn=Infinity,mx=-Infinity;
   vals.forEach((r,i)=>{if(!r)return;mn=Math.min(mn,r.mm);mx=Math.max(mx,r.mm);
     if(steps[i].theoryAbs!==null){mn=Math.min(mn,steps[i].theoryAbs);mx=Math.max(mx,steps[i].theoryAbs);}});
@@ -146,7 +146,7 @@ function drawStepChart(){
   for(let t=Math.ceil(y0/stp-1e-9)*stp;t<=y1+1e-9;t+=stp){
     const y=Y(t);if(y<T-0.5||y>T+mainH+0.5)continue;
     g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();
-    g.fillText(t.toFixed(stp<0.5?2:1),L-7,y);
+    g.fillText(t.toFixed(stp<0.05?3:(stp<0.5?2:1)),L-7,y);
   }
   g.strokeStyle="#cfd6de";g.beginPath();g.moveTo(L,T+mainH);g.lineTo(L+pw,T+mainH);g.stroke();
   /* 理论步长：每步一段短横线 */
@@ -167,7 +167,7 @@ function drawStepChart(){
   const cr=vals[cur];
   if(cr){
     const x=Math.max(L+24,Math.min(W-R-24,xi(cur))),y=Y(cr.mm);
-    const txt=cr.mm.toFixed(2),tw=g.measureText(txt).width;
+    const txt=cr.mm.toFixed(3),tw=g.measureText(txt).width;
     let ty=y-12;if(ty<T+14)ty=y+19;
     g.fillStyle="rgba(255,255,255,.92)";g.fillRect(x-tw/2-3,ty-8,tw+6,15);
     g.fillStyle="#1c2128";g.textAlign="center";g.textBaseline="middle";g.font=fontB;

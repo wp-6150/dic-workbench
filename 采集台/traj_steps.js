@@ -1,12 +1,15 @@
 /* 轨迹页 · 逐步位移 / 角点对照 / 夹角与分段分析。依赖 traj_page.js 的全局 S / $ / esc（运行时调用）。 */
 function planInfo(){const d=S.data;return d&&d.plan&&d.plan.available?d.plan:null;}
+/* 千分表真值：每一步的理论值 = 相邻两帧表读数之差（取绝对值） */
+function gaugePlan(){const d=S.data,g=d&&d.gauge;if(!g||!g.available)return null;const by={};g.frames.forEach(f=>{by[String(f.pair)]=f;});const vals=(d.frames||[]).map(f=>{const r=by[String(f.pair)];return r&&r.dial_mm!==null&&r.dial_mm!==undefined?r.dial_mm:null;});if(!vals.length||vals.some(v=>v===null))return null;return {kind:"gauge",available:true,sequence:vals.map((_,i)=>i),positions_mm:vals};}
+function theoryPlan(){return gaugePlan()||planInfo();}
 function mean2(a){let x=0,y=0;for(const p of a){x+=p[0];y+=p[1];}return [x/a.length,y/a.length];}
 function medOf(arr){if(!arr.length)return null;const a=arr.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 function sgnStr(v,nd){if(v===null||v===undefined||isNaN(v))return "—";const s=Number(v).toFixed(nd);return (v>0?"+":"")+s;}
 function fixed(v,nd){return (v===null||v===undefined||isNaN(v))?"—":Number(v).toFixed(nd);}
 
 function buildSteps(){
-  const d=S.data,plan=planInfo(),out=[];
+  const d=S.data,plan=theoryPlan(),out=[];
   for(let i=1;i<d.frames.length;i++){
     const a=d.frames[i-1],b=d.frames[i],ok=a.ok&&b.ok;
     let th=null;
@@ -101,6 +104,8 @@ function fillStepStats(){
     h+=stat("平均绝对差异",mad.toFixed(3)+" mm","角点 × 步");
     h+=stat("差异 RMS",rms.toFixed(3)+" mm");
     h+=stat("最大 |差异|",mx.toFixed(3)+" mm");
+    const csum=steps.filter(st=>st.ok&&st.theoryAbs!==null).map(st=>{const r=st.rows.find(x=>x.k<0);return r&&r.diff!==null?r.diff:null;}).filter(v=>v!==null);
+    if(csum.length)h+=stat("各步差异之和",sgnStr(csum.reduce((s,v)=>s+v,0),3)+" mm","整板中心 · 路程差");
   }else if(corners.length){
     const a=corners.map(r=>r.mm);
     h+=stat("角点平均步长",(a.reduce((s,v)=>s+v,0)/a.length).toFixed(3)+" mm");
@@ -109,8 +114,9 @@ function fillStepStats(){
   const f0=d.frames[0],f1=d.frames[d.frames.length-1];
   if(f0&&f1&&f0.ok&&f1.ok){
     const cl=Math.hypot(f1.center_mm[0]-f0.center_mm[0],f1.center_mm[1]-f0.center_mm[1],f1.center_mm[2]-f0.center_mm[2]);
-    let cm=0;for(let k=0;k<d.n_corners;k++){const p=f0.coords_mm[k],q=f1.coords_mm[k];if(p&&q)cm=Math.max(cm,Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]));}
-    h+=stat("闭环误差",cl.toFixed(3)+" mm","末帧−首帧 · 中心");
+    const tp=theoryPlan(),loop=!!(tp&&tp.closed_loop);      /* 只有闭环轨迹，"末帧−首帧"才是误差；单向走/千分表只是净位移 */
+    if(loop)h+=stat("闭环误差",cl.toFixed(3)+" mm","末帧−首帧 · 中心");
+    else h+=stat("首末净位移",cl.toFixed(3)+" mm","末帧−首帧 · 中心 · 非闭环");
   }
   box.innerHTML=h;
 }
@@ -118,10 +124,10 @@ function fillStepStats(){
 function syncStepUI(){
   const d=S.data;if(!d||!S.steps||!S.steps.length)return;
   const n=S.steps.length,s=stepIndexForFrame(S.frame);S.step=s;
-  const st=S.steps[s],plan=planInfo();
+  const st=S.steps[s],realPlan=planInfo();
   document.querySelectorAll("#stepTabs .tab").forEach((b,i)=>b.classList.toggle("on",i===s));
   $("roStep").textContent=`第 ${s+1} 步 · 帧 ${st.a+1}→${st.b+1}`;
-  $("roPos").textContent=plan?`位置 ${plan.sequence[st.a]+1} → ${plan.sequence[st.b]+1}`:"";
+  $("roPos").textContent=realPlan?`位置 ${realPlan.sequence[st.a]+1} → ${realPlan.sequence[st.b]+1}`:"";
   const row=st.ok?st.rows.find(r=>r.k===S.corner):null;
   if(!st.ok||!row){
     ["roPx","roMm","roTheory","roDiff"].forEach(id=>{$(id).textContent="—";});
@@ -132,21 +138,25 @@ function syncStepUI(){
     const px=useR?row.pxR:row.px,du=useR?row.duR:row.du,dv=useR?row.dvR:row.dv;
     $("roPx").textContent=px.toFixed(1);
     $("roPxSub").textContent=`Δu ${sgnStr(du,1)} · Δv ${sgnStr(dv,1)} px · ${useR?"右目":"左目"}`;
-    $("roMm").textContent=row.mm.toFixed(2);
+    $("roMm").textContent=row.mm.toFixed(3);
     $("roMmSub").textContent=px>0.01?`三维距离 · 折算 ${(row.mm/px).toFixed(4)} mm/px`:"三维距离";
-    $("roTheory").textContent=row.diff===null?"理论 —（无 plan.json）":`理论 ${st.theoryAbs.toFixed(2)} mm`;
-    $("roDiff").innerHTML=row.diff===null?"差异 —":`差异 <b class="${Math.abs(row.diff)>=0.5?"v":""}">${sgnStr(row.diff,2)} mm</b>（${sgnStr(100*row.diff/st.theoryAbs,1)}%）`;
+    $("roTheory").textContent=row.diff===null?"理论 —（无 plan.json）":`理论 ${st.theoryAbs.toFixed(3)} mm`;
+    $("roDiff").innerHTML=row.diff===null?"差异 —":`差异 <b class="${Math.abs(row.diff)>=0.5?"v":""}">${sgnStr(row.diff,3)} mm</b>（${sgnStr(100*row.diff/st.theoryAbs,2)}%）`;
     $("roFocus").textContent=S.corner<0?"关注点：整板中心":`关注点：角点 ${S.corner+1}`;
-    $("stepChartHint").textContent=`当前第 ${s+1} 步 · 帧 ${st.a+1}→${st.b+1} · 实测 ${row.mm.toFixed(2)} / 理论 ${st.theoryAbs===null?"—":st.theoryAbs.toFixed(2)} mm`;
+    $("stepChartHint").textContent=`当前第 ${s+1} 步 · 帧 ${st.a+1}→${st.b+1} · 实测 ${row.mm.toFixed(3)} / 理论 ${st.theoryAbs===null?"—":st.theoryAbs.toFixed(3)} mm`;
   }
   fillStepTable();
+  const gn=$("stepNote");
+  if(gn)gn.textContent=gaugePlan()
+    ?"实际距离 = 相邻两帧同一角点三维坐标的直线距离（相机实测）；理论值（真值）= 千分表相邻两帧读数变化（本帧读数 − 上一帧读数，取绝对值）；差异 = 实际 − 理论。千分表是单点读数，板面有转动时各角点实际距离会略有不同。"
+    :"实际距离 = 相邻两帧同一角点三维坐标的直线距离；理论值 = plan.json 中该步两位置之差（纯平移，所有角点相同）；差异 = 实际 − 理论。点上方步号或切换左侧照片，本表与右图同步到该步。";
   if(typeof drawStepChart==="function")drawStepChart();
 }
 
 function fillStepTable(){
   const tb=$("tblStepBody");if(!tb)return;
   const st=S.steps&&S.steps[S.step];tb.innerHTML="";
-  const plan=planInfo(),right=(S.data&&S.data.mode==="stereo"&&S.viewSide==="R");
+  const right=(S.data&&S.data.mode==="stereo"&&S.viewSide==="R");
   $("thStepPx").textContent=right?"Δu px（右目）":"Δu px（左目）";
   $("thStepPxB").textContent=right?"Δv px（右目）":"Δv px（左目）";
   $("thStepPxM").textContent=right?"|Δp| px（右目）":"|Δp| px（左目）";
@@ -175,7 +185,7 @@ function fillStepTable(){
   if(c){
     sum.push(`本步 ${st.rows.length-1} 个角点：实际均值 ${c.mean.toFixed(3)} mm（${c.min.toFixed(3)}~${c.max.toFixed(3)}）`);
     if(c.meanDiff!==null)sum.push(`差异均值 ${sgnStr(c.meanDiff,3)}、RMS ${c.rmsDiff.toFixed(3)}、最大 |差异| ${c.maxAbsDiff.toFixed(3)} mm`);
-    else sum.push("本会话没有 plan.json，未算理论值与差异");
+    else sum.push(gaugePlan()?"千分表读数不完整，未算理论值与差异":"本会话没有 plan.json，未算理论值与差异");
   }
   $("stepSummary").textContent=sum.join("；");
 }
@@ -248,7 +258,11 @@ function renderAnalysis(){
     const sl=segs.map(s=>sgnStr(s.b,3)).join(" / "),th=segs.map(s=>sgnStr(s.th,3)).join(" / ");
     if(good) hp+=`<div class="verdict"><b>结论：可视为一次分段函数（分段线性）。</b>${segs.length===2?"上行段、回程段各自贴近一条直线":"各段贴近一条直线"}：实测斜率 ${sl} mm/步，理论 ${th} mm/步；单步位移是分段常数平台。全程是折线（折点在位置 ${seq[bpIdx]+1}），不能当成单一直线。</div>`;
     else hp+=`<div class="warnbox"><b>结论：大体是分段线性，但含异常步。</b>各段 R² 为 ${segs.map(s=>fixed(s.r2,4)).join(" / ")}，最大残差 ${fixed(Math.max(...segs.map(s=>s.maxres)),3)} mm；剔除差异过大的步之后可按一次分段函数处理（首帧异常的会话会出现这种情况）。</div>`;
-    if(cl!==null)hp+=`<p>闭环核对（末帧 − 首帧）：整板中心 <b>${cl.toFixed(3)} mm</b>，角点最大 ${clmax.toFixed(3)} mm；累计净位移 ${sgnStr(y[nf-1],3)} mm。</p>`;
+    if(cl!==null){
+      const csum=steps.filter(st=>st.ok&&st.theoryAbs!==null).map(st=>{const r=st.rows.find(x=>x.k<0);return r&&r.diff!==null?r.diff:null;}).filter(v=>v!==null).reduce((s,v)=>s+v,0);
+      if(plan.closed_loop)hp+=`<p>闭环核对（末帧 − 首帧）：整板中心 <b>${cl.toFixed(3)} mm</b>，角点最大 ${clmax.toFixed(3)} mm；累计净位移 ${sgnStr(y[nf-1],3)} mm。闭环误差是首末两帧的直线距离（回到起点应≈0）；各步差异之和 ${sgnStr(csum,3)} mm 是路程差，两者不是同一个数。</p>`;
+      else hp+=`<p>首末核对（末帧 − 首帧）：整板中心 <b>${cl.toFixed(3)} mm</b>，角点最大 ${clmax.toFixed(3)} mm；累计净位移 ${sgnStr(y[nf-1],3)} mm。本会话不是闭环轨迹（末帧不回起点），这个距离是净位移、不是误差；各步差异之和 ${sgnStr(csum,3)} mm 是路程差。</p>`;
+    }
   }else hp+=`<p>步数不足，无法拟合分段直线。</p>`;
   if(piece)piece.innerHTML=hp;
 }

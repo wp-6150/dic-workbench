@@ -71,8 +71,8 @@
     return (lab.steps || []).map(function (s, i) {
       var t = typeof s === 'string' ? s : (s.title || s['做什么'] || s.what || '');
       var how = typeof s === 'string' ? '' : (s.detail || s['怎么做'] || s.how || '');
-      return '<div class="v">' + (i + 1) + '. ' + esc(t)
-        + (how ? '<br><span class="tiny muted">' + esc(how) + '</span>' : '') + '</div>';
+      return '<div class="v lab-step"><span class="lab-step-n">' + (i + 1) + '</span><div class="lab-step-b"><b>' + esc(t) + '</b>'
+        + (how ? '<span class="tiny muted">' + esc(how) + '</span>' : '') + '</div></div>';
     }).join('');
   }
 
@@ -217,6 +217,8 @@
         var p = $('#lab-pane-' + k + '-' + expId, host);
         if (p) p.classList.toggle('hide', k !== key);
       });
+      /* 告诉页签里的工具「自己被切到了」：实验五结果在页签还被藏着时恢复的，切过来要按当前宽度重画曲线 */
+      try { host.dispatchEvent(new CustomEvent('lab-tab', { detail: { key: key } })); } catch (e) {}
     }
     tabs.forEach(function (t, i) {
       t.addEventListener('click', function () { show(t.getAttribute('data-tab')); });

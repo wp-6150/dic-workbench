@@ -90,6 +90,13 @@ def pair_key(path, side_hint):
     return stem
 
 
+def _norm_exclude(exclude):
+    """剔除名单归一化：P0003 / P0003_L / P0003_R 都认成同一个 pair_key（小写）。
+    所有查 --exclude 的地方只走这一个函数，免得一处剥后缀、一处没剥。"""
+    return {re.sub(r"_(l|r|left|right|左|右)$", "", str(e).strip().lower())
+            for e in (exclude or []) if str(e).strip()}
+
+
 def parse_camera_map(session_dir):
     """从会话目录名里读相机编号：..._R0L2 表示 右=编号0、左=编号2；..._L1R2 则反过来。
     读不出来返回 {}（界面上显示"未记录"，不猜）。"""
@@ -223,7 +230,7 @@ def pick_sides(lf, rf, side, exclude):
 
     exclude 里被整对剔掉的照片不算"有照片"（用 pair_key 认，和 build_pairs 同一把尺子）。
     """
-    ex = {e.lower() for e in exclude}
+    ex = _norm_exclude(exclude)
     avail = {"L": [p for p in lf if pair_key(p, "L").lower() not in ex],
              "R": [p for p in rf if pair_key(p, "R").lower() not in ex]}
     if side == "both":
@@ -321,7 +328,7 @@ def discover(args):
 
 def build_pairs(left_files, right_files, exclude):
     """按 --exclude 剔废片再配左右对。剔的单位是**一对**：写 P0003 或 P0003_L 都剔掉左右两张。"""
-    ex = {e.strip().lower() for e in (exclude or []) if e.strip()}
+    ex = _norm_exclude(exclude)
     def kept(p):
         return pair_key(p, "").lower() not in ex
     left_files = [p for p in left_files if kept(p)]
@@ -399,7 +406,7 @@ def main():
     methods = ("SB", "classic") if args.detector == "auto" else (args.detector,)
     # 本批要检测的照片（先按 --exclude 剔掉人工点掉的废片），左右按 side 归位。
     # 这里跟 build_pairs 用同一把尺子：认 pair_key，所以剔掉的是整个瞬间的两张。
-    _ex = {e.lower() for e in exclude}
+    _ex = _norm_exclude(exclude)
     pending = [(side, p) for side in want_sides for p in (lf if side == "L" else rf)
                if pair_key(p, side).lower() not in _ex]
     hits, hit_how, path_by_key, unreadable = {}, {}, {}, set()
@@ -588,7 +595,7 @@ def main():
     # 人工剔除的废片（--exclude）：它们不进 frames[]（不参与标定），但结果里必须留名 ——
     # 重新打开数据处理页时要能看到这些照片「已删除」并放在列表最下面，而不是凭空消失。
     # 2026-12-15 加的字段；老结果没有也不影响（页面按缺省空数组处理）。
-    _ex_pairs = {re.sub(r"_(l|r)$", "", str(e).strip().lower()) for e in exclude if str(e).strip()}
+    _ex_pairs = _norm_exclude(exclude)
     excluded_frames = []
     for side, files in (("L", lf), ("R", rf)):
         for p in files:

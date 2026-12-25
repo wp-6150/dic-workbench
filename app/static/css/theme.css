@@ -35,6 +35,7 @@ h1, h2, h3, h4 {
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
+input[type="checkbox"] { accent-color: var(--accent); width: var(--sz-check); height: var(--sz-check); vertical-align: middle; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabular-nums; }
 
@@ -57,7 +58,7 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
 
 .nav {
   position: fixed; inset: 0 auto 0 0; width: var(--nav-w);
-  background: var(--bg-soft);
+  background: var(--paper);
   border-right: 1px solid var(--line);
   display: flex; flex-direction: column; z-index: var(--z-nav);
   /* 侧栏内容比窗口高时必须能滚（迭代14 修）。
@@ -82,36 +83,41 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
   background: var(--accent); display: inline-block;
 }
 .nav-brand .sub {
-  margin-top: var(--sp-1); font-size: var(--fs-11); color: var(--muted); letter-spacing: var(--tr-wider);
+  margin-top: var(--sp-2); font-size: var(--fs-11); color: var(--muted);
+  letter-spacing: 0; line-height: var(--lh-15);
 }
 .nav-brand .sub b { color: var(--ink-2); font-weight: var(--fw-med); }
 
-.nav-group { padding: var(--sp-4) var(--sp-2) 0; }
+.nav-group { padding: var(--sp-4) var(--sp-3) 0; }
 .nav-group-t {
-  padding: 0 var(--sp-3) var(--sp-2);
+  padding: 0 var(--sp-2) var(--sp-2);
   font-size: var(--fs-11); color: var(--muted);
   letter-spacing: var(--tr-widest); text-transform: uppercase;
 }
 .nav-i {
-  display: flex; align-items: center; gap: var(--sp-25);
-  padding: var(--nav-i-pad-y) var(--sp-3);
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-2);
   border-radius: var(--r-2);
   color: var(--ink-2); font-size: var(--fs-13);
   cursor: pointer; user-select: none;
   border-left: var(--bw-2) solid transparent;
-  transition: background var(--dur-1), color var(--dur-1);
+  transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
 }
 .nav-i:hover { background: var(--panel-2); color: var(--ink); }
-/* 亮色出现处 ①：侧栏当前项 */
+/* 亮色出现处 ①：侧栏当前项（浅绿底 + 左侧橄榄条 + 绿色图标） */
 .nav-i.on {
-  background: var(--panel-2); color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  color: var(--ink);
   border-left-color: var(--accent); font-weight: var(--fw-med);
 }
-.nav-i.on .idx { color: var(--accent); }
+.nav-i.on .idx { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent-line); }
 .nav-i .idx {
-  width: var(--sz-idx); text-align: center;
-  font: var(--fw-med) var(--fs-11)/1 var(--ff-mono); color: var(--muted);
+  flex: 0 0 var(--sz-nav-ic); width: var(--sz-nav-ic); height: var(--sz-nav-ic);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: var(--r-1);
+  color: var(--muted); transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
 }
+.nav-i:hover .idx { background: var(--panel-3); }
 .nav-i .dot {
   margin-left: auto; width: var(--sz-dot); height: var(--sz-dot); border-radius: var(--r-pill);
   background: var(--line-strong);
@@ -123,8 +129,9 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
   margin-top: auto; padding: var(--sp-3) var(--sp-4);
   border-top: 1px solid var(--line);
   font-size: var(--fs-11); color: var(--muted);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-1);
 }
+.nav-foot #db-stat { margin-right: auto; padding-left: var(--sp-1); }
 
 .main { flex: 1; margin-left: var(--nav-w); min-width: 0; display: flex; flex-direction: column; }
 
@@ -141,14 +148,14 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
 
 .top {
   position: sticky; top: 0; z-index: var(--z-top); height: var(--top-h);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
   backdrop-filter: blur(var(--sp-25));
   border-bottom: 1px solid var(--line);
 }
-.top > .col { height: 100%; display: flex; align-items: center; gap: var(--sp-4); }
+.top > .col { height: 100%; display: flex; align-items: center; gap: var(--sp-3); }
 /* 窄视口下标题不再折行 —— 折行会顶出 --top-h，所以单行截断（沿用侧栏 .nav-i .lbl 的做法） */
-.top h1 { font-size: var(--fs-17); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top .crumb { font-size: var(--fs-13); color: var(--muted); }
+.top h1 { font-size: var(--fs-17); font-weight: var(--fw-bold); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .crumb { font-size: var(--fs-12); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top .spacer { flex: 1; }
 
 /* 纵向内边距留在正文自己身上，横向交给 .col —— 这样两处的左右边线由同一个来源决定 */
@@ -160,9 +167,9 @@ main.body.wide { max-width: none; padding-inline: var(--sp-4); }
 @keyframes fade { from { opacity: 0; transform: translateY(var(--sp-1)); } to { opacity: 1; transform: none; } }
 
 /* 侧栏项内部：图标条折起时要能只留图标，所以图标与文字分开成两个 span（§3.4） */
-.nav-i { display: flex; align-items: center; gap: var(--gap-icon); }
+.nav-i { display: flex; align-items: center; gap: var(--sp-2); }
 .nav-i .lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-i .idx { flex: 0 0 var(--w-num); text-align: center; }
+.nav-i .idx { flex: 0 0 var(--sz-nav-ic); text-align: center; }
 
 /* --------------------------------------------------------------------------
    响应式：窄屏侧栏收到顶部横排
@@ -183,8 +190,9 @@ main.body.wide { max-width: none; padding-inline: var(--sp-4); }
   .shell.nav-fold .nav-group-t,
   .shell.nav-fold .nav-brand .sub,
   .shell.nav-fold .nav-foot { display: none; }
-  .nav-brand .mark { justify-content: center; font-size: var(--fs-11); }
-  .shell.nav-fold .nav-brand .mark i { margin: 0; }
+  .shell.nav-fold .nav-brand .mark { justify-content: center; font-size: var(--fs-11); }
+  .shell.nav-fold .nav-brand .mark .mark-t { display: none; }
+  .shell.nav-fold .nav-brand .mark i { width: var(--sp-3); height: var(--sp-3); border-radius: var(--r-1); margin: 0; }
 }
 
 @media (max-width: 880px) {
@@ -193,6 +201,7 @@ main.body.wide { max-width: none; padding-inline: var(--sp-4); }
     border-right: none; border-bottom: 1px solid var(--line);
   }
   .nav-brand { border-bottom: none; padding: var(--sp-3) var(--sp-4); flex: 1 1 100%; }
+  .nav-brand .sub { display: none; }
   .nav-group { display: flex; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); flex-wrap: wrap; }
   /* 组名不能整条藏掉：A/B/C 三组各有「总览流程 / 名词解释 / 实验」三个同名项，
      藏掉组名后 880 档上就是三串一模一样的标签，分不清属于哪一部分。

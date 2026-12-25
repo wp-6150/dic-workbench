@@ -1,27 +1,31 @@
 # -*- coding: utf-8 -*-
-"""实验五 · 挠度对比的计算核心（不碰 HTTP、不写盘）：
-拿采集台已有的一套双目标定参数，把试验会话里左右成对的棋盘格照片三角化成毫米（mm），
-每一级取「所有角点位移的平均」当相机挠度，再与手填的百分表 / 千分表读数比较。
+"""实验五 · 挠度对比的计算核心（不碰 HTTP、不写盘）：标定参数 + 成对照片 → 三角化（mm）→ 逐级挠度。
 
-约定与采集台 traj_stereo 同一条：相机系 X 向右、Y 向下（向下为正）、Z 朝景物；
-外参 X_right = R·X_left + T；一切位移都相对「0 点（空载）」那一级。
-角点检测、同名匹配与三角化全部复用 采集台/traj_stereo.run_stereo_tracking（同一条规矩只留一个出处）。
-"""
+每级：① 探杆灰度模板归一化互相关认测头，模板中心横坐标 = 测头中线（抗亮度变化）；
+② 待求点 = 测头中线与最下面一行网格线的交点（沿行位置 xq，mm，从 P1 起算）；
+③ 已知点 = 最下面一行内角点 P1..Pn（画面从左到右）相对 0 点的竖向位移 dy（向下为正）；
+④ xq 处用 LOESS 局部二次（最近 4 点，tricube 权重）插值出挠度，转角 θ = atan(该点斜率)；
+⑤ 差值 = 相机挠度 − 表位移；相对误差 = |差值| ÷ |表位移| × 100%。
+
+外参：先用标定来源的 R、T；对不上就用本次照片重解；本次标靶太小解不稳时借时间相近、条件好的会话的外参。
+角点检测、同名匹配与三角化全部复用 采集台/traj_stereo.run_stereo_tracking。"""
 from __future__ import annotations
 
 import copy
 import json
 import math
 import os
-import re
 import sys
 from pathlib import Path
 
 import numpy as np
 
-from bridge_probe import detect_probe, pick_columns, column_stats, distance_weights
+import bridge_geom as bg
+import bridge_interp as bi
+from bridge_probe import detect_probe, detect_probe_frame
 from bridge_annot import annotate_stage
-from bridge_stereo import resolve_stereo_extrinsic, grid_badness, fix_grid_pairing
+from bridge_stereo import (grid_badness, fix_grid_pairing,
+                           calib_health, baseline_of, recover_extrinsic)
 
 CAPTURE_DIR = Path(__file__).resolve().parent.parent / "采集台"
 PHASE_LABEL = {"load": "加载", "unload": "卸载"}
@@ -77,16 +81,6 @@ def _fnum(v, label):
     return f
 
 
-def _brief(text, n=78):
-    s = str(text or "").strip()
-    m = re.search(r"平均重投影误差\s*([0-9.]+)\s*px（上限\s*([0-9.]+)\s*px）", s)
-    if m:
-        return "三角化平均重投影 %s px，上限 %s px" % (m.group(1), m.group(2))
-    return s if len(s) <= n else s[:n] + "…"
-
-
-
-
 SIDE_NAME = {"L": "左相机", "R": "右相机"}
 
 
@@ -119,6 +113,7 @@ def overlay_intrinsics(calib, left_dir=None, right_dir=None):
         notes.append("%s %s" % (SIDE_NAME[side], Path(sdir).name))
     return out, "；".join(notes)
 
+
 def resolve_session_dir(name):
     root = runs_root().resolve()
     s = str(name or "").strip()
@@ -132,63 +127,29 @@ def resolve_session_dir(name):
     return d
 
 
-def list_sessions():
-    """列出照片会话与可用的双目标定来源。
+from bridge_sessions import list_sessions
 
-    sessions：有左右成对照片的会话（pairs 是每一对的名字，如 P0001）；
-    calibs：calib/calibration.json 里左右内参 + 双目外参都齐的会话。
-    两个数组分开、字段类型固定（不出现 null），接口快照才不会因为某次碰巧没标定而漂移。
-    """
-    tc, _ts = _modules()
-    cli = tc._cli()
-    root = runs_root()
-    sessions, calibs, mono_left, mono_right = [], [], [], []
-    if not root.is_dir():
-        return {"ok": True, "sessions": sessions, "calibs": calibs, "mono_left": mono_left, "mono_right": mono_right}
-    for d in sorted(root.iterdir(), key=lambda p: p.name):
-        if not d.is_dir():
-            continue
-        ld, rd = d / "raw" / "left", d / "raw" / "right"
-        pairs = []
-        if ld.is_dir() and rd.is_dir():
-            try:
-                pairs, _mode = cli.build_pairs(cli.list_images(str(ld)), cli.list_images(str(rd)), [])
-            except Exception:
-                pairs = []
-        if pairs:
-            sessions.append({"id": d.name, "n_pairs": len(pairs), "pairs": [str(k) for k, _l, _r in pairs]})
-        cp = d / "calib" / "calibration.json"
-        if not cp.is_file():
-            continue
-        try:
-            j = json.loads(cp.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        mono = j.get("mono") if isinstance(j, dict) else None
-        if not isinstance(mono, dict):
-            continue
-        bd = j.get("board") if isinstance(j.get("board"), dict) else {}
-        for side, bucket in (("L", mono_left), ("R", mono_right)):
-            m = mono.get(side)
-            if isinstance(m, dict) and m.get("fx") is not None:
-                bucket.append({"id": d.name, "fx": round(_num(m.get("fx")), 2), "fy": round(_num(m.get("fy")), 2),
-                               "rms_px": round(_num(m.get("rms_px")), 4), "used": len(m.get("used_files") or []),
-                               "created_at": str(j.get("created_at") or "")})
-        st = j.get("stereo") if isinstance(j, dict) else None
-        if not isinstance(st, dict):
-            continue
-        if not (isinstance(mono.get("L"), dict) and isinstance(mono.get("R"), dict)):
-            continue
-        if not (st.get("R") is not None and (st.get("T_mm") is not None or st.get("T") is not None)):
-            continue
-        calibs.append({
-            "id": d.name, "cols": _int(bd.get("cols")), "rows": _int(bd.get("rows")),
-            "square_mm": _num(bd.get("square_mm")),
-            "baseline_mm": round(_num(st.get("baseline_mm")), 3),
-            "rms_px": round(_num(st.get("rms_px")), 4),
-            "created_at": str(j.get("created_at") or ""),
-        })
-    return {"ok": True, "sessions": sessions, "calibs": calibs, "mono_left": mono_left, "mono_right": mono_right}
+
+def _track_ok(res, cols, rows, square_mm):
+    """直接三角化的质量闸：成功帧重投影中位数 ≤ 1.2 px，且重建出的格长与标称格长相差 ≤ 12%。"""
+    fr = [f for f in (res.get("frames") or []) if f.get("ok")]
+    if not fr:
+        return False, "没有一对照片三角化成功"
+    rms = [float(f["reproj_rms_px"]) for f in fr if f.get("reproj_rms_px") is not None]
+    if not rms:
+        return False, "成功帧缺少重投影误差（reproj_rms_px），没法过质量闸"
+    med = float(np.median(rms))
+    if med > 1.2:
+        return False, "平均重投影误差中位数 %.2f px（超过 1.2 px）" % med
+    try:
+        X = np.asarray(fr[0].get("coords_mm"), float).reshape(rows, cols, 3)
+        sp = [np.linalg.norm(X[:, 1:] - X[:, :-1], axis=2).mean(), np.linalg.norm(X[1:] - X[:-1], axis=2).mean()]
+        sp = float(np.mean(sp))
+    except Exception as exc:
+        return False, "0 点的重建坐标读不出来或长度不对：%s" % exc
+    if abs(sp / float(square_mm) - 1.0) > 0.12:
+        return False, "重建出的格长 %.2f mm 与标称 %.1f mm 相差超过 12%%" % (sp, float(square_mm))
+    return True, ""
 
 
 def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=None, dial_dir=1, intrinsics_note=""):
@@ -197,25 +158,28 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     cols, rows, square_mm = tc.norm_board_args(cols, rows, square_mm)
     if dial_dir not in (1, -1):
         raise ValueError("表的方向只能是 1（向下挠读数变大）或 -1（向下挠读数变小）")
-    extrinsic_note, calib_used = "", calib
+    h = calib_health(calib)
+    if not h["sane"]:
+        raise ValueError("所选标定来源体检不过关：%s。请换一个正常的标定来源（例如 20261223T154356_R0L2）" % "；".join(h["issues"]))
+    extrinsic_note, calib_used, ext_kind = "", calib, "calib"
+    res, first = None, ""
     try:
         res = ts.run_stereo_tracking(str(session_dir), cols, rows, square_mm, calib=calib)
+        good, why_not = _track_ok(res, cols, rows, square_mm)
+        if not good:
+            first, res = "本次照片用标定来源的外参直接三角化对不上：" + why_not, None
     except ValueError as exc:
-        first = str(exc)
-        try:
-            cal2, s_rms, n_pairs = resolve_stereo_extrinsic(session_dir, calib, cols, rows, square_mm)
-        except ValueError as exc2:
-            raise ValueError("%s；试着用本次照片重解双目外参也没成：%s" % (first, exc2))
+        first, res = str(exc), None
+    if res is None:
+        cal2, extrinsic_note, ext_kind = recover_extrinsic(session_dir, calib, cols, rows, square_mm, first)
         calib_used = cal2
         try:
             res = ts.run_stereo_tracking(str(session_dir), cols, rows, square_mm, calib=cal2)
         except ValueError as exc3:
-            raise ValueError("%s；用本次 %d 对照片重解外参后仍不能用：%s" % (first, n_pairs, exc3))
-        old = (calib.get("stereo") or {}) if isinstance(calib, dict) else {}
-        who = intrinsics_note or "这份标定的左右内参"
-        extrinsic_note = ("标定来源的外参与这次照片对不上（%s）。已改用 %s + 本次会话的 %d 对照片重解外参："
-                          "立体 RMS %.3f px、基线 %.1f mm（原标定自带立体 RMS %.2f px）。"
-                          % (_brief(first), who, n_pairs, s_rms, float(np.linalg.norm(cal2["stereo"]["T_mm"])), _num(old.get("rms_px"))))
+            raise ValueError("%s；换用重解/借来的外参后仍不能用：%s" % (first, exc3))
+        good2, why2 = _track_ok(res, cols, rows, square_mm)
+        if not good2:
+            raise ValueError("%s；重解/借来的外参也过不了质量闸：%s" % (first, why2))
     frames = res.get("frames") or []
     for f in frames:
         if not f.get("ok"):
@@ -264,18 +228,32 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     if Xref.shape[0] != cols * rows:
         raise ValueError("0 点（%s）检出的角点数（%d）与格子规格 %d×%d 不一致" % (ref, Xref.shape[0], cols, rows))
     dial_ref = next((s["dial"] for s in stages_in if s["pair"] == ref), None)
+    cli = tc._cli()
+    # 测头会随加载一起移动（实测最大级横移 ~7 px、下移 ~15 px）：先在 0 点照片上认一次作起点，
+    # 之后每一级都在自己那张照片上重新认（模板小窗粗定位 + 墙背景剪影修中线），见 detect_probe_frame。
+    corners_ref = fr_ref.get("corners") or []
+    gray_ref = cli.imread_gray(str(Path(session_dir) / fr_ref.get("file"))) if fr_ref.get("file") else None
+    probe = detect_probe(gray_ref, corners_ref, cols, rows, square_mm) if gray_ref is not None else {"ok": False, "reason": "读不到左相机照片"}
+    probe["measured_on"] = str(ref)
+    probe["method"] = probe.get("method") or ""
+    hint = probe
+    Xa = Xref.reshape(rows, cols, 3)
+    try:
+        gdx = np.linalg.norm(Xa[:, 1:, :] - Xa[:, :-1, :], axis=2).mean() if cols > 1 else 0.0
+        gdy = np.linalg.norm(Xa[1:, :, :] - Xa[:-1, :, :], axis=2).mean() if rows > 1 else 0.0
+        grid_spacing = float((gdx + gdy) / 2.0)
+    except Exception:
+        grid_spacing = 0.0
 
     stages = []
-    cli = tc._cli()
-    probe_fail, missing_cols = 0, 0
+    probe_fail, n_extrap = 0, 0
     for i, s in enumerate(stages_in):
         fr = by_pair[s["pair"]]
         out = {"no": i + 1, "pair": s["pair"], "index": fr.get("index"), "phase": s["phase"],
                "phase_label": PHASE_LABEL[s["phase"]], "load": s["load"], "dial_mm": s["dial"],
                "use": s["use"], "ok": False, "status": "", "why": "",
-               "probe": None, "column_pick": None, "columns": [], "annot": None,
-               "cam_down_mm": None, "cam_right_mm": None, "cam_depth_mm": None, "cam_norm_mm": None,
-               "cam_spread_mm": None, "reproj_rms_px": None, "dial_disp_mm": None,
+               "probe": None, "target": None, "known": [], "interp": None, "annot": None,
+               "cam_down_mm": None, "cam_theta_deg": None, "reproj_rms_px": None, "dial_disp_mm": None,
                "diff_mm": None, "rel_pct": None}
         if not s["use"]:
             out["status"] = "unused"
@@ -293,62 +271,50 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
             out["why"] = "这一对检出的角点数（%d）和 0 点（%d）不一样" % (X.shape[0], Xref.shape[0])
             stages.append(out)
             continue
-        corners_px = fr.get("corners") or []
-        gray = cli.imread_gray(str(Path(session_dir) / fr.get("file"))) if fr.get("file") else None
-        probe = detect_probe(gray) if gray is not None else {"ok": False, "reason": "读不到左相机照片"}
-        out["probe"] = probe
         out["reproj_rms_px"] = round(float(fr.get("reproj_rms_px") or 0.0), 3)
-        if not probe.get("ok"):
+        corners_px = fr.get("corners") or []
+        gray_i = cli.imread_gray(str(Path(session_dir) / fr.get("file"))) if fr.get("file") else None
+        pst = detect_probe_frame(gray_i, corners_px, cols, rows, square_mm, hint=hint) if gray_i is not None else None
+        if pst and pst.get("ok"):
+            hint = pst
+            out["probe"] = pst
+        else:
             out["status"] = "probe_failed"
-            out["why"] = "测头识别失败：%s" % (probe.get("reason") or "原因不明")
+            out["why"] = "测头识别失败：%s" % ((pst or {}).get("reason") or probe.get("reason") or "原因不明")
             probe_fail += 1
             stages.append(out)
             continue
-        pick = pick_columns(corners_px, cols, rows, probe.get("center"))
-        out["column_pick"] = pick
-        if not pick.get("ok"):
-            out["status"] = pick.get("status") or "no_columns"
-            out["why"] = "选列失败：%s" % (pick.get("reason") or "测头上方没有可用内角点")
-            probe_fail += 1
+        out["probe"]["measured_on"] = str(s["pair"])
+        tp = bg.target_point(corners_px, cols, rows, square_mm, out["probe"]["center"][0])
+        out["target"] = {"u": round(tp["u"], 2), "v": round(tp["v"], 2), "s_mm": round(tp["s_mm"], 3),
+                         "col_frac": round(tp["col_frac"], 4), "row": tp["row"], "row_no": tp["row_no"],
+                         "n": tp["n"], "grid_rms_u": round(tp["grid_rms_u"], 3), "grid_rms_v": round(tp["grid_rms_v"], 3)}
+        known = bg.known_points(corners_px, cols, rows, square_mm, (X - Xref).reshape(rows, cols, 3))
+        out["known"] = known
+        try:
+            itp = bi.interpolate_at([k["s_mm"] for k in known], [k["dy_mm"] for k in known], tp["s_mm"])
+        except ValueError as exc:
+            out["status"] = "interp_failed"
+            out["why"] = "插值没算成：%s" % exc
             stages.append(out)
             continue
-        if pick.get("missing"):
-            missing_cols += 1
-        cols_info = [column_stats(corners_px, cols, rows, c) for c in pick["selected"]]
-        dxs, ws = distance_weights([c["mean_u"] for c in cols_info], probe["center"][0])
-        wdx = wdy = wdz = 0.0
-        center_u = next((c["mean_u"] for c in cols_info if c["col"] == pick["center_col"]), probe["center"][0])
-        for c, dxi, w in zip(cols_info, dxs, ws):
-            idx = c["corner_indices"]
-            mv = (X[idx] - Xref[idx]).mean(axis=0)
-            if c["col"] == pick["center_col"]:
-                c["role"] = "center"
-            elif c["mean_u"] < center_u:
-                c["role"] = "left"
-            else:
-                c["role"] = "right"
-            c["distance_px"] = round(float(dxi), 2)
-            c["weight"] = round(float(w), 4)
-            c["down_mm"] = round(float(mv[1]), 4)
-            c["right_mm"] = round(float(mv[0]), 4)
-            c["depth_mm"] = round(float(mv[2]), 4)
-            wdx += w * float(mv[0])
-            wdy += w * float(mv[1])
-            wdz += w * float(mv[2])
-        spread = math.sqrt(sum(w * (c["down_mm"] - wdy) ** 2 for c, w in zip(cols_info, ws)))
-        out["columns"] = cols_info
-        out.update({"ok": True,
-                    "cam_down_mm": round(wdy, 4), "cam_right_mm": round(wdx, 4),
-                    "cam_depth_mm": round(wdz, 4),
-                    "cam_norm_mm": round(float(np.linalg.norm([wdx, wdy, wdz])), 4),
-                    "cam_spread_mm": round(float(spread), 4)})
-        out["annot"] = annotate_stage(str(Path(session_dir) / fr.get("file")), corners_px, cols, rows, square_mm, probe, pick, cols_info, out["cam_down_mm"])
-        if pick.get("missing"):
-            out["status"] = pick.get("status") or "ok_missing"
-            miss_txt = "、".join("左邻列" if m == "left" else "右邻列" for m in pick["missing"])
-            out["why"] = "缺%s，已只用中心列与实际存在的相邻列重新归一化" % miss_txt
+        out["interp"] = {"method": bi.METHOD, "value": round(itp["value"], 6),
+                         "slope_deg": round(itp["slope_deg"], 4), "extrap": bool(itp["extrap"]),
+                         "points": itp["points"], "point_idx": itp["point_idx"],
+                         "weights": [round(w, 6) for w in itp["weights"]],
+                         "h_mm": round(itp["h_mm"], 3), "k": itp["k"], "span": round(itp["span"], 4)}
+        out["ok"] = True
+        out["target"]["extrap"] = bool(itp["extrap"])
+        out["cam_down_mm"] = round(itp["value"], 4)
+        out["cam_theta_deg"] = round(itp["slope_deg"], 4)
+        if itp["extrap"]:
+            out["status"] = "ok_extrapolated"
+            out["why"] = "待求点在已知点列之外，LOESS 是外推，结果要谨慎"
+            n_extrap += 1
         else:
             out["status"] = "ok"
+        out["annot"] = annotate_stage(str(Path(session_dir) / fr.get("file")), corners_px, cols, rows, square_mm,
+                                       out["probe"], tp, known, itp, out["cam_down_mm"], out["cam_theta_deg"])
         if s["dial"] is not None and dial_ref is not None:
             dd = round(dial_dir * (s["dial"] - dial_ref), 4)
             out["dial_disp_mm"] = dd
@@ -361,18 +327,20 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     ok_rows = [r for r in stages if r["ok"]]
     cmp_rows = [r for r in ok_rows if r["pair"] != ref and r["diff_mm"] is not None]
     diffs = [r["diff_mm"] for r in cmp_rows]
+    rels = [r["rel_pct"] for r in cmp_rows if r["rel_pct"] is not None]
     summary = {
         "n_rows": len(stages),
         "n_used": sum(1 for r in stages if r["use"]),
         "n_ok": len(ok_rows),
         "n_failed": sum(1 for r in stages if r["use"] and not r["ok"]),
         "n_probe_failed": probe_fail,
-        "n_missing_neighbor": missing_cols,
+        "n_extrapolated": n_extrap,
         "n_compared": len(cmp_rows),
-        "max_cam_down_mm": round(max([r["cam_down_mm"] for r in ok_rows], default=0.0), 4),
-        "max_abs_diff_mm": round(max([abs(v) for v in diffs], default=0.0), 4),
-        "rms_diff_mm": round(float(np.sqrt(np.mean(np.square(diffs)))) if diffs else 0.0, 4),
-        "max_rel_pct": round(max([r["rel_pct"] for r in cmp_rows if r["rel_pct"] is not None], default=0.0), 2),
+        "max_cam_down_mm": round(max([r["cam_down_mm"] for r in ok_rows]), 4) if ok_rows else None,
+        "max_abs_diff_mm": round(max([abs(v) for v in diffs]), 4) if diffs else None,
+        "rms_diff_mm": round(float(np.sqrt(np.mean(np.square(diffs)))), 4) if diffs else None,
+        "max_rel_pct": round(max(rels), 2) if rels else None,
+        "method": bi.METHOD,
         "dial_ref_mm": dial_ref,
         "dial_dir": dial_dir,
     }
@@ -380,10 +348,12 @@ def analyze(session_dir, calib, cols, rows, square_mm, rows_in=None, ref_pair=No
     st = st if isinstance(st, dict) else {}
     return {"ok": True, "cols": cols, "rows": rows, "square_mm": square_mm, "n_corners": cols * rows,
             "reference": {"pair": ref, "index": fr_ref.get("index"), "dial_mm": dial_ref},
-            "calib": {"baseline_mm": round(_num(st.get("baseline_mm")), 3),
+            "calib": {"baseline_mm": round(baseline_of(calib_used), 3),
                       "rms_px": round(_num(st.get("rms_px")), 4)},
-            "extrinsic_resolved": bool(extrinsic_note), "extrinsic_note": extrinsic_note,
-            "intrinsics_note": intrinsics_note,
+            "extrinsic_resolved": bool(extrinsic_note), "extrinsic_kind": ext_kind,
+            "extrinsic_note": extrinsic_note, "intrinsics_note": intrinsics_note,
+            "grid_spacing_mm": round(grid_spacing, 4), "grid_spacing_nominal_mm": square_mm,
+            "method": bi.METHOD, "loess_k": bi.LOESS_K, "loess_widen": bi.LOESS_WIDEN, "probe": probe, "probe_tracked": True,
             "stages": stages, "summary": summary}
 
 

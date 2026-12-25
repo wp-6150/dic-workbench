@@ -202,7 +202,7 @@ def main() -> int:
               (st.get("maxCornerDiff"), st.get("maxDiff")))
         c.add("第 1 步读数：帧 1→2、像素步长/实际步长/理论/差异齐全，实际≈14.30 mm",
               st.get("roStep") == "第 1 步 · 帧 1→2" and float(st.get("roPx") or 0) > 20 and abs(float(st.get("roMm") or 0) - 14.296) < 0.15
-              and "14.30" in (st.get("roTh") or "") and ("差异" in (st.get("roDiff") or "")), (st.get("roStep"), st.get("roPx"), st.get("roMm"), st.get("roDiff")))
+              and "14.296" in (st.get("roTh") or "") and ("差异" in (st.get("roDiff") or "")), (st.get("roStep"), st.get("roPx"), st.get("roMm"), st.get("roDiff")))
         c.add("逐步角点表：29 行（整板中心 + 28 角点），首行是整板中心，摘要含 28 个角点",
               st.get("rows") == 29 and "整板中心" in (st.get("centerRow") or "") and "28 个角点" in (st.get("sum") or ""), (st.get("rows"), st.get("sum", "")[:50]))
         c.add("布局：左侧照片窗口更小、右侧步进位移图在其右边，三张关键卡可见，无横向溢出",

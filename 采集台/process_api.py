@@ -28,6 +28,7 @@ from flask import Blueprint, Response, jsonify, request, send_file
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from rt_paths import DATA_RUNS, CALIB_DIR, PRODUCTS  # noqa: E402  （打包后指向 exe 旁边，不指向临时目录）
+import session_purpose as _purpose  # noqa: E402  会话用途（标定/轨迹追踪/挠度测定）标注的唯一出处
 
 # 数据目录：与采集页启动日志里打印的那个一致
 DATA_ROOT = DATA_RUNS.resolve()
@@ -525,7 +526,7 @@ def _detect_on(folder: Path | None, pattern, limit: int):
     out = {}
     for p in picked:
         try:
-            key = (str(p), os.stat(p).st_mtime_ns)
+            key = (str(p), os.stat(p).st_mtime_ns, int(pattern[0]), int(pattern[1]))
         except OSError:
             continue
         hit = _DET_CACHE.get(key)
@@ -977,6 +978,29 @@ def process_page():
     return Response(page.read_text(encoding="utf-8"), mimetype="text/html")
 
 
+def _static_file(name: str, mime: str) -> Response:
+    """处理页拆出来的样式 / 脚本（与 /trajectory.css、/trajectory.js 同一套做法）。"""
+    f = HERE / name
+    if not f.is_file():
+        return Response("", mimetype=mime)
+    return Response(f.read_text(encoding="utf-8"), mimetype=mime + "; charset=utf-8")
+
+
+@bp.get("/process.css")
+def process_css():
+    return _static_file("process_page.css", "text/css")
+
+
+@bp.get("/process-import.js")
+def process_import_js():
+    return _static_file("process_import.js", "application/javascript")
+
+
+@bp.get("/process-merge.js")
+def process_merge_js():
+    return _static_file("process_merge.js", "application/javascript")
+
+
 @bp.get("/api/process/sessions")
 def api_sessions():
     if not DATA_ROOT.is_dir():
@@ -988,7 +1012,7 @@ def api_sessions():
             sj, _e = _load_json(d / "session.json")
             if isinstance(sj, dict) and sj.get("truth_motion"):
                 continue
-            cards.append(_session_card(d))
+            cards.append(_purpose.annotate(_session_card(d)))
     return jsonify({"ok": True, "root": str(DATA_ROOT), "sessions": cards})
 
 

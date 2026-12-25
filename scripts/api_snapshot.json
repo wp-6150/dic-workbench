@@ -1,5 +1,5 @@
 {
- "route_count": 48,
+ "route_count": 50,
  "routes": {
   "/api/algebra": [
    200,
@@ -157,8 +157,10 @@
       "cols": "number",
       "created_at": "string",
       "id": "string",
+      "issues": "string",
       "rms_px": "number",
       "rows": "number",
+      "sane": "bool",
       "square_mm": "number"
      }
     ],
@@ -185,13 +187,255 @@
     "ok": "bool",
     "sessions": [
      {
+      "base_name": "string",
       "id": "string",
       "n_pairs": "number",
+      "name_display": "string",
       "pairs": [
        "string"
-      ]
+      ],
+      "purpose": "string",
+      "purpose_label": "string"
      }
     ]
+   }
+  ],
+  "/api/bridge/truth_binding": [
+   200,
+   {
+    "blocks": [
+     {
+      "cols": "number",
+      "label": "string",
+      "rows": "number",
+      "sessions": {
+       "20261224T155327_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T155722_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T160107_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [
+         "number"
+        ],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T160757_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T162146_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T162724_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       },
+       "20261224T163117_R0L2": {
+        "bindings": [
+         {
+          "dial": "deep",
+          "no": "deep",
+          "pair": "deep",
+          "phase": "deep",
+          "seq": "deep",
+          "type": "deep"
+         }
+        ],
+        "count_ok": "bool",
+        "missing_numbers": [],
+        "n_pairs": "number",
+        "n_values": "number",
+        "pairs": [
+         "string"
+        ],
+        "phases": [
+         "string"
+        ],
+        "seq": [
+         "number"
+        ],
+        "types": [
+         "string"
+        ],
+        "values": [
+         "number"
+        ]
+       }
+      },
+      "square_mm": "number"
+     }
+    ],
+    "generated_at": "string",
+    "note": "string",
+    "ok": "bool",
+    "source": "string"
    }
   ],
   "/api/calib-params": [

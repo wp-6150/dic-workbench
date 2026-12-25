@@ -1,22 +1,24 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIC 课设工作台</title>
 <!-- 数值唯一来源：tokens.css 必须第一个加载，theme/components 只引用它的变量 -->
-<link rel="stylesheet" href="/static/css/tokens.css?v=20261202a">
-<link rel="stylesheet" href="/static/css/theme.css?v=20261202a">
+<link rel="stylesheet" href="/static/css/tokens.css?v=20261234a">
+<link rel="stylesheet" href="/static/css/theme.css?v=20261234a">
 <!-- components.css 拆成三片（2026-12-02，单个文件 20 KB 上限）：加载顺序＝原文件段落顺序，
      层叠结果不变；原文件仍是第一片 -->
-<link rel="stylesheet" href="/static/css/components.css?v=20261207d">
+<link rel="stylesheet" href="/static/css/components.css?v=20261234a">
 <link rel="stylesheet" href="/static/css/components-guide.css?v=20261202a">
 <link rel="stylesheet" href="/static/css/components-panels.css?v=20261202a">
 <!-- handout.css 拆成两片：同上 -->
-<link rel="stylesheet" href="/static/css/handout.css?v=20261207e">
-<link rel="stylesheet" href="/static/css/handout-type.css?v=20261207a">
-<link rel="stylesheet" href="/static/css/experiment.css?v=20261217a">
-<link rel="stylesheet" href="/static/css/library.css?v=20261222a">
+<link rel="stylesheet" href="/static/css/handout.css?v=20261234a">
+<link rel="stylesheet" href="/static/css/handout-type.css?v=20261234a">
+<link rel="stylesheet" href="/static/css/experiment.css?v=20261235a">
+<link rel="stylesheet" href="/static/css/bridge.css?v=20261234a">
+<link rel="stylesheet" href="/static/css/library.css?v=20261234a">
+<link rel="stylesheet" href="/static/css/overview.css?v=20261234a">
 </head>
 <body>
 
@@ -27,40 +29,40 @@
   <div class="nav-scrim" id="nav-scrim"></div>
   <aside class="nav" id="nav">
     <div class="nav-brand">
-      <div class="mark"><i></i>DIC 课设工作台</div>
+      <div class="mark"><i></i><span class="mark-t">DIC 课设工作台</span></div>
+      <div class="sub">相机标定 · 2D-DIC · 变形后处理</div>
     </div>
 
     <div class="nav-capture">
-      <button type="button" class="btn primary" id="nav-capture-btn">📷 启动拍照程序</button>
+      <button type="button" class="btn primary" id="nav-capture-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>启动拍照程序</button>
       <p class="tiny" id="nav-capture-msg"></p>
     </div>
 
     <div class="nav-group">
-      <div class="nav-i" data-v="overview"><span class="idx">◆</span><span class="lbl">总览</span></div>
+      <div class="nav-i" data-v="overview"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="lbl">总览</span></div>
     </div>
 
     <div class="nav-group">
       <div class="nav-group-t">资料</div>
       <div class="nav-i" data-v="library" title="讲义 / 线代 / A / B / C 资料">
-        <span class="idx">▤</span><span class="lbl">资料库</span></div>
+        <span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7.5h8M8 11.5h6"/></svg></span><span class="lbl">资料库</span></div>
     </div>
 
-    <!-- 三部分：序号带部分字母（A1 / A2 / A3）——侧栏折成图标条、或窄屏截断组名时，
-         只看序号也知道点进去是哪一部分（迭代10 · UX-10-02）。 -->
+    <!-- 侧栏入口：线性图标 + 文字；侧栏折成图标条时只留图标，看图标也能知道是哪一部分。 -->
     <div class="nav-group">
       <div class="nav-group-t">实验</div>
-      <div class="nav-i" data-v="lab1" title="实验一：角点识别"><span class="idx">①</span><span class="lbl">实验一 角点识别</span></div>
-      <div class="nav-i" data-v="lab2" title="实验二：单目标定"><span class="idx">②</span><span class="lbl">实验二 单目标定</span></div>
-      <div class="nav-i" data-v="lab3" title="实验三：双目标定"><span class="idx">③</span><span class="lbl">实验三 双目标定</span></div>
-      <div class="nav-i" data-v="lab4" title="实验四：轨迹追踪"><span class="idx">④</span><span class="lbl">实验四 轨迹追踪</span></div>
-      <div class="nav-i" data-v="lab5" title="实验五：挠度对比"><span class="idx">⑤</span><span class="lbl">实验五 挠度对比</span></div>
+      <div class="nav-i" data-v="lab1" title="实验一：角点识别"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.2"/></svg></span><span class="lbl">实验一 角点识别</span></div>
+      <div class="nav-i" data-v="lab2" title="实验二：单目标定"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg></span><span class="lbl">实验二 单目标定</span></div>
+      <div class="nav-i" data-v="lab3" title="实验三：双目标定"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span class="lbl">实验三 双目标定</span></div>
+      <div class="nav-i" data-v="lab4" title="实验四：轨迹追踪"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h3.5a3 3 0 0 0 3-3v-6a3 3 0 0 1 3-3H17"/></svg></span><span class="lbl">实验四 轨迹追踪</span></div>
+      <div class="nav-i" data-v="lab5" title="实验五：挠度对比"><span class="idx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="lbl">实验五 挠度对比</span></div>
     </div>
 
     <div class="nav-foot">
       <span id="db-stat" class="mono tiny">连接中…</span>
-      <button class="btn sm ghost" id="fb-open" title="提个意见 —— 只存在这台电脑上，不会联网">✎</button>
-      <button class="btn sm ghost" id="theme-btn" title="切换深浅主题">◐</button>
-      <button class="btn sm ghost" id="up-open" title="检测更新 —— 看这台电脑是哪个版本、仓库里有没有新的">⟳</button>
+      <button class="btn sm ghost icon-btn" id="fb-open" title="提个意见 —— 只存在这台电脑上，不会联网" aria-label="提个意见"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+      <button class="btn sm ghost icon-btn" id="theme-btn" title="切换深浅主题" aria-label="切换深浅主题"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg></button>
+      <button class="btn sm ghost icon-btn" id="up-open" title="检测更新 —— 看这台电脑是哪个版本、仓库里有没有新的" aria-label="检测更新"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg></button>
     </div>
   </aside>
 
@@ -70,7 +72,7 @@
       <!-- 通栏横条，但内容收进内容列 .col —— 与下面的 <main class="body col"> 同一个来源
            算左右边线。顶栏与正文各自算宽度就会在宽视口下差 42 / 202 / 522px。 -->
       <div class="col">
-        <button class="btn sm ghost" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏">☰</button>
+        <button class="btn sm ghost icon-btn" id="nav-btn" title="收起 / 展开侧栏" aria-label="收起或展开侧栏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <h1 id="vtitle">总览</h1>
         <span class="crumb" id="vsub"></span>
         <span class="spacer"></span>
@@ -79,15 +81,14 @@
 
     <main class="body col" id="body">
       <section class="view" id="v-overview">
-        <div class="row mt2">
-          <button class="btn primary" id="dossier-btn">⬇ 导出交付包（zip）</button>
-        </div>
+        <div id="ov-summary"></div>
 
-        <div class="sec-t"><h2>三个部分</h2></div>
+        <div class="sec-t ov-sec-t"><h2>三个部分</h2><span class="spacer"></span><span class="tiny muted" id="ov-parts-meta"></span>
+          <button class="btn sm" id="dossier-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>导出交付包（zip）</button></div>
         <div class="grid g3" id="ov-parts"></div>
 
-        <div class="sec-t"><h2>数据接口链</h2></div>
-        <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl" id="ov-interfaces"></table></div></div>
+        <div class="sec-t ov-sec-t"><h2>数据接口链</h2><span class="spacer"></span><span class="tiny muted">A / B / C 之间的交接格式</span></div>
+        <div class="card ov-iface-card"><div class="card-b flush tbl-wrap"><table class="tbl ov-iface" id="ov-interfaces"></table></div></div>
 
       </section>
 
@@ -341,8 +342,8 @@
 <script src="/static/js/data.js?v=20261202a"></script>
 <script src="/static/js/latex.js?v=20261202a"></script>
 <script src="/static/js/md.js?v=20261202a"></script>
-<script src="/static/js/app.js?v=20261207a"></script>
-<script src="/static/js/app-guide.js?v=20261202a"></script>
+<script src="/static/js/app.js?v=20261234a"></script>
+<script src="/static/js/app-guide.js?v=20261234a"></script>
 <script src="/static/js/app-docs.js?v=20261202a"></script>
 <script src="/static/js/app-labs.js?v=20261202a"></script>
 <script src="/static/js/app-bind.js?v=20261202a"></script>
@@ -354,15 +355,17 @@
   <script src="/static/js/handout-core.js?v=20261202a"></script>
   <script src="/static/js/handout-read.js?v=20261207b"></script>
   <script src="/static/js/handout-calib.js?v=20261217a"></script>
-  <script src="/static/js/handout-capture.js?v=20261217a"></script>
+  <script src="/static/js/handout-capture.js?v=20261235a"></script>
   <script src="/static/js/handout-lab.js?v=20261217a"></script>
   <script src="/static/js/handout-exp-edit.js?v=20261217b"></script>
-  <script src="/static/js/app-bridge-chart.js?v=20261230a"></script>
-  <script src="/static/js/app-bridge-result.js?v=20261231h"></script>
-  <script src="/static/js/app-bridge.js?v=20261230b"></script>
-  <script src="/static/js/handout-exp.js?v=20261217a"></script>
+  <script src="/static/js/app-bridge-chart.js?v=20261232a"></script>
+  <script src="/static/js/app-bridge-viewer.js?v=20261232a"></script>
+  <script src="/static/js/app-bridge-result.js?v=20261232a"></script>
+  <script src="/static/js/app-bridge-truth.js?v=20261234a"></script>
+<script src="/static/js/app-bridge.js?v=20261233a"></script>
+  <script src="/static/js/handout-exp.js?v=20261234a"></script>
   <script src="/static/js/handout.js?v=20261217a"></script>
-  <script src="/static/js/app-corner.js?v=20261219a"></script>
+  <script src="/static/js/app-corner.js?v=20261234a"></script>
   <script src="/static/js/app-calib-params.js?v=20261219a"></script>
   <script src="/static/js/app-library.js?v=20261222a"></script>
   <script src="/static/js/archify.js?v=20261202a"></script>

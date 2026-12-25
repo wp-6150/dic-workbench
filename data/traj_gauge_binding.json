@@ -1,0 +1,759 @@
+{
+ "schema": "dic-traj-gauge-truth/1",
+ "ok": true,
+ "source": "千分表测量数据_2026.12.24.xlsx",
+ "generated_at": "2026-12-24 22:36:24",
+ "calib_session": "20261216Tzuo",
+ "calib_recipe": {
+  "left_session": "20261216Tzuo",
+  "right_session": "20261216Tyou",
+  "pair_session": "20261224T171026_R0L2"
+ },
+ "calib": {
+  "left_session": "20261216Tzuo",
+  "right_session": "20261216Tyou",
+  "pair_session": "20261224T171026_R0L2",
+  "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+  "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+  "baseline_mm": 170.47014635114996,
+  "rms_px": 1.2958434455546806,
+  "created_at": "2026-12-24 22:31:21"
+ },
+ "calib_bindings": {
+  "20261224T171456_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T171651_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T171917_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T172152_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T172349_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T172558_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  },
+  "20261224T171026_R0L2": {
+   "left_session": "20261216Tzuo",
+   "right_session": "20261216Tyou",
+   "pair_session": "20261224T171026_R0L2",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "baseline_mm": 170.47014635114996,
+   "rms_px": 1.2958434455546806,
+   "created_at": "2026-12-24 22:31:21"
+  }
+ },
+ "note": "轨迹追踪 · 千分表真值（与实验五挠度对比、平板追踪 truth.json 分开）：Excel 每一列读数按行序钉到该会话现存照片对的先后顺序；照片编号跳号不影响。标定来源绑定：左目内参 20261216Tzuo / 右目内参 20261216Tyou / 配对照片 20261224T171026_R0L2。",
+ "groups": [
+  {
+   "key": "board_12x9_3mm",
+   "label": "12*9 3mm 标定板",
+   "squares": [
+    12,
+    9
+   ],
+   "cols": 11,
+   "rows": 8,
+   "square_mm": 3.0
+  },
+  {
+   "key": "target_5x5_5mm",
+   "label": "5*5 5mm 标定靶",
+   "squares": [
+    5,
+    5
+   ],
+   "cols": 4,
+   "rows": 4,
+   "square_mm": 5.0
+  }
+ ],
+ "sessions": {
+  "20261224T171456_R0L2": {
+   "session": "20261224T171456_R0L2",
+   "group": 0,
+   "label": "12*9 3mm 标定板",
+   "squares": [
+    12,
+    9
+   ],
+   "cols": 11,
+   "rows": 8,
+   "square_mm": 3.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "C",
+   "excel_header": "20261224T171456_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    -0.916,
+    -0.879,
+    -0.814,
+    -0.646,
+    -0.533,
+    -0.711,
+    -0.765,
+    -0.86,
+    -1.057
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": -0.916
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": -0.879
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": -0.814
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": -0.646
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": -0.533
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": -0.711
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": -0.765
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": -0.86
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": -1.057
+    }
+   ],
+   "note": "",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  },
+  "20261224T171651_R0L2": {
+   "session": "20261224T171651_R0L2",
+   "group": 0,
+   "label": "12*9 3mm 标定板",
+   "squares": [
+    12,
+    9
+   ],
+   "cols": 11,
+   "rows": 8,
+   "square_mm": 3.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "D",
+   "excel_header": "20261224T171651_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    0.19,
+    0.097,
+    -0.032,
+    -0.131,
+    -0.319,
+    -0.411,
+    -0.645,
+    -0.88,
+    -0.975
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": 0.19
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": 0.097
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": -0.032
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": -0.131
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": -0.319
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": -0.411
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": -0.645
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": -0.88
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": -0.975
+    }
+   ],
+   "note": "",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  },
+  "20261224T171917_R0L2": {
+   "session": "20261224T171917_R0L2",
+   "group": 0,
+   "label": "12*9 3mm 标定板",
+   "squares": [
+    12,
+    9
+   ],
+   "cols": 11,
+   "rows": 8,
+   "square_mm": 3.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "E",
+   "excel_header": "20261224T171917_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    -0.977,
+    -0.895,
+    -0.697,
+    -0.513,
+    -0.369,
+    -0.197,
+    0.082,
+    0.213,
+    0.394
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": -0.977
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": -0.895
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": -0.697
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": -0.513
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": -0.369
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": -0.197
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": 0.082
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": 0.213
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": 0.394
+    }
+   ],
+   "note": "",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  },
+  "20261224T172152_R0L2": {
+   "session": "20261224T172152_R0L2",
+   "group": 1,
+   "label": "5*5 5mm 标定靶",
+   "squares": [
+    5,
+    5
+   ],
+   "cols": 4,
+   "rows": 4,
+   "square_mm": 5.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "F",
+   "excel_header": "20261224T172152_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    0.452,
+    0.229,
+    0.032,
+    -0.242,
+    -0.464,
+    -0.691,
+    -0.924,
+    -1.032,
+    -1.282
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": 0.452
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": 0.229
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": 0.032
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": -0.242
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": -0.464
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": -0.691
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": -0.924
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": -1.032
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": -1.282
+    }
+   ],
+   "note": "",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  },
+  "20261224T172349_R0L2": {
+   "session": "20261224T172349_R0L2",
+   "group": 1,
+   "label": "5*5 5mm 标定靶",
+   "squares": [
+    5,
+    5
+   ],
+   "cols": 4,
+   "rows": 4,
+   "square_mm": 5.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "G",
+   "excel_header": "20261224T172349_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    -2.026,
+    -1.871,
+    -1.372,
+    -0.793,
+    -0.373,
+    0.002,
+    0.382,
+    1.085,
+    1.911
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": -2.026
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": -1.871
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": -1.372
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": -0.793
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": -0.373
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": 0.002
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": 0.382
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": 1.085
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": 1.911
+    }
+   ],
+   "note": "",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  },
+  "20261224T172558_R0L2": {
+   "session": "20261224T172558_R0L2",
+   "group": 1,
+   "label": "5*5 5mm 标定靶",
+   "squares": [
+    5,
+    5
+   ],
+   "cols": 4,
+   "rows": 4,
+   "square_mm": 5.0,
+   "source": "千分表测量数据_2026.12.24.xlsx",
+   "column": "H",
+   "excel_header": "20261224T172349_R0L2",
+   "count_ok": true,
+   "n_pairs": 9,
+   "n_values": 9,
+   "values": [
+    3.436,
+    2.647,
+    1.814,
+    1.211,
+    0.832,
+    -0.488,
+    -1.999,
+    -3.608,
+    -5.375
+   ],
+   "bindings": [
+    {
+     "no": 1,
+     "pair": "P0001",
+     "file": "raw/left/P0001_L.png",
+     "file_r": "raw/right/P0001_R.png",
+     "dial": 3.436
+    },
+    {
+     "no": 2,
+     "pair": "P0002",
+     "file": "raw/left/P0002_L.png",
+     "file_r": "raw/right/P0002_R.png",
+     "dial": 2.647
+    },
+    {
+     "no": 3,
+     "pair": "P0003",
+     "file": "raw/left/P0003_L.png",
+     "file_r": "raw/right/P0003_R.png",
+     "dial": 1.814
+    },
+    {
+     "no": 4,
+     "pair": "P0004",
+     "file": "raw/left/P0004_L.png",
+     "file_r": "raw/right/P0004_R.png",
+     "dial": 1.211
+    },
+    {
+     "no": 5,
+     "pair": "P0005",
+     "file": "raw/left/P0005_L.png",
+     "file_r": "raw/right/P0005_R.png",
+     "dial": 0.832
+    },
+    {
+     "no": 6,
+     "pair": "P0006",
+     "file": "raw/left/P0006_L.png",
+     "file_r": "raw/right/P0006_R.png",
+     "dial": -0.488
+    },
+    {
+     "no": 7,
+     "pair": "P0007",
+     "file": "raw/left/P0007_L.png",
+     "file_r": "raw/right/P0007_R.png",
+     "dial": -1.999
+    },
+    {
+     "no": 8,
+     "pair": "P0008",
+     "file": "raw/left/P0008_L.png",
+     "file_r": "raw/right/P0008_R.png",
+     "dial": -3.608
+    },
+    {
+     "no": 9,
+     "pair": "P0009",
+     "file": "raw/left/P0009_L.png",
+     "file_r": "raw/right/P0009_R.png",
+     "dial": -5.375
+    }
+   ],
+   "note": "Excel 表头 20261224T172349_R0L2 重复，已按时间顺序 + 照片对数绑定到 20261224T172558_R0L2（实际第 6 列 H）",
+   "calib": {
+    "left_session": "20261216Tzuo",
+    "right_session": "20261216Tyou",
+    "pair_session": "20261224T171026_R0L2",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "baseline_mm": 170.47014635114996,
+    "rms_px": 1.2958434455546806,
+    "created_at": "2026-12-24 22:31:21"
+   }
+  }
+ },
+ "corrections": [
+  {
+   "column": "H",
+   "excel_header": "20261224T172349_R0L2",
+   "bound_to": "20261224T172558_R0L2",
+   "reason": "表头 20261224T172349_R0L2 与前面的列重复；按时间顺序与 9 对照片对应到未绑定的下一次会话 20261224T172558_R0L2"
+  }
+ ]
+}

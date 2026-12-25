@@ -68,30 +68,30 @@
 
 :root[data-theme="light"] {
   --n-000: #ffffff;
-  --n-050: #f6f6f5;   /* 画布：微暖的灰白，比纯白耐看 */
-  --n-100: #eeeeec;
-  --n-150: #ffffff;   /* 浅色下卡片反而要更亮 */
-  --n-200: #fafaf9;
-  --n-300: #f1f1ef;
-  --n-400: #e5e6e3;
-  --n-500: #d3d5d1;
-  --n-600: #b9bcb7;
-  --n-700: #777d86;   /* 弱化文字 —— 对比度 ≥ 4.5:1 于 --n-050 */
-  --n-800: #41454c;
-  --n-900: #16181b;
+  --n-050: #f3f5f2;   /* 画布：微冷灰白，卡片用纯白浮起来 */
+  --n-100: #ecefeb;
+  --n-150: #ffffff;   /* 浅色下卡片更亮 */
+  --n-200: #f7f9f6;
+  --n-300: #eef1ed;
+  --n-400: #e2e6e0;
+  --n-500: #cfd5cd;
+  --n-600: #b0b8ae;
+  --n-700: #667085;   /* 弱化文字 —— 对 #ffffff ≥ 4.8:1、对画布 ≥ 4.5:1 */
+  --n-800: #3d4652;
+  --n-900: #14181c;
 
-  /* 青柠在白底上对比不足（设计描述 §2.5）→ 浅色主题换深橄榄，位置不变 */
-  --accent:      #5b8c00;
+  /* 橄榄绿：白底上压深到 #4a7300（对白 5.6:1），只出现在授权的 5 个位置 */
+  --accent:      #4a7300;
   --accent-ink:  #ffffff;
-  --accent-soft: #5b8c0026;
-  --accent-line: #5b8c0066;
+  --accent-soft: #4a73001f;
+  --accent-line: #4a730066;
 
-  --ok:     #2e7d4f;
-  --warn:   #a86400;
+  --ok:     #1f7a4d;
+  --warn:   #9a5b00;
   --danger: #b3261e;
-  --info:   #0b62a4;
+  --info:   #0b5cad;
 
-  --scrim: rgba(17, 19, 22, .45);
+  --scrim: rgba(14, 18, 22, .42);
   color-scheme: light;
 }
 
@@ -153,9 +153,9 @@
   --tone-danger:  var(--danger);
   --tone-muted:   var(--muted);
 
-  --shadow:    0 1px 2px rgba(17, 19, 22, .07);
-  --shadow-md: 0 6px 20px rgba(17, 19, 22, .09);
-  --shadow-lg: 0 18px 44px rgba(17, 19, 22, .12);
+  --shadow:    0 1px 2px rgba(16, 24, 20, .05), 0 1px 3px rgba(16, 24, 20, .04);
+  --shadow-md: 0 8px 24px rgba(16, 24, 20, .10);
+  --shadow-lg: 0 20px 48px rgba(16, 24, 20, .16);
 }
 
 /* ==========================================================================
@@ -248,13 +248,20 @@
   --w-group-t:   7.5em;    /* ≤880px 侧栏组名的截断宽 —— 只为把 A/B/C 三组分开 */
   --h-bar:       6px;      /* 进度条（标准） */
   --h-bar-thin:  4px;      /* 进度条（细） */
+  --h-btn:       36px;     /* 按钮 / 主操作统一高度 */
+  --h-btn-sm:    30px;     /* 小按钮 / 表格内按钮 */
+  --h-input:     36px;     /* 输入框 / 下拉框统一高度 */
+  --sz-check:    16px;     /* 复选框 */
+  --h-badge:     24px;     /* 徽章高度 */
+  --h-badge-lg:  30px;     /* 大徽章 / 部分字母高度 */
   --h-textarea:  76px;
   --off-toast:   20px;     /* toast 距右下角 */
   --off-mask-y:  40px;     /* 弹层上留白 */
   --screen-w:    6px;      /* 屏幕角标/极小装饰块 */
   --sz-dot:      6px;      /* 状态点 */
   --sz-tap:      44px;     /* 触摸最小命中尺寸（≤700px 生效；迭代09 · UX-09-04） */
-  --sz-idx:      18px;     /* 侧栏序号槽 */
+  --sz-idx:      18px;     /* 旧版侧栏序号槽 */
+  --sz-nav-ic:   24px;     /* 侧栏图标框（24×24，内嵌 16px 线性图标） */
   --gap-icon:    var(--sp-25);
   --nav-i-pad-y: 9px;      /* 侧栏项上下内距（宽屏） */
   --nav-i-pad-y-narrow: 7px;  /* 窄屏顶排时收紧 */

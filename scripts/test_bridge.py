@@ -1,13 +1,7 @@
 # -*- coding: utf-8 -*-
-"""实验五 · 挠度对比的合成真值自检（不起服务、不碰真数据）：
-
-造一台假的双目相机（内参、外参已知）和一块 7×5 内角点、每格 3 mm 的棋盘格，
-按透视关系画出每一级的左右照片，让板子按已知毫米数往下移；然后跑 bridge_core.analyze，
-验：① 相机挠度回到真值；② 与手填的百分表读数的差值/相对误差算得对；③ 没用的级被排除；
-④ 表读数反向（向下读数变小）时取负号；⑤ 导出的 .xlsx 结构完整、内容对得上。
-
-用法：  .venv/Scripts/python.exe scripts/test_bridge.py
-"""
+"""实验五 · 挠度对比的合成真值自检（不起服务、不碰真数据）：假双目 + 7×5 内角点 3 mm 棋盘格 + 贴上去的探杆模板，板子按已知毫米数下移。
+验：测头模板中线、最下面一行已知点 P1..Pn、待求点 x、LOESS 局部二次插值回到真值、所用点/外推/权重字段、
+e 偏差与 ε 判定、表读数差值与相对误差、标定体检拦截与外参重解、Excel 导出结构。用法：.venv/Scripts/python.exe scripts/test_bridge.py"""
 from __future__ import annotations
 
 import io
@@ -26,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 import bridge_core  # noqa: E402
 import bridge_export  # noqa: E402
+import bridge_interp  # noqa: E402
 import bridge_probe  # noqa: E402
 
 W, H = 1280, 960
@@ -41,10 +36,10 @@ TRUE = [0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.0, 0.5, 0.0]      # 已知下挠量 mm
 DIAL0 = 0.50                                            # 空载表读数 mm
 GAUGE_ERR = [0.0, 0.01, 0.0, -0.01, 0.0, 0.01, 0.0, -0.01, 0.0]
 
-
-BG, PAPER, WHITE_SQ, BLACK_SQ, PROBE_V = 40, 150, 185, 10, 250
-PROBE_X = X_CENTER + 4.09   # 测头（探杆）物方横坐标 mm：靠第 5 列（0 基 4）
-PROBE_Y0, PROBE_Y1 = 17.5, 33.0   # 探杆上下端（物方 y，mm，向下为正）：在棋盘格下方，约 169 px 长
+BG, PAPER, WHITE_SQ, BLACK_SQ = 40, 150, 185, 10
+PROBE_X = X_CENTER + 4.09   # 测头物方横坐标 mm：靠第 5 列（0 基 4）
+PROBE_Y0, PROBE_Y1 = 17.5, 33.0   # 探杆上下端（物方 y，mm，向下为正）：在棋盘格下方
+XQ_EXPECT = PROBE_X - (X_CENTER - (COLS - 1) * SQ / 2.0)   # 待求点沿行位置 mm ≈ 13.09
 
 
 def make_board_texture():
@@ -67,6 +62,24 @@ def project(pts, side):
     return np.stack([u, v], axis=1)
 
 
+def _paste_probe(img, side):
+    """把真实探杆模板按当前 px/mm 缩放，贴在棋盘格下方的物方固定位置（和实拍同一套模板）。"""
+    tpl = bridge_probe._template()
+    if tpl is None:
+        return
+    pxmm = FX / Z0
+    sc = pxmm / bridge_probe.TEMPLATE_PX_PER_MM
+    t = cv2.resize(tpl, (max(8, int(round(tpl.shape[1] * sc))), max(8, int(round(tpl.shape[0] * sc)))),
+                   interpolation=cv2.INTER_AREA)
+    u = float(project([(PROBE_X, 0.0, Z0)], side)[0, 0])
+    v0 = float(project([(PROBE_X, PROBE_Y0, Z0)], side)[0, 1])
+    x0 = int(round(u - t.shape[1] / 2.0))
+    y0 = int(round(v0 - 3 * sc))
+    x1, y1 = min(img.shape[1], x0 + t.shape[1]), min(img.shape[0], y0 + t.shape[0])
+    xs, ys = max(0, x0), max(0, y0)
+    img[ys:y1, xs:x1] = t[ys - y0:y1 - y0, xs - x0:x1 - x0]
+
+
 def render(tex, d, probe=True):
     x0 = -(COLS - 1) * SQ / 2.0
     y0 = -(ROWS - 1) * SQ / 2.0
@@ -84,16 +97,10 @@ def render(tex, d, probe=True):
         Hm = cv2.getPerspectiveTransform(src, dst)
         img = cv2.warpPerspective(tex, Hm, (W * ss, H * ss), flags=cv2.INTER_LINEAR,
                                   borderMode=cv2.BORDER_CONSTANT, borderValue=BG)
+        img = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
         if probe:
-            # 假测头：一根竖直的亮金属杆（中间断一小段，像实拍被夹子挡断一样），固定在物方不动
-            px = float(project([(PROBE_X, 0.0, Z0)], side)[0, 0]) * ss
-            v0 = float(project([(PROBE_X, PROBE_Y0, Z0)], side)[0, 1]) * ss
-            v1 = float(project([(PROBE_X, PROBE_Y1, Z0)], side)[0, 1]) * ss
-            vm = v0 + (v1 - v0) * 0.55
-            hw = 6 * ss
-            cv2.rectangle(img, (int(round(px - hw)), int(round(v0))), (int(round(px + hw)), int(round(vm)) - 1), PROBE_V, -1)
-            cv2.rectangle(img, (int(round(px - hw)), int(round(vm)) + 14 * ss), (int(round(px + hw)), int(round(v1))), PROBE_V, -1)
-        out[side] = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
+            _paste_probe(img, side)
+        out[side] = img
     return out
 
 
@@ -123,11 +130,7 @@ def build_session(base, probe=True):
 def make_rows(reverse=False):
     rows = []
     for k, d in enumerate(TRUE):
-        dial = DIAL0 + (GAUGE_ERR[k] if not reverse else -GAUGE_ERR[k])
-        if reverse:
-            dial = DIAL0 - d + GAUGE_ERR[k]
-        else:
-            dial = DIAL0 + d + GAUGE_ERR[k]
+        dial = (DIAL0 - d + GAUGE_ERR[k]) if reverse else (DIAL0 + d + GAUGE_ERR[k])
         rows.append({"pair": "P%04d" % (k + 1), "phase": PHASES[k],
                      "load": None if k == 0 else 5.0 * min(k, 5) if k <= 5 else None,
                      "dial": round(dial, 3), "use": True})
@@ -142,6 +145,7 @@ def main():
         if not cond:
             fails.append(name)
 
+    print(bridge_interp.selftest())
     base = tempfile.mkdtemp(prefix="bridge_test_")
     try:
         build_session(base)
@@ -153,7 +157,7 @@ def main():
         worst = 0.0
         for r, d in zip(st, TRUE):
             worst = max(worst, abs(r["cam_down_mm"] - d))
-        chk("相机挠度回到已知真值（误差 < 0.05 mm）", worst < 0.05, "最大误差 %.4f mm" % worst)
+        chk("相机挠度（LOESS 局部二次）回到已知真值（误差 < 0.05 mm）", worst < 0.05, "最大误差 %.4f mm" % worst)
         chk("0 点（空载）挠度为 0", abs(st[0]["cam_down_mm"]) < 1e-6, str(st[0]["cam_down_mm"]))
         okdiff = True
         for r in st:
@@ -170,88 +174,76 @@ def main():
                 okdiff = False
         chk("表位移 / 差值 / 相对误差按定义算对", okdiff)
         s = res["summary"]
-        chk("摘要：参与对比 8 级、最大绝对差值对得上",
-            s["n_compared"] == 8 and abs(s["max_abs_diff_mm"] - max(abs(r["diff_mm"]) for r in st[1:])) < 1e-9,
+        chk("摘要：参与对比 8 级、最大绝对差值对得上，算法标注为 LOESS，含外推统计",
+            s["n_compared"] == 8 and abs(s["max_abs_diff_mm"] - max(abs(r["diff_mm"]) for r in st[1:])) < 1e-9
+            and str(s.get("method") or "").startswith("LOESS") and s["n_extrapolated"] == 0,
             str(s))
-        chk("阶段标签：前 6 级加载、后 3 级卸载",
-            [r["phase_label"] for r in st] == ["加载"] * 6 + ["卸载"] * 3)
+        chk("阶段标签：前 6 级加载、后 3 级卸载", [r["phase_label"] for r in st] == ["加载"] * 6 + ["卸载"] * 3)
 
-        # —— 测头识别 + 三列反距离加权 ——
+        # —— 测头模板匹配 + 测头中线 ——
         st0 = st[0]
         pr = st0.get("probe") or {}
-        chk("测头识别：给出外接框与中心坐标",
-            pr.get("ok") is True and len(pr.get("bbox") or []) == 4 and len(pr.get("center") or []) == 2,
-            "center=%s bbox=%s" % (pr.get("center"), pr.get("bbox")))
-        cp = st0.get("column_pick") or {}
-        cds = st0.get("columns") or []
-        chk("中心列 = 测头上方最近内角点所在列（第 5 列 / 0 基 4），取它和左右相邻共三列",
-            cp.get("ok") is True and cp.get("center_col") == 4 and cp.get("selected") == [3, 4, 5]
-            and cp.get("missing") == [] and len(cds) == 3,
-            "center_col=%s selected=%s" % (cp.get("center_col"), cp.get("selected")))
-        chk("每列返回全部角点坐标、序号、平均值、距离、权重、该列位移",
-            all(len(c.get("corners_px") or []) == ROWS and len(c.get("corner_indices") or []) == ROWS
-                and c.get("mean_u") is not None and c.get("weight") is not None and c.get("down_mm") is not None
-                for c in cds))
-        wsum = sum(c["weight"] for c in cds)
-        center_c = [c for c in cds if c["role"] == "center"][0]
-        chk("权重归一化为 1，离测头越近权重越大（中心列最重）",
-            abs(wsum - 1.0) < 0.002 and center_c["weight"] == max(c["weight"] for c in cds),
-            "w=%s" % [c["weight"] for c in cds])
-        px0 = pr["center"][0]
-        chk("水平距离 = |该列平均横坐标 − 测头中心横坐标|",
-            all(abs(c["distance_px"] - abs(c["mean_u"] - px0)) < 0.05 for c in cds),
-            str([(c["mean_u"], c["distance_px"]) for c in cds]))
+        u_expect = float(project([(PROBE_X, 0.0, Z0)], "L")[0, 0])
+        chk("测头模板匹配：给出外接框、中心、相似度，中线回到物方 %0.1f mm 对应的像素" % PROBE_X,
+            pr.get("ok") is True and len(pr.get("bbox") or []) == 4 and len(pr.get("center") or []) == 2
+            and abs(pr["center"][0] - u_expect) < 4.0 and (pr.get("score") or 0) > 0.8,
+            "center=%s 期望 u=%.1f score=%s" % (pr.get("center"), u_expect, pr.get("score")))
+        chk("每级照片各自认测头中线（逐级跟踪；合成场景探杆不动，各级中线一致、measured_on 各是本级照片）",
+            all(abs((r.get("probe") or {}).get("center", [0])[0] - pr.get("center")[0]) < 1.0
+                and (r.get("probe") or {}).get("measured_on") == r["pair"] for r in st),
+            str([(r.get("probe") or {}).get("source") for r in st[:3]]))
 
-        # —— 边界情况（直接测 bridge_probe 的纯函数）——
-        bp = bridge_probe
-        pbad = bp.detect_probe(np.full((300, 400), 30, np.uint8))
-        chk("测头识别失败：返回 ok=False 与明确原因", pbad.get("ok") is False and bool(pbad.get("reason")), str(pbad.get("reason")))
-        pts = np.array([[100 + c * 20.0, 100 + r * 20.0] for r in range(5) for c in range(7)], float)
-        pk = bp.pick_columns(pts, 7, 5, [160.0, 50.0])
-        chk("测头上方没有内角点：返回 no_corner_above 与原因",
-            pk.get("ok") is False and pk.get("status") == "no_corner_above" and bool(pk.get("reason")), str(pk)[:80])
-        pk2 = bp.pick_columns(pts, 7, 5, [160.0, 250.0])
-        chk("测头在板下方：中心列取最近内角点所在列", pk2.get("ok") and pk2.get("center_col") == 3 and pk2.get("selected") == [2, 3, 4])
-        pk3 = bp.pick_columns(pts, 7, 5, [100.0, 250.0])
-        chk("中心列贴画面左边：缺左邻列，只用中心列与右邻列（状态标注缺列）",
-            pk3.get("ok") and pk3.get("center_col") == 0 and pk3.get("selected") == [0, 1]
-            and pk3.get("missing") == ["left"] and pk3.get("status") == "ok_missing_left", str(pk3.get("missing")))
-        pk4 = bp.pick_columns(pts, 7, 5, [220.0, 250.0])
-        chk("中心列贴画面右边：缺右邻列",
-            pk4.get("ok") and pk4.get("center_col") == 6 and pk4.get("selected") == [5, 6]
-            and pk4.get("missing") == ["right"] and pk4.get("status") == "ok_missing_right", str(pk4.get("missing")))
-        pts_m = np.array([[240 - c * 20.0, 100 + r * 20.0] for r in range(5) for c in range(7)], float)
-        pkm = bp.pick_columns(pts_m, 7, 5, [240.0, 250.0])
-        chk("角点列序在画面里左右镜像时，缺列仍按画面左右标注",
-            pkm.get("ok") and pkm.get("center_col") == 0 and pkm.get("missing") == ["right"], str(pkm.get("missing")))
-        dxs, ws = bp.distance_weights([100.0, 120.0], 100.0)
-        chk("某列与测头横坐标重合：该列独占权重", abs(ws[0] - 1.0) < 1e-9 and abs(ws[1]) < 1e-9)
-        _, ws2 = bp.distance_weights([160.0, 180.0], 170.0)
-        chk("等距两列权重各半、归一化为 1", abs(ws2[0] - 0.5) < 1e-9 and abs(ws2[1] - 0.5) < 1e-9)
-        _, ws3 = bp.distance_weights([10.0, 20.0], 0.0)
-        chk("权重是平方反比（非线性）：距离 2:1 时权重 4:1（0.8 / 0.2），不是线性的二比一",
-            abs(ws3[0] - 0.8) < 1e-9 and abs(ws3[1] - 0.2) < 1e-9, str(ws3))
-        cds5 = st[5]["columns"]
-        dd5 = [max(c["distance_px"], 1e-9) for c in cds5]
-        tot5 = sum(1.0 / (x * x) for x in dd5)
-        chk("返回的归一化权重与平方反比公式一致",
-            all(abs(c["weight"] - round((1.0 / (x * x)) / tot5, 4)) <= 0.0002 for c, x in zip(cds5, dd5)),
-            str([(c["distance_px"], c["weight"]) for c in cds5]))
+        # —— 待求点、已知点、LOESS 插值 ——
+        tg = st0.get("target") or {}
+        chk("待求点 x = 测头中线与最下面一行网格线的交点（沿行 mm，从 P1 起算 ≈ %.2f）" % XQ_EXPECT,
+            abs((tg.get("s_mm") or -99) - XQ_EXPECT) < 0.2 and tg.get("extrap") is False, str(tg))
+        kn = st0.get("known") or []
+        chk("已知点 = 最下面一行 P1..P7（画面左→右），s_mm = 0,3,…,18",
+            len(kn) == COLS and [k["id"] for k in kn] == ["P%d" % i for i in range(1, COLS + 1)]
+            and all(abs(k["s_mm"] - i * SQ) < 1e-9 for i, k in enumerate(kn))
+            and all(abs(k["dy_mm"] - TRUE[0]) < 1e-6 for k in kn))
+        a0 = st0.get("interp") or {}
+        chk("只保留一种算法 LOESS：有位移值 / 所用点 / 权重 / 带宽 / 外推标记，没有 algos/e/recommend 旧字段",
+            str(a0.get("method") or "").startswith("LOESS") and a0.get("points") == "P4,P5,P6,P7"
+            and len(a0.get("weights") or []) == 4 and a0.get("k") == 4 and a0.get("extrap") is False
+            and all(k not in st0 for k in ("algos", "e", "recommend", "cam_spread_mm")),
+            str({k: a0.get(k) for k in ("points", "k", "h_mm")}))
+        worst4 = max(abs(r["interp"]["value"] - d) for r, d in zip(st, TRUE))
+        chk("整体平移时 LOESS 插值回到已知真值（误差 < 0.05 mm）", worst4 < 0.05, "最大误差 %.4f mm" % worst4)
+        steps = [round(st[i]["cam_down_mm"] - st[i - 1]["cam_down_mm"], 3) for i in range(1, 6)]
+        chk("逐级相机挠度台阶≈0.3 mm、转角随下挠增大且为小角度", all(abs(x - 0.3) < 0.05 for x in steps)
+            and abs(st[5]["cam_theta_deg"]) > 0.01, "steps=%s θ5=%s" % (steps, st[5]["cam_theta_deg"]))
 
-        # —— 标注图（页面显示用）：每级带整幅 + 局部放大 JPEG data URL，且给出所求点 x 与 I1..In 交点表 ——
+        # —— 标注图（整幅 + 局部放大 JPEG data URL）——
         anns = [r.get("annot") for r in st]
         chk("每级都带标注图：整幅 + 局部放大（JPEG data URL）",
             all(a and a.get("ok") and str(a.get("png", "")).startswith("data:image/jpeg;base64,")
                 and str(a.get("zoom", "")).startswith("data:image/jpeg;base64,") for a in anns),
             "png 字符数 %s" % [len(a.get("png") or "") for a in anns][:3])
-        a0 = anns[0] or {}
-        tg = a0.get("target") or {}
-        chk("标注图带所求点 x（垂线与离测头最近一行网格线的交点，mm）与从上到下的交点 I1..I5",
-            abs(tg.get("x_mm", -99) - 13.09) < 0.15
-            and [it["id"] for it in a0.get("I") or []] == ["I1", "I2", "I3", "I4", "I5"]
-            and all(a0["I"][i]["v"] < a0["I"][i + 1]["v"] for i in range(4)), "target=%s" % tg)
+        tg0 = (anns[0] or {}).get("target") or {}
+        chk("标注图带待求点 x（≈13.09 mm）与从上到下的交点 I1..I5",
+            abs(tg0.get("x_mm", -99) - XQ_EXPECT) < 0.2
+            and [(it["id"]) for it in (anns[0] or {}).get("I") or []] == ["I1", "I2", "I3", "I4", "I5"]
+            and all(anns[0]["I"][i]["v"] < anns[0]["I"][i + 1]["v"] for i in range(4)), "target=%s" % tg0)
 
-        # 整场没有测头 → 逐级给 probe_failed 与原因
+        # —— 边界情况 ——
+        bp = bridge_probe
+        pbad = bp.detect_probe(np.full((300, 400), 30, np.uint8))
+        chk("没给角点的旧路径：空白图返回 ok=False 与明确原因", pbad.get("ok") is False and bool(pbad.get("reason")), str(pbad.get("reason")))
+        pts_flat = np.array([[100 + c * 20.0, 100 + r * 20.0] for r in range(5) for c in range(7)], float)
+        pbg = bp.detect_probe(np.full((600, 800), 40, np.uint8), pts_flat, 7, 5, 3.0)
+        chk("给了角点但画面里没有测头：模板相似度不够，返回 ok=False 与原因",
+            pbg.get("ok") is False and "没找到测头" in (pbg.get("reason") or ""), str(pbg.get("reason"))[:80])
+        try:
+            bridge_interp.interpolate_at([0.0, 3.0], [0.0, 0.1], 1.0)
+            chk("插值少于 3 个已知点会报中文错", False)
+        except ValueError as exc:
+            chk("插值少于 3 个已知点会报中文错", "3" in str(exc), str(exc))
+        ei = bridge_interp.interpolate_at([0.0, 3.0, 6.0, 9.0], [0.0, 0.30, 0.30, 0.0], 5.0)
+        chk("LOESS 在弯曲线形上仍能插值（x=5 处 = 0.3333 mm）且不再输出 e / recommend 旧字段",
+            abs(ei["value"] - 0.3333) < 0.002 and all(k not in ei for k in ("e", "recommend", "algos")), str(ei["value"]))
+
+        # 整场没有测头 → 逐级 probe_failed 与原因
         base2 = tempfile.mkdtemp(prefix="bridge_noprobe_")
         try:
             build_session(base2, probe=False)
@@ -279,18 +271,28 @@ def main():
         chk("表读数反向时（读数随下挠变小）表位移仍为正", abs(r5["dial_disp_mm"] - TRUE[5]) <= 0.011,
             "dial_disp=%.4f 真值=%.2f" % (r5["dial_disp_mm"], TRUE[5]))
 
-        # 标定给的外参和照片对不上（模拟标定过期）→ 用本次照片 + 标定内参重解外参
+        # 标定体检：畸变系数大得离谱的标定直接拒绝
+        bad_cal = make_calib()
+        bad_cal["mono"]["L"]["dist"] = [-3.5, 63.0, 0.0, 0.0, 0.0]
+        try:
+            bridge_core.analyze(base, bad_cal, COLS, ROWS, SQ, rows_in=make_rows(), ref_pair="P0001")
+            chk("体检不过关的标定（畸变系数异常）会被挡下并给中文原因", False)
+        except ValueError as exc:
+            chk("体检不过关的标定（畸变系数异常）会被挡下并给中文原因", "体检" in str(exc) and "畸变" in str(exc), str(exc)[:60])
+
+        # 标定给的外参和照片对不上（转角过期、基线量级不变）→ 用本次照片 + 标定内参重解外参
         bad = make_calib()
         ang = np.radians(3.0)
         bad["stereo"]["R"] = [[float(np.cos(ang)), 0.0, float(np.sin(ang))], [0.0, 1.0, 0.0],
                                [float(-np.sin(ang)), 0.0, float(np.cos(ang))]]
-        bad["stereo"]["T_mm"] = [-150.0, 10.0, 5.0]
+        bad["stereo"]["T_mm"] = [-58.0, 8.0, 6.0]
         bad["stereo"]["baseline_mm"] = float(np.linalg.norm(bad["stereo"]["T_mm"]))
         res4 = bridge_core.analyze(base, bad, COLS, ROWS, SQ, rows_in=make_rows(), ref_pair="P0001")
-        worst4 = max(abs(r["cam_down_mm"] - d) for r, d in zip(res4["stages"], TRUE))
+        worst4b = max(abs(r["cam_down_mm"] - d) for r, d in zip(res4["stages"], TRUE))
         chk("标定外参与照片对不上时：改用本次照片重解外参并算出挠度",
-            res4.get("extrinsic_resolved") is True and "重解外参" in (res4.get("extrinsic_note") or "")
-            and worst4 < 0.05, "重解后最大误差 %.4f mm" % worst4)
+            res4.get("extrinsic_resolved") is True and res4.get("extrinsic_kind") == "own"
+            and "重解外参" in (res4.get("extrinsic_note") or "") and worst4b < 0.05,
+            "重解后最大误差 %.4f mm" % worst4b)
 
         # 左右内参可以分别改用另两次单目标定的结果（只借 mono.L / mono.R）
         ld, rd = os.path.join(base, "monoL"), os.path.join(base, "monoR")
@@ -326,9 +328,11 @@ def main():
         wb = z.read("xl/workbook.xml").decode("utf-8")
         chk("Excel 是合法 zip、每份 XML 都能解析", xml_ok and "[Content_Types].xml" in names and "xl/workbook.xml" in names)
         s2 = z.read("xl/worksheets/sheet2.xml").decode("utf-8")
-        chk("Excel 三张表：逐级对照 / 列明细 / 说明；9 级正常、含加权挠度与列权重",
-            all(k in wb for k in ("逐级对照", "列明细", "说明")) and sheet.count("正常") == 9
-            and "相机挠度·加权(mm)" in sheet and "中心列" in sheet and "权重" in s2 and "中心列" in s2,
+        chk("Excel 三张表：逐级对照 / 已知点 / 说明；只有 LOESS 一种算法，不再有四种算法对照表",
+            all(k in wb for k in ("逐级对照", "已知点", "说明"))
+            and all(k not in wb for k in ("插值算法明细", "算法对比"))
+            and sheet.count("正常") == 9 and "待求点x(mm)" in sheet and "所用的已知点" in sheet
+            and "三点偏差" not in sheet and "插值算法明细" not in wb and "竖向位移dy(mm)" in s2,
             "正常×%d" % sheet.count("正常"))
         chk("导出文件名带会话名", fname == "挠度对比_合成会话.xlsx", fname)
 
@@ -345,7 +349,7 @@ def main():
             chk("没算过就导出会被挡住", "计算对比" in str(e), str(e))
     finally:
         shutil.rmtree(base, ignore_errors=True)
-    print("" )
+    print("")
     if fails:
         print("[结果] %d 项没通过：%s" % (len(fails), "、".join(fails)))
         return 1

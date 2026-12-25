@@ -1,0 +1,66 @@
+/* ==========================================================================
+   overview.css —— 总览页（#v-overview）：课程总进度条 + 三部分卡片 + 数据接口链
+   只作用于 .ov-*，其它页面不引用。
+   ========================================================================== */
+.ov-summary { overflow: hidden; }
+.ov-summary .card-b {
+  display: grid; grid-template-columns: minmax(260px, 1.1fr) minmax(0, 1.6fr);
+  gap: var(--sp-6); align-items: center; padding: 22px 24px;
+}
+.ov-sum-main { min-width: 0; }
+.ov-sum-kicker { font-size: var(--fs-11); font-weight: var(--fw-600); color: var(--muted); letter-spacing: var(--tr-wider); }
+.ov-sum-line { display: flex; align-items: baseline; gap: var(--sp-25); margin: var(--sp-1) 0 var(--sp-3); }
+.ov-sum-pct { font-family: var(--ff-mono); font-size: var(--fs-34); line-height: 1; font-weight: var(--fw-bold); color: var(--ink); letter-spacing: var(--tr-tightest); }
+.ov-sum-pct small { font-size: var(--fs-13); font-weight: var(--fw-600); color: var(--muted); margin-left: 2px; }
+.ov-sum-line span { font-size: var(--fs-12); color: var(--muted); }
+.ov-sum-line span b { color: var(--ink); font-weight: var(--fw-600); }
+.ov-summary .bar { height: var(--h-bar); background: var(--panel-3); }
+.ov-sum-side { display: flex; gap: var(--sp-2); min-width: 0; }
+.ov-kpi {
+  flex: 1 1 0; min-width: 0; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 2px;
+  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2);
+}
+.ov-kpi .k { font-size: var(--fs-11); color: var(--muted); }
+.ov-kpi .v { font-size: var(--fs-21); font-weight: var(--fw-bold); line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ov-kpi .v small { font-size: var(--fs-11); font-weight: var(--fw-normal); color: var(--muted); margin-left: 3px; }
+.ov-kpi .s { font-size: var(--fs-11); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-sec-t { align-items: center; margin-top: 26px; }
+.ov-sec-t h2 { font-size: var(--fs-17); }
+.ov-sec-t .btn { margin-left: var(--sp-2); }
+.ov-part { transition: border-color var(--dur-1), box-shadow var(--dur-1), transform var(--dur-1); }
+.ov-part:hover { border-color: var(--line-strong); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.ov-part .card-b { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: var(--sp-3); }
+.ov-part-head { display: flex; align-items: center; gap: var(--sp-3); }
+.ov-part-id {
+  flex: none; width: 36px; height: 36px; border-radius: var(--r-3);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-3); border: 1px solid var(--line); color: var(--ink);
+  font: var(--fw-bold) var(--fs-14)/1 var(--ff-mono);
+}
+.ov-part-ttl { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.ov-part-ttl b { font-size: var(--fs-13); font-weight: var(--fw-600); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-part-ttl span { font-size: var(--fs-11); color: var(--muted); }
+.ov-part-pct { font-family: var(--ff-mono); font-size: var(--fs-17); font-weight: var(--fw-bold); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ov-part-pct small { font-size: var(--fs-11); font-weight: var(--fw-normal); color: var(--muted); }
+.ov-part .bar { height: var(--h-bar); background: var(--panel-3); }
+.ov-part-foot { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-11); color: var(--muted); }
+.ov-part-foot .mono { color: var(--ink-2); }
+.ov-iface-card { overflow: hidden; }
+.ov-iface-card .tbl th, .ov-iface-card .tbl td { padding: 12px 16px; }
+.ov-iface-card .tbl th { padding-top: 10px; padding-bottom: 10px; }
+.ov-iface-card .tbl td:first-child b { font-weight: var(--fw-600); color: var(--ink); }
+.ov-badge { font-family: var(--ff-mono); min-width: 28px; }
+@media (max-width: 1080px) {
+  #ov-parts { grid-template-columns: 1fr; }
+}
+@media (max-width: 880px) {
+  .ov-summary .card-b { grid-template-columns: 1fr; gap: var(--sp-4); padding: var(--sp-4); }
+}
+@media (max-width: 700px) {
+  .ov-sum-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+  .ov-kpi { padding: 10px 10px; }
+  .ov-kpi .s { white-space: normal; }
+  .ov-part-ttl b { white-space: normal; }
+  .ov-sec-t { flex-wrap: wrap; }
+}

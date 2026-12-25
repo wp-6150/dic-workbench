@@ -19,10 +19,12 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import process_api as pa          # noqa: E402  会话校验 / 卡片 / 原图路由都复用既有实现
+import session_purpose            # noqa: E402  会话用途标注（标定/轨迹/挠度）
 import traj_core                  # noqa: E402
 import traj_stereo                # noqa: E402  双目立体轨迹（左右一对 → 三维坐标）
 import traj_truth                 # noqa: E402  已知真值对照（truth.json）
 import traj_board                 # noqa: E402  板面姿态与夹角
+import traj_cache                 # noqa: E402  上次结果缓存（再进页面不用重算）
 import traj_plan                  # noqa: E402  会话级理论轨迹 plan.json
 import pair_capture_v8 as cap_core  # noqa: E402  同步差判废线以采集程序的 Profile 为唯一出处
 from rt_paths import CALIB_DIR    # noqa: E402
@@ -172,7 +174,7 @@ def api_sessions():
             continue
         card = pa._session_card(d)
         tr = traj_truth.load_truth(d)
-        out.append({"name": card["name"],
+        item = {"name": card["name"],
                     "name_display": card.get("name_display") or card["name"],
                     "left": card["left"], "right": card["right"],
                     "mode": card.get("mode") or card.get("shot_mode"),
@@ -181,7 +183,8 @@ def api_sessions():
                     "truth": bool(tr),
                     "truth_summary": ({"direction_cn": tr.get("direction_cn"),
                                      "states": tr.get("states"), "step_px": tr.get("step_px"),
-                                     "step_mm": tr.get("step_mm")} if tr else None)})
+                                     "step_mm": tr.get("step_mm")} if tr else None)}
+        out.append(session_purpose.annotate(item))
     return jsonify({"ok": True, "sessions": out})
 
 
@@ -303,6 +306,9 @@ def api_run():
         d = pa._session_dir(body.get("session", ""))
     except ValueError as e:
         return _err(str(e))
+    hit = traj_cache.hit(d, body)          # 参数与会话没变：直接回上次落盘的结果，不再等一遍
+    if hit is not None:
+        return jsonify(hit)
     if mode == "stereo":
         try:
             cal, meta = _resolve_stereo_calib(body.get("stereo_id"), d)
@@ -345,6 +351,7 @@ def api_run():
     traj_plan.attach(res, d)
     traj_board.attach(res)
     res["sync_budget_ms"] = float(cap_core.PROFILE.sync_budget_ms)
+    traj_cache.remember(d, body, res)
     return jsonify(res)
 
 

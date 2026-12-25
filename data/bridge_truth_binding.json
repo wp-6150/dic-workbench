@@ -1,0 +1,1781 @@
+{
+ "ok": true,
+ "source": "图片数据整理.xlsx",
+ "generated_at": "2026-12-24 20:42:14",
+ "note": "按 Excel 会话列 + 现存照片的先后顺序固定配对；照片编号跳号不影响",
+ "blocks": [
+  {
+   "label": "标靶尺寸5*5 5mm",
+   "cols": 4,
+   "rows": 4,
+   "square_mm": 5.0,
+   "sessions": {
+    "20261224T155327_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T155722_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.46,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.46
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T160107_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [
+      5
+     ],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009",
+      "P0010"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0006",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0010",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T160757_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.46,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.46
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T162146_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      3.14,
+      3.88,
+      4.62,
+      5.35,
+      6.09,
+      5.35,
+      4.62,
+      3.89,
+      3.14
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 3.14
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 3.88
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 4.62
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 6.09
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 4.62
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 3.89
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 3.14
+      }
+     ]
+    },
+    "20261224T162724_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      3.14,
+      3.87,
+      4.61,
+      5.35,
+      6.09,
+      5.35,
+      4.62,
+      3.89,
+      3.14
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 3.14
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 3.87
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 4.61
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 6.09
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 4.62
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 3.89
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 3.14
+      }
+     ]
+    },
+    "20261224T163117_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      3.14,
+      3.88,
+      4.61,
+      5.35,
+      6.09,
+      5.35,
+      4.62,
+      3.88,
+      3.14
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 3.14
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 3.88
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 4.61
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 6.09
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 5.35
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 4.62
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 3.88
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 3.14
+      }
+     ]
+    }
+   }
+  },
+  {
+   "label": "标靶尺寸12*9 3mm",
+   "cols": 11,
+   "rows": 8,
+   "square_mm": 3.0,
+   "sessions": {
+    "20261223T155657_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      7.01,
+      7.24,
+      7.47,
+      7.72,
+      7.96,
+      7.73,
+      7.48,
+      7.24,
+      7.0
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 7.01
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.24
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.73
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.48
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.24
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 7.0
+      }
+     ]
+    },
+    "20261223T160133_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      7.0,
+      7.24,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.47,
+      7.24,
+      7.0
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 7.0
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.24
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.24
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 7.0
+      }
+     ]
+    },
+    "20261224T144120_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.71,
+      7.96,
+      7.72,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.71
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T144939_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T153925_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      7.0,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.71,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 7.0
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.71
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    },
+    "20261224T154334_R0L2": {
+     "count_ok": true,
+     "n_pairs": 9,
+     "n_values": 9,
+     "missing_numbers": [],
+     "pairs": [
+      "P0001",
+      "P0002",
+      "P0003",
+      "P0004",
+      "P0005",
+      "P0006",
+      "P0007",
+      "P0008",
+      "P0009"
+     ],
+     "values": [
+      6.99,
+      7.23,
+      7.47,
+      7.72,
+      7.96,
+      7.72,
+      7.47,
+      7.23,
+      6.99
+     ],
+     "phases": [
+      "load",
+      "load",
+      "load",
+      "load",
+      "load",
+      "unload",
+      "unload",
+      "unload",
+      "unload"
+     ],
+     "seq": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      3,
+      2,
+      1,
+      0
+     ],
+     "types": [
+      "加",
+      "加",
+      "加",
+      "加",
+      "加",
+      "卸",
+      "卸",
+      "卸",
+      "卸"
+     ],
+     "bindings": [
+      {
+       "no": 1,
+       "pair": "P0001",
+       "phase": "load",
+       "type": "加",
+       "seq": 0,
+       "dial": 6.99
+      },
+      {
+       "no": 2,
+       "pair": "P0002",
+       "phase": "load",
+       "type": "加",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 3,
+       "pair": "P0003",
+       "phase": "load",
+       "type": "加",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 4,
+       "pair": "P0004",
+       "phase": "load",
+       "type": "加",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 5,
+       "pair": "P0005",
+       "phase": "load",
+       "type": "加",
+       "seq": 4,
+       "dial": 7.96
+      },
+      {
+       "no": 6,
+       "pair": "P0006",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 3,
+       "dial": 7.72
+      },
+      {
+       "no": 7,
+       "pair": "P0007",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 2,
+       "dial": 7.47
+      },
+      {
+       "no": 8,
+       "pair": "P0008",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 1,
+       "dial": 7.23
+      },
+      {
+       "no": 9,
+       "pair": "P0009",
+       "phase": "unload",
+       "type": "卸",
+       "seq": 0,
+       "dial": 6.99
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

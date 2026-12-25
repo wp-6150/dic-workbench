@@ -2,40 +2,36 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>屏幕标定板 · 小米平板 7 Pro 柔光版</title>
 <link rel="icon" href="data:,">
 <style>
-html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1b1b1f;font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif}
-#cv{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;object-fit:contain;background:#111}
-#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
-#panel{background:#17171c;color:#e9e9ee;border-radius:16px;padding:22px 26px;width:min(780px,100%);max-height:94vh;overflow:auto;box-sizing:border-box;box-shadow:0 12px 48px rgba(0,0,0,.55);font-size:15px;line-height:1.7}
-#panel h1{margin:0 0 4px;font-size:20px;font-weight:600}
-#panel h1 span{font-size:13px;font-weight:400;color:#9a9aa8;margin-left:8px}
-.grid{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:12px 0 4px}
-.k{color:#9a9aa8}.v{font-variant-numeric:tabular-nums}
-.big{font-size:20px;font-weight:700;color:#7ee0a0}
-.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
-button{background:#2b2b34;color:#e9e9ee;border:1px solid #3d3d48;border-radius:10px;padding:8px 14px;font-size:15px;cursor:pointer;font-family:inherit}
-button:hover{background:#35353f}
-button:disabled{opacity:.35;cursor:default}
-button.pri{background:#1f6feb;border-color:#1f6feb}button.pri:hover{background:#2d7bf5}
-button.on{border-color:#7ee0a0;color:#7ee0a0}
-.posrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.posrow input{width:58px;font-size:15px;padding:5px 6px;border-radius:8px;border:1px solid #3d3d48;background:#0e0e12;color:#fff;font-family:inherit}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;color:#e9e9ee;font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#cv{position:fixed;left:0;top:0;display:block;background:#fff;image-rendering:pixelated;image-rendering:crisp-edges}
+#ui,#measure{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#17171c;border:1px solid #33333d;border-radius:14px;padding:16px 20px;box-shadow:0 12px 48px rgba(0,0,0,.6)}
+#panel h1{margin:0 0 6px;font-size:18px;font-weight:600}
+#panel h1 span{font-size:12px;font-weight:400;color:#9a9aa8;margin-left:8px}
+.grid{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0}
+.k{color:#9a9aa8}.v{font-variant-numeric:tabular-nums}.big{font-size:18px;font-weight:700;color:#7ee0a0}
+.warn{color:#ffcc66}.bad{color:#ff7b72}.ok{color:#7ee0a0}
+.btns,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button,select,input{font:inherit;background:#2b2b34;color:#e9e9ee;border:1px solid #3d3d48;border-radius:8px;padding:5px 10px}
+button{cursor:pointer}button:hover{background:#35353f}button:disabled{opacity:.35;cursor:default}
+button.pri{background:#1f6feb;border-color:#1f6feb}button.on{border-color:#7ee0a0;color:#7ee0a0}
+input[type=number]{width:76px;font-variant-numeric:tabular-nums}
+input[type=color]{width:42px;padding:1px;height:30px}
+.box{border-top:1px solid #2d2d38;margin-top:10px;padding-top:8px}
+.box>b{font-size:13px;color:#c9c9d4;font-weight:600}
+.note{color:#9a9aa8;font-size:12px;line-height:1.55;margin-top:8px}
 #posNow{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
-#cornerBox{margin-top:12px;border-top:1px solid #2d2d38;padding-top:10px}
-#pv{width:100%;max-width:560px;display:block;margin:6px 0;border-radius:6px}
-#cw{max-height:168px;overflow:auto;border:1px solid #2a2a33;border-radius:8px;margin-top:6px}
+#pv{max-width:100%;display:block;margin:6px 0;border-radius:6px;background:#fff}
+#cw{max-height:150px;overflow:auto;border:1px solid #2a2a33;border-radius:8px;margin-top:6px}
 #ctable{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 #ctable th,#ctable td{padding:2px 6px;text-align:right;border-bottom:1px solid #262630;white-space:nowrap}
 #ctable th{color:#9a9aa8;font-weight:400;position:sticky;top:0;background:#17171c}
 #ctable td:first-child,#ctable th:first-child{text-align:left}
-#msg{font-size:13px;color:#7ee0a0}
-.note{color:#9a9aa8;font-size:13px;margin-top:10px;line-height:1.7}.warn{color:#ffcc66}
-#measure{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#17171c;color:#e9e9ee;border-radius:14px;padding:18px 22px;box-shadow:0 12px 48px rgba(0,0,0,.55);font-size:15px;line-height:1.8;width:min(680px,calc(100vw - 40px));box-sizing:border-box}
-#measure input{width:110px;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #3d3d48;background:#0e0e12;color:#fff;font-family:inherit}
-#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);color:#e9e9ee;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:20px;font-size:13px;white-space:nowrap}
+#msg{font-size:12px;color:#7ee0a0}
+#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);color:#e9e9ee;background:rgba(0,0,0,.68);padding:7px 14px;border-radius:18px;font-size:12px;white-space:nowrap}
 .hid{display:none!important}
 </style>
 </head>
@@ -44,8 +40,26 @@ button.on{border-color:#7ee0a0;color:#7ee0a0}
 <div id="ui"><div id="panel">
 <h1>屏幕标定板<span>小米平板 7 Pro 柔光版 · 3200×2136 · 11.2 英寸 · 60 Hz</span></h1>
 <div class="grid" id="info"></div>
+<div class="box"><b>渲染自检（1:1 设备像素才允许采数）</b><div class="grid" id="diag"></div></div>
 <div class="btns" id="boardBtns"></div>
-<div class="posrow hid" id="posRow">
+<div class="box"><b>图案与设备像素参数</b>
+<div class="row">
+<label>图案 <select id="cPat"><option value="checker">棋盘格</option><option value="dots">圆点阵列</option><option value="rings">同心圆</option><option value="cross">十字丝</option></select></label>
+<label>列 <input id="cCols" type="number" min="2" max="40"></label>
+<label>行 <input id="cRows" type="number" min="2" max="30"></label>
+<label>每格px <input id="cSq" type="number" min="16" max="800" step="1"></label>
+<label>半径px <input id="cRad" type="number" min="2" max="400" step="1"></label>
+<label>边距px <input id="cMar" type="number" min="0" max="1000" step="1"></label>
+<label>前景 <input id="cFg" type="color" value="#000000"></label>
+<label>背景 <input id="cBg" type="color" value="#ffffff"></label>
+<label>非对称 <input id="cAsym" type="checkbox"></label>
+<button id="cApply">应用</button>
+</div>
+<div class="row"><span class="k">mm/px</span><input id="cMm" type="number" step="0.000001" min="0.001">
+<span class="k">来源</span><select id="cSrc"><option value="nominal">名义值（未实测）</option><option value="ruler">直尺多格实测</option><option value="external">外部基准实测</option></select>
+<button id="btnTruth">导出设备像素真值 JSON</button></div>
+</div>
+<div class="posrow hid row" id="posRow">
   <span class="k">位置</span>
   <button id="btnPrev">◀ 上一个</button><b id="posNow">1 / 5</b><button id="btnNext">下一个 ▶</button>
   <label class="k">总位置数 <input id="posN" type="number" min="2" max="11" value="5"></label>
@@ -65,265 +79,346 @@ button.on{border-color:#7ee0a0;color:#7ee0a0}
     <span id="msg"></span>
   </div>
   <div id="cw"><table id="ctable"><thead><tr><th>角点号</th><th>行,列</th><th>屏幕像素 (u,v)</th><th>板面 (X,Y) mm</th><th>屏幕中心 (x,y) mm</th></tr></thead><tbody></tbody></table></div>
-  <div class="note">编号按行优先：<b>i = 行 × 列数 + 列</b>。屏幕像素 = 方格右/下边界 − 0.5（与 findChessboardCornersSB 一致）；板面 mm 从 0 号角点起算（列×方格 mm, 行×方格 mm）；屏幕中心 mm 相对屏幕正中。把编号与照片里检出的角点对上（同名匹配），再按每格毫米数换算位移。</div>
+  <div class="note">编号按行优先：<b>i = 行 × 列数 + 列</b>。屏幕像素 = 方格右/下边界 − 0.5（OpenCV 像素中心在整数）；板面 mm 从 0 号角点起算；屏幕中心 mm 相对屏幕正中。</div>
 </div>
 <div class="note" id="note"></div>
+<div class="note"><b>采集注意</b>：暗室/遮光 · 环形光或低角度漫射（避开镜面反射）· 固定支架 · 预热 20~30 min · 关闭自动亮度/护眼/息屏/通知/误触 · 每格在相机画面里 40~150 px · 轻微离焦压摩尔纹 · 净屏拍照（H）· 全程禁止系统/浏览器缩放与旋转。</div>
 </div></div>
 <div id="measure" class="hid">
-<b>用直尺校验屏幕尺寸</b><br>屏幕中间有一条刻度尺，标称长度 <b id="mNominal">1000 像素</b>（<b id="mNomMm">74.1</b> mm，按 13.5 px/mm 整毫米名义尺度）。<br>把直尺贴上去量最左刻线到最右刻线的真实长度，填进下面：
-<input id="mInput" type="number" step="0.5" min="20"> mm
+<b>多格跨度实测（不依赖卡尺夹持平板）</b><br>屏幕中间刻度尺跨度 <b id="mNominal">1000 设备像素</b>（名义 <b id="mNomMm">74.1</b> mm，13.5 px/mm）。
+<label class="k">跨度 <select id="mSpan"><option value="1000">1000 px（≈74 mm）</option><option value="1350">1350 px（≈100 mm）</option><option value="2700">2700 px（≈200 mm）</option></select></label><br>
+用钢直尺/卷尺量最左刻线到最右刻线的真实长度，填进下面（量得越长，读数相对误差越小）：
+<input id="mInput" type="number" step="0.1" min="20"> mm
 <div class="btns" style="margin-top:10px"><button class="pri" id="btnApply">确认</button><button id="btnCancel">取消（Esc）</button></div>
 </div>
-<div id="hint" class="hid">按 F 退出全屏 · M 尺子校验 · R 恢复名义值</div>
-<script>
-(function(){
-  "use strict";
-  var W=3200, H=2136;
-  var NOMINAL_MM_PER_PX = 1 / 13.5;   // 13.5 px/mm 整毫米名义尺度（等效 11.22 英寸，在 11.2 英寸标称舍入内）
-  var BOARDS = {
-    calib: {label:"标定板（11×8 · 10 mm）", cols:11, rows:8, sq:135},
-    track: {label:"追踪板（7×4 · 18 mm）", cols:7, rows:4, sq:243},
-    sweep: {label:"扫掠板（10×7 · 10 mm）", cols:10, rows:7, sq:135}
-  };
-  var board="calib", mode="panel", stIdx=0, moves=5, showNums=true, hintHidden=false;
-  var realMmPerPx = Number(localStorage.getItem("pad7p_mm_per_px") || 0) || NOMINAL_MM_PER_PX;
-  var $=function(id){ return document.getElementById(id); };
-  var cv=$("cv"), ctx=cv.getContext("2d");
-  cv.width=W; cv.height=H;
-
-  function viewPx(){ return [Math.round(window.innerWidth*(window.devicePixelRatio||1)), Math.round(window.innerHeight*(window.devicePixelRatio||1))]; }
-  function isTrack(){ return board==="track"; }
-  function isMeasured(){ return Math.abs(realMmPerPx-NOMINAL_MM_PER_PX) > 1e-9; }
-  function trackTravelPx(){ var B=BOARDS.track; return W-(B.cols+1)*B.sq-2*B.sq; }   // 最左/最右时各留一格白边
-  function geomOf(b,k){
-    var B=BOARDS[b], sw=B.cols+1, sh=B.rows+1, gw=sw*B.sq, gh=sh*B.sq;
-    var x0=Math.floor((W-gw)/2), y0=Math.floor((H-gh)/2);
-    if(b==="track" && moves>1){
-      var lo=B.sq, hi=W-gw-B.sq;
-      x0=Math.round(lo + (hi-lo)*k/(moves-1));
-    }
-    return {x0:x0, y0:y0, sw:sw, sh:sh, gw:gw, gh:gh, sq:B.sq};
-  }
-  function boardGeom(b){ return geomOf(b, stIdx); }
-  function cornersOf(b,k){
-    var B=BOARDS[b], g=geomOf(b, k===undefined ? stIdx : k), cs=[];
-    for(var r=0;r<B.rows;r++) for(var c=0;c<B.cols;c++){
-      var u=g.x0+(c+1)*B.sq-0.5, v=g.y0+(r+1)*B.sq-0.5;
-      cs.push({i:r*B.cols+c, r:r, c:c, u:u, v:v,
-        bx:c*B.sq*realMmPerPx, by:r*B.sq*realMmPerPx,
-        sx:(u-W/2)*realMmPerPx, sy:(v-H/2)*realMmPerPx});
-    }
-    return cs;
-  }
-  function drawBoard(){
-    var B=BOARDS[board], g=boardGeom(board);
-    ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#000";
-    for(var r=0;r<g.sh;r++) for(var c=0;c<g.sw;c++) if((r+c)%2===0) ctx.fillRect(g.x0+c*g.sq, g.y0+r*g.sq, g.sq, g.sq);
-  }
-  function drawPreview(){
-    if(!isTrack()) return;
-    var pv=$("pv"), pc=pv.getContext("2d"), g=boardGeom("track");
-    var ox=40, oy=40, s=1040/g.gw, gw=Math.round(g.gw*s), gh=Math.round(g.gh*s);
-    pv.width=1120; pv.height=gh+2*oy;
-    pc.fillStyle="#fff"; pc.fillRect(0,0,pv.width,pv.height);
-    pc.fillStyle="#000"; pc.fillRect(ox,oy,gw,gh);
-    pc.fillStyle="#fff";
-    for(var r=0;r<g.sh;r++) for(var c=0;c<g.sw;c++) if((r+c)%2!==0) pc.fillRect(ox+c*g.sq*s, oy+r*g.sq*s, Math.ceil(g.sq*s), Math.ceil(g.sq*s));
-    var cs=cornersOf("track");
-    pc.font="600 26px system-ui,sans-serif"; pc.textAlign="center"; pc.textBaseline="middle";
-    for(var k=0;k<cs.length;k++){
-      var x=ox+(cs[k].u-g.x0)*s, y=oy+(cs[k].v-g.y0)*s;
-      if(showNums){
-        pc.fillStyle="rgba(255,255,255,.9)"; pc.beginPath(); pc.arc(x,y,20,0,Math.PI*2); pc.fill();
-        pc.fillStyle="#d92b2b"; pc.fillText(String(cs[k].i), x, y+1);
-      }
-      pc.fillStyle="#d92b2b"; pc.beginPath(); pc.arc(x,y,4,0,Math.PI*2); pc.fill();
-    }
-  }
-  function drawRuler(){
-    ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
-    var L=1000;
-    var x0=Math.floor((W-L)/2), y0=Math.floor(H/2);
-    ctx.fillStyle="#000";
-    ctx.fillRect(x0, y0, L, 6);
-    for(var i=0;i<=20;i++){
-      var x=Math.round(x0 + i*L/20), hh=(i%5===0)?36:18;
-      ctx.fillRect(x-1, y0-hh, 3, hh);
-    }
-    ctx.font="600 44px Microsoft YaHei, sans-serif"; ctx.fillStyle="#111";
-    ctx.fillText("直尺量这一段（最左刻线 → 最右刻线）", x0, y0-70);
-    ctx.fillText("标称 "+(L*NOMINAL_MM_PER_PX).toFixed(1)+" mm = 1000 设备像素", x0, y0+100);
-  }
-  function draw(){ if(mode==="pattern") drawBoard(); else if(mode==="measure") drawRuler(); }
-
-  var msgTimer=null;
-  function msg(t){ $("msg").textContent=t; clearTimeout(msgTimer); msgTimer=setTimeout(function(){ $("msg").textContent=""; },4000); }
-  function fillTable(){
-    var cs=cornersOf("track"), h="";
-    for(var k=0;k<cs.length;k++){
-      var p=cs[k];
-      h+="<tr><td>"+p.i+"</td><td>"+p.r+","+p.c+"</td><td>"+p.u.toFixed(1)+", "+p.v.toFixed(1)+"</td><td>"+p.bx.toFixed(2)+", "+p.by.toFixed(2)+"</td><td>"+p.sx.toFixed(2)+", "+p.sy.toFixed(2)+"</td></tr>";
-    }
-    $("ctable").querySelector("tbody").innerHTML=h;
-  }
-  function buildDoc(){
-    var B=BOARDS.track, recs=[], step=moves>1 ? trackTravelPx()/(moves-1) : 0;
-    for(var k=0;k<moves;k++){
-      var g=geomOf("track", k), cs=cornersOf("track", k), px=[], bmm=[], smm=[];
-      for(var i=0;i<cs.length;i++){
-        px.push([cs[i].u, cs[i].v]);
-        bmm.push([Number(cs[i].bx.toFixed(3)), Number(cs[i].by.toFixed(3))]);
-        smm.push([Number(cs[i].sx.toFixed(3)), Number(cs[i].sy.toFixed(3))]);
-      }
-      recs.push({index:k+1, grid_origin_px:[g.x0, g.y0], corner_px:px, corner_board_mm:bmm, corner_screen_mm:smm});
-    }
-    return {schema:"dic-tablet-track/1", device:"Xiaomi Pad 7 Pro 柔光版",
-      screen_px:[W,H], diagonal_in:11.2, refresh_hz:60, mm_per_px:realMmPerPx,
-      mm_per_px_source: isMeasured() ? "ruler-measured" : "nominal",
-      cols:B.cols, rows:B.rows, square_px:B.sq, squares:[B.cols+1, B.rows+1],
-      square_mm:+((B.sq*realMmPerPx).toFixed(3)), grid_px:[(B.cols+1)*B.sq, (B.rows+1)*B.sq],
-      index_rule:"row-major: i = r*cols + c",
-      corner_px_note:"inner corner = square boundary - 0.5 (pixel centers at integers)",
-      direction:"x", states:moves, step_px:step, step_mm:step*realMmPerPx,
-      travel_px:trackTravelPx(), travel_mm:trackTravelPx()*realMmPerPx, files:recs,
-      note:"屏幕各位置内角点真值（px / 板面 mm / 屏幕中心 mm），可与相机照片识别、匹配、换算的结果对照。"};
-  }
-  function copyTable(){
-    var cs=cornersOf("track"), B=BOARDS.track;
-    var lines=["# 追踪板 内角点 "+B.cols+"x"+B.rows+"，位置 "+(stIdx+1)+"/"+moves+"，方格 "+(B.sq*realMmPerPx).toFixed(2)+" mm，mm/px "+realMmPerPx.toFixed(6),
-      "角点号\t行\t列\t屏幕u\t屏幕v\t板面X_mm\t板面Y_mm\t屏幕中心x_mm\t屏幕中心y_mm"];
-    for(var k=0;k<cs.length;k++){
-      var p=cs[k];
-      lines.push([p.i, p.r, p.c, p.u.toFixed(1), p.v.toFixed(1), p.bx.toFixed(2), p.by.toFixed(2), p.sx.toFixed(2), p.sy.toFixed(2)].join("\t"));
-    }
-    var txt=lines.join("\n");
-    function fallback(){
-      var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
-      document.body.appendChild(ta); ta.select(); var ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
-      ta.remove(); msg(ok ? "已复制当前角点表" : "复制不可用，请用「导出全部位置 JSON」");
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ msg("已复制当前角点表"); }, fallback);
-    else fallback();
-  }
-  function exportJson(){
-    var blob=new Blob([JSON.stringify(buildDoc(), null, 1)], {type:"application/json"});
-    var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-    a.download="tablet_track_"+BOARDS.track.cols+"x"+BOARDS.track.rows+"_"+moves+"states.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-    msg("已导出 "+moves+" 个位置 × "+(BOARDS.track.cols*BOARDS.track.rows)+" 个角点");
-  }
-  function sync(){ refreshInfo(); if(isTrack()){ drawPreview(); fillTable(); } }
-
-  function refreshInfo(){
-    var vp=viewPx(), g=boardGeom(board), B=BOARDS[board];
-    var exact=(vp[0]===W && vp[1]===H);
-    var sqMm=B.sq*realMmPerPx;
-    var h="";
-    h+="<div class=\"k\">当前绘制</div><div class=\"v\">"+(exact?"3200 × 2136（1:1）":"当前窗口 "+vp[0]+" × "+vp[1]+"（全屏后才是 1:1）")+"</div>";
-    h+="<div class=\"k\">当前棋盘格</div><div class=\"v\">"+B.label+" · "+(B.cols+1)+"×"+(B.rows+1)+" 格 · 每格 "+B.sq+" px · 内角点 "+B.cols*B.rows+" 个</div>";
-    h+="<div class=\"k\">每格物理边长</div><div class=\"v\"><span class=\"big\">"+sqMm.toFixed(2)+" mm</span>（"+(isMeasured()?"按直尺实测校正":"整毫米名义值，13.5 px/mm；实测以直尺为准")+"）</div>";
-    h+="<div class=\"k\">整块网格</div><div class=\"v\">"+(g.gw*realMmPerPx).toFixed(1)+" × "+(g.gh*realMmPerPx).toFixed(1)+" mm</div>";
-    if(isTrack()){
-      var step=moves>1 ? trackTravelPx()/(moves-1) : 0;
-      h+="<div class=\"k\">多角点位置</div><div class=\"v\">第 "+(stIdx+1)+" / "+moves+" 个 · 格网左上角 ("+g.x0+", "+g.y0+") px · 步距 "+step.toFixed(1)+" px（"+(step*realMmPerPx).toFixed(2)+" mm）· 总行程 "+trackTravelPx()+" px（"+(trackTravelPx()*realMmPerPx).toFixed(1)+" mm）</div>";
-    }
-    if(!exact) h+="<div class=\"k\">提示</div><div class=\"v warn\">点「全屏显示棋盘格」（或按 F）后，当前绘制等于 3200 × 2136 才是整屏 1:1。</div>";
-    $("info").innerHTML=h;
-    var bs=$("boardBtns"); bs.innerHTML="";
-    Object.keys(BOARDS).forEach(function(k){
-      var b=document.createElement("button"); b.textContent=BOARDS[k].label; if(k===board) b.className="on";
-      b.onclick=function(){ board=k; if(stIdx>moves-1) stIdx=moves-1; draw(); sync(); };
-      bs.appendChild(b);
-    });
-    $("posRow").className = isTrack() ? "posrow" : "posrow hid";
-    $("cornerBox").className = isTrack() ? "" : "hid";
-    $("posNow").textContent=(stIdx+1)+" / "+moves;
-    $("btnPrev").disabled = stIdx<=0;
-    $("btnNext").disabled = stIdx>=moves-1;
-    $("btnShowNums").textContent="角点编号："+(showNums?"显示":"隐藏");
-    $("btnShowNums").className=showNums?"on":"";
-    if(isTrack()){
-      var Bt=BOARDS.track;
-      $("cornerSum").textContent="追踪板 "+Bt.cols+"×"+Bt.rows+" = "+(Bt.cols*Bt.rows)+" 个内角点（行优先 i = 行×"+Bt.cols+" + 列），当前第 "+(stIdx+1)+" / "+moves+" 个位置。";
-    }
-    $("note").textContent="在平板上打开本页 → 按 F 全屏。不要用相册看 PNG（会被缩放，不能按 3200×2136 算每格毫米）；程序里填的「方格边长 mm」以这里的每格物理边长为准。";
-  }
-  function setPos(k){
-    var nk=Math.max(0, Math.min(moves-1, k));
-    if(nk===stIdx) return;
-    stIdx=nk;
-    if(mode==="pattern") drawBoard();
-    sync();
-    if(mode==="pattern") $("hint").textContent="位置 "+(stIdx+1)+" / "+moves+" · ←/→ 换位置，空格下一个 · F 退出全屏 · H 隐藏提示";
-  }
-  function setMoves(v){
-    v=Math.round(Number(v)||5); v=Math.max(2, Math.min(11, v));
-    moves=v; $("posN").value=String(v); if(stIdx>moves-1) stIdx=moves-1;
-    if(mode==="pattern") drawBoard();
-    sync();
-  }
-  function setMode(m){
-    mode=m;
-    $("ui").className=(m==="panel")?"":"hid";
-    $("hint").className=(m==="panel"||hintHidden)?"hid":"";
-    $("measure").className=(m==="measure")?"":"hid";
-    $("btnMeasure").className=(m==="measure")?"on":"";
-    if(m!=="panel" && document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    draw();
-    if(m==="panel") sync();
-    else if(m==="pattern") $("hint").textContent=isTrack() ? "位置 "+(stIdx+1)+" / "+moves+" · ←/→ 换位置，空格下一个 · F 退出全屏 · H 隐藏提示" : "按 F 退出全屏 · M 尺子校验 · R 恢复名义值 · H 隐藏提示";
-  }
-  function enterFull(){
-    var el=document.documentElement;
-    if(el.requestFullscreen){ var p=el.requestFullscreen(); if(p&&p.catch) p.catch(function(){}); }
-  }
-  document.addEventListener("fullscreenchange", function(){
-    if(!document.fullscreenElement && mode!=="panel") setMode("panel");
-    refreshInfo();
-  });
-  window.addEventListener("resize", function(){ refreshInfo(); });
-  $("btnRun").onclick=function(){ enterFull(); setMode("pattern"); };
-  $("btnMeasure").onclick=function(){ setMode("measure"); };
-  $("btnCancel").onclick=function(){ setMode("panel"); };
-  $("btnPrev").onclick=function(){ setPos(stIdx-1); };
-  $("btnNext").onclick=function(){ setPos(stIdx+1); };
-  $("posN").onchange=function(){ setMoves(this.value); };
-  $("btnShowNums").onclick=function(){ showNums=!showNums; drawPreview(); refreshInfo(); };
-  $("btnCopy").onclick=copyTable;
-  $("btnExport").onclick=exportJson;
-  $("btnApply").onclick=function(){
-    var v=parseFloat($("mInput").value);
-    if(!(v>20)){ alert("请输入量到的毫米数（例如 73.5）"); return; }
-    realMmPerPx = v/1000; localStorage.setItem("pad7p_mm_per_px", String(realMmPerPx));
-    setMode("panel");
-  };
-  $("btnReset").onclick=function(){
-    realMmPerPx=NOMINAL_MM_PER_PX; localStorage.removeItem("pad7p_mm_per_px"); sync();
-  };
-  document.addEventListener("keydown", function(e){
-    if(e.key==="f"||e.key==="F"){ if(mode==="panel"){ $("btnRun").onclick(); } else { if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); else setMode("panel"); } }
-    else if(e.key==="m"||e.key==="M"){ setMode(mode==="measure"?"panel":"measure"); }
-    else if(e.key==="r"||e.key==="R"){ $("btnReset").onclick(); }
-    else if(e.key==="h"||e.key==="H"){ hintHidden=!hintHidden; $("hint").className=(mode==="panel"||hintHidden)?"hid":""; }
-    else if(isTrack() && mode!=="measure" && (e.key==="ArrowLeft"||e.key==="ArrowRight")){ e.preventDefault(); setPos(stIdx + (e.key==="ArrowRight"?1:-1)); }
-    else if(isTrack() && mode==="pattern" && (e.key===" "||e.key==="Spacebar")){ e.preventDefault(); setPos(stIdx+1); }
-    else if(e.key==="Escape"){ if(mode!=="panel" && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); setMode("panel"); }
-  });
-  $("mNominal").textContent="1000 设备像素";
-  $("mNomMm").textContent=(1000*NOMINAL_MM_PER_PX).toFixed(1);
-  window.__tablet = {
-    snapshot: function(){
-      var B=BOARDS[board], g=boardGeom(board), cs=isTrack()?cornersOf("track"):[];
-      return {board:board, mode:mode, pos:stIdx+1, moves:moves, mmPerPx:realMmPerPx, squareMm:B.sq*realMmPerPx,
-        cols:B.cols, rows:B.rows, count:B.cols*B.rows, geom:g, rowsShown:$("ctable").querySelectorAll("tbody tr").length,
-        corners:cs.slice(0,2).concat(cs.slice(-1)),
-        shown:{posRow:$("posRow").className.indexOf("hid")<0, cornerBox:$("cornerBox").className.indexOf("hid")<0}};
-    },
-    doc: function(){ return buildDoc(); }
-  };
-  setMode("panel");
+<div id="hint" class="hid">按 F 全屏 · M 尺子校验 · R 恢复名义值 · H 隐藏提示</div>
+<script>(function(){
+"use strict";
+var W=3200, H=2136, NOM=1/13.5;
+var BOARDS={
+calib:{label:"标定板（11×8 · 10 mm）", cols:11, rows:8, sq:135},
+track:{label:"追踪板（7×4 · 18 mm）", cols:7, rows:4, sq:243},
+sweep:{label:"扫掠板（10×7 · 10 mm）", cols:10, rows:7, sq:135}
+};
+var cfg={pat:"checker", cols:11, rows:8, sq:135, rad:24, mar:0, fg:"#000000", bg:"#ffffff", asym:false};
+var board="calib", mode="panel", stIdx=0, moves=5, showNums=true, hintHidden=false, spanPx=1000;
+var realMmPerPx=Number(localStorage.getItem("pad7p_mm_per_px")||0)||NOM;
+var scaleSrc=localStorage.getItem("pad7p_mm_src")||"nominal";
+var $=function(id){return document.getElementById(id);};
+var cv=$("cv"), ctx=cv.getContext("2d",{alpha:false});
+cv.width=W; cv.height=H;
+function dpr(){return window.devicePixelRatio||1;}
+function viewPx(){return [Math.round(window.innerWidth*dpr()),Math.round(window.innerHeight*dpr())];}
+function exact1to1(){
+var d=dpr(), z=window.visualViewport?window.visualViewport.scale:1;
+return Math.abs(W/d-window.innerWidth)<0.01 && Math.abs(H/d-window.innerHeight)<0.01
+&& Math.abs(z-1)<1e-6 && viewPx()[0]===W && viewPx()[1]===H;
+}
+function applyCanvasSize(){
+var d=dpr();
+cv.style.width=(W/d)+"px"; cv.style.height=(H/d)+"px";
+}
+function isTrack(){return board==="track";}
+function isMeasured(){return Math.abs(realMmPerPx-NOM)>1e-9;}
+function trackTravelPx(){var B=BOARDS.track;return W-(B.cols+1)*B.sq-2*B.sq;}
+function geomOf(b,k){
+var B=BOARDS[b], sw=B.cols+1, sh=B.rows+1, gw=sw*B.sq, gh=sh*B.sq;
+var x0=Math.floor((W-gw)/2), y0=Math.floor((H-gh)/2);
+if(b==="track" && moves>1){
+var lo=B.sq, hi=W-gw-B.sq;
+x0=Math.round(lo+(hi-lo)*k/(moves-1));
+}
+return {x0:x0,y0:y0,sw:sw,sh:sh,gw:gw,gh:gh,sq:B.sq};
+}
+function boardGeom(b){return geomOf(b,stIdx);}
+function cornersOf(b,k){
+var B=BOARDS[b], g=geomOf(b,k===undefined?stIdx:k), cs=[];
+for(var r=0;r<B.rows;r++) for(var c=0;c<B.cols;c++){
+var u=g.x0+(c+1)*B.sq-0.5, v=g.y0+(r+1)*B.sq-0.5;
+cs.push({i:r*B.cols+c,r:r,c:c,u:u,v:v,
+bx:c*B.sq*realMmPerPx,by:r*B.sq*realMmPerPx,
+sx:(u-W/2)*realMmPerPx,sy:(v-H/2)*realMmPerPx});
+}
+return cs;
+}
+function curGeom(){
+var sw=cfg.pat==="checker"?cfg.cols+1:cfg.cols, sh=cfg.pat==="checker"?cfg.rows+1:cfg.rows;
+var gw=sw*cfg.sq, gh=sh*cfg.sq, x0=cfg.mar+Math.floor((W-2*cfg.mar-gw)/2), y0=cfg.mar+Math.floor((H-2*cfg.mar-gh)/2);
+if(cfg.pat==="checker" && board==="track" && moves>1 && cfg.cols===BOARDS.track.cols && cfg.rows===BOARDS.track.rows && cfg.sq===BOARDS.track.sq){
+x0=geomOf("track",stIdx).x0;
+}
+return {x0:x0,y0:y0,sw:sw,sh:sh,gw:gw,gh:gh,sq:cfg.sq};
+}
+function disk(u,v,rad,col){
+ctx.fillStyle=col;
+for(var dy=-rad;dy<=rad;dy++){
+var hw=Math.floor(Math.sqrt(rad*rad-dy*dy));
+ctx.fillRect(u-hw,v+dy,2*hw+1,1);
+}
+}
+function drawBoard(){
+var g=curGeom(), sq=g.sq, c=cfg;
+ctx.fillStyle=c.bg; ctx.fillRect(0,0,W,H);
+ctx.fillStyle=c.fg;
+if(c.pat==="checker"){
+for(var r=0;r<g.sh;r++) for(var k=0;k<g.sw;k++) if((r+k)%2===0) ctx.fillRect(g.x0+k*sq,g.y0+r*sq,sq,sq);
+return;
+}
+var rad=Math.min(c.rad,Math.floor((sq-2)/2));
+for(var rr=0;rr<g.sh;rr++) for(var cc=0;cc<g.sw;cc++){
+var u=g.x0+cc*sq+((sq-1)>>1), v=g.y0+rr*sq+((sq-1)>>1);
+if(c.asym && (rr%2) && cc===g.sw-1) continue;
+if(c.pat==="dots") disk(u,v,rad,c.fg);
+else if(c.pat==="rings"){
+disk(u,v,rad,c.fg); disk(u,v,Math.round(rad*0.72),c.bg);
+disk(u,v,Math.round(rad*0.44),c.fg); disk(u,v,Math.round(rad*0.18),c.bg);
+} else if(c.pat==="cross"){
+var t=Math.max(1,Math.round(rad/8));
+ctx.fillRect(u-rad,v-t,2*rad+1,2*t+1);
+ctx.fillRect(u-t,v-rad,2*t+1,2*rad+1);
+}
+}
+}
+function featuresOf(){
+var g=curGeom(), sq=g.sq, out=[];
+for(var r=0;r<(cfg.pat==="checker"?cfg.rows:cfg.rows);r++) for(var c=0;c<(cfg.pat==="checker"?cfg.cols:cfg.cols);c++){
+var u,v,rad=null;
+if(cfg.pat==="checker"){u=g.x0+(c+1)*sq-0.5;v=g.y0+(r+1)*sq-0.5;}
+else{
+u=g.x0+c*sq+((sq-1)>>1);v=g.y0+r*sq+((sq-1)>>1);
+rad=Math.min(cfg.rad,Math.floor((sq-2)/2));
+if(cfg.asym && (r%2) && c===g.sw-1) continue;
+}
+out.push({i:r*cfg.cols+c,r:r,c:c,u:u,v:v,radius_px:rad,
+canvas_px:[u+0.5,v+0.5],board_mm:[+(c*sq*realMmPerPx).toFixed(4),+(r*sq*realMmPerPx).toFixed(4)],
+screen_mm:[+((u-W/2)*realMmPerPx).toFixed(4),+((v-H/2)*realMmPerPx).toFixed(4)]});
+}
+return out;
+}
+function drawPreview(){
+if(!isTrack()) return;
+var pv=$("pv"), pc=pv.getContext("2d"), g=boardGeom("track");
+var ox=40,oy=40,s=1040/g.gw,gw=Math.round(g.gw*s),gh=Math.round(g.gh*s);
+pv.width=1120; pv.height=gh+2*oy;
+pc.fillStyle="#fff"; pc.fillRect(0,0,pv.width,pv.height);
+pc.fillStyle="#000"; pc.fillRect(ox,oy,gw,gh); pc.fillStyle="#fff";
+for(var r=0;r<g.sh;r++) for(var c=0;c<g.sw;c++) if((r+c)%2!==0) pc.fillRect(ox+c*g.sq*s,oy+r*g.sq*s,Math.ceil(g.sq*s),Math.ceil(g.sq*s));
+var cs=cornersOf("track");
+pc.font="600 26px system-ui,sans-serif"; pc.textAlign="center"; pc.textBaseline="middle";
+for(var k=0;k<cs.length;k++){
+var x=ox+(cs[k].u-g.x0)*s,y=oy+(cs[k].v-g.y0)*s;
+if(showNums){pc.fillStyle="rgba(255,255,255,.9)";pc.beginPath();pc.arc(x,y,20,0,Math.PI*2);pc.fill();pc.fillStyle="#d92b2b";pc.fillText(String(cs[k].i),x,y+1);}
+pc.fillStyle="#d92b2b";pc.beginPath();pc.arc(x,y,4,0,Math.PI*2);pc.fill();
+}
+}
+function drawRuler(){
+ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+var L=spanPx, x0=Math.floor((W-L)/2), y0=Math.floor(H/2);
+ctx.fillStyle="#000"; ctx.fillRect(x0,y0,L,6);
+for(var i=0;i<=20;i++){var x=Math.round(x0+i*L/20),hh=(i%5===0)?36:18;ctx.fillRect(x-1,y0-hh,3,hh);}
+ctx.font="600 44px Microsoft YaHei,sans-serif";ctx.fillStyle="#111";
+ctx.fillText("直尺量这一段（最左刻线 → 最右刻线）",x0,y0-70);
+ctx.fillText("标称 "+(L*NOM).toFixed(1)+" mm = "+L+" 设备像素",x0,y0+100);
+}
+function draw(){if(mode==="measure") drawRuler(); else drawBoard();}
+var msgTimer=null;
+function msg(t){$("msg").textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(function(){$("msg").textContent="";},4000);}
+function fillTable(){
+var cs=cornersOf("track"),h="";
+for(var k=0;k<cs.length;k++){var p=cs[k];
+h+="<tr><td>"+p.i+"</td><td>"+p.r+","+p.c+"</td><td>"+p.u.toFixed(1)+", "+p.v.toFixed(1)+"</td><td>"+p.bx.toFixed(2)+", "+p.by.toFixed(2)+"</td><td>"+p.sx.toFixed(2)+", "+p.sy.toFixed(2)+"</td></tr>";}
+$("ctable").querySelector("tbody").innerHTML=h;
+}
+function buildDoc(){
+var B=BOARDS.track,recs=[],step=moves>1?trackTravelPx()/(moves-1):0;
+for(var k=0;k<moves;k++){
+var g=geomOf("track",k),cs=cornersOf("track",k),px=[],bmm=[],smm=[];
+for(var i=0;i<cs.length;i++){px.push([cs[i].u,cs[i].v]);bmm.push([+cs[i].bx.toFixed(3),+cs[i].by.toFixed(3)]);smm.push([+cs[i].sx.toFixed(3),+cs[i].sy.toFixed(3)]);}
+recs.push({index:k+1,grid_origin_px:[g.x0,g.y0],corner_px:px,corner_board_mm:bmm,corner_screen_mm:smm});
+}
+return {schema:"dic-tablet-track/1",device:"Xiaomi Pad 7 Pro 柔光版",
+screen_px:[W,H],diagonal_in:11.2,refresh_hz:60,mm_per_px:realMmPerPx,
+mm_per_px_source:isMeasured()?"ruler-measured":"nominal",
+cols:B.cols,rows:B.rows,square_px:B.sq,squares:[B.cols+1,B.rows+1],
+square_mm:+(B.sq*realMmPerPx).toFixed(3),grid_px:[(B.cols+1)*B.sq,(B.rows+1)*B.sq],
+index_rule:"row-major: i = r*cols + c",
+corner_px_note:"inner corner = square boundary - 0.5 (OpenCV pixel centers at integers)",
+direction:"x",states:moves,step_px:step,step_mm:step*realMmPerPx,
+travel_px:trackTravelPx(),travel_mm:trackTravelPx()*realMmPerPx,files:recs,
+note:"屏幕各位置内角点真值（px / 板面 mm / 屏幕中心 mm），可与相机照片识别、匹配、换算的结果对照。"};
+}
+function truthDoc(){
+var g=curGeom(), d=dpr();
+return {schema:"dic-tablet-truth/2",device:"Xiaomi Pad 7 Pro 柔光版",screen_px:[W,H],
+render:{dpr:d,viewport_css_px:[window.innerWidth,window.innerHeight],viewport_phys_px:viewPx(),
+canvas_css_px:[W/d,H/d],exact_1to1:exact1to1(),zoom:window.visualViewport?window.visualViewport.scale:1,
+fullscreen:!!document.fullscreenElement,antialias:"none: integer device pixels only",
+orientation:screen.orientation?screen.orientation.type:"unknown"},
+calibration:{mm_per_px:realMmPerPx,source:scaleSrc,nominal_px_per_mm:13.5,
+warning:scaleSrc==="nominal"?"名义值，非实测物理真值；毫米结论必须用外部长度基准复核":"外部/直尺实测"},
+pattern:{type:cfg.pat,cols:cfg.cols,rows:cfg.rows,squares:[g.sw,g.sh],square_px:g.sq,
+radius_px:cfg.pat==="checker"?null:Math.min(cfg.rad,Math.floor((g.sq-2)/2)),margin_px:cfg.mar,
+fg:cfg.fg,bg:cfg.bg,asym:cfg.asym,grid_origin_px:[g.x0,g.y0],grid_px:[g.gw,g.gh]},
+coordinate_convention:"OpenCV: 像素中心为整数；canvas API 坐标 = OpenCV + 0.5；圆/环/十字丝栅格质心严格等于 (u,v)",
+features:featuresOf()};
+}
+function download(name,text){
+var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+a.download=name;document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+}
+function exportTruth(){
+var doc=truthDoc();download("tablet_truth_"+cfg.pat+"_"+cfg.cols+"x"+cfg.rows+".json",JSON.stringify(doc,null,1));
+msg("已导出 "+doc.features.length+" 个特征的设备像素真值");
+}
+function copyTable(){
+var cs=cornersOf("track"),B=BOARDS.track;
+var lines=["# 追踪板 内角点 "+B.cols+"x"+B.rows+"，位置 "+(stIdx+1)+"/"+moves+"，方格 "+(B.sq*realMmPerPx).toFixed(2)+" mm，mm/px "+realMmPerPx.toFixed(6),
+"角点号\t行\t列\t屏幕u\t屏幕v\t板面X_mm\t板面Y_mm\t屏幕中心x_mm\t屏幕中心y_mm"];
+for(var k=0;k<cs.length;k++){var p=cs[k];
+lines.push([p.i,p.r,p.c,p.u.toFixed(1),p.v.toFixed(1),p.bx.toFixed(2),p.by.toFixed(2),p.sx.toFixed(2),p.sy.toFixed(2)].join("\t"));}
+var txt=lines.join("\n");
+function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+ta.remove();msg(ok?"已复制当前角点表":"复制不可用，请用「导出全部位置 JSON」");}
+if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){msg("已复制当前角点表");},fallback);
+else fallback();
+}
+function exportJson(){
+download("tablet_track_"+BOARDS.track.cols+"x"+BOARDS.track.rows+"_"+moves+"states.json",JSON.stringify(buildDoc(),null,1));
+msg("已导出 "+moves+" 个位置 × "+(BOARDS.track.cols*BOARDS.track.rows)+" 个角点");
+}
+function sync(){refreshInfo();if(isTrack()){drawPreview();fillTable();}}
+function refreshInfo(){
+var vp=viewPx(),g=boardGeom(board),B=BOARDS[board],exact=exact1to1(),sqMm=B.sq*realMmPerPx,h="";
+h+="<div class=\"k\">当前绘制</div><div class=\"v\">"+(exact?"3200 × 2136（1:1 设备像素）":"当前窗口 "+vp[0]+" × "+vp[1]+"（全屏且 1:1 后才能采数）")+"</div>";
+h+="<div class=\"k\">当前棋盘格</div><div class=\"v\">"+B.label+" · "+(B.cols+1)+"×"+(B.rows+1)+" 格 · 每格 "+B.sq+" px · 内角点 "+B.cols*B.rows+" 个</div>";
+h+="<div class=\"k\">每格物理边长</div><div class=\"v\"><span class=\"big\">"+sqMm.toFixed(2)+" mm</span>（"+(isMeasured()?"按"+scaleSrc+"实测校正":"整毫米名义值，13.5 px/mm；实测以外部长度基准为准")+"）</div>";
+h+="<div class=\"k\">整块网格</div><div class=\"v\">"+(g.gw*realMmPerPx).toFixed(1)+" × "+(g.gh*realMmPerPx).toFixed(1)+" mm</div>";
+if(isTrack()){
+var step=moves>1?trackTravelPx()/(moves-1):0;
+h+="<div class=\"k\">多角点位置</div><div class=\"v\">第 "+(stIdx+1)+" / "+moves+" 个 · 格网左上角 ("+g.x0+", "+g.y0+") px · 步距 "+step.toFixed(1)+" px（"+(step*realMmPerPx).toFixed(2)+" mm）· 总行程 "+trackTravelPx()+" px（"+(trackTravelPx()*realMmPerPx).toFixed(1)+" mm）· 实际 x0 见真值 JSON</div>";
+}
+$("info").innerHTML=h;
+var d=dpr(),z=window.visualViewport?window.visualViewport.scale:1,dh="";
+dh+="<div class=\"k\">devicePixelRatio</div><div class=\"v\">"+d.toFixed(4)+"</div>";
+dh+="<div class=\"k\">视口（CSS / 物理）</div><div class=\"v\">"+window.innerWidth+"×"+window.innerHeight+" / "+vp[0]+"×"+vp[1]+"</div>";
+dh+="<div class=\"k\">canvas CSS 尺寸</div><div class=\"v\">"+(W/d).toFixed(2)+"×"+(H/d).toFixed(2)+" px（画布 "+W+"×"+H+"）</div>";
+dh+="<div class=\"k\">缩放 / 全屏</div><div class=\"v\">"+(Math.abs(z-1)<1e-6?"无缩放":"缩放 "+z.toFixed(3))+" · "+(document.fullscreenElement?"全屏":"非全屏")+"</div>";
+dh+="<div class=\"k\">判定</div><div class=\"v "+(exact?"ok":"bad")+"\">"+(exact?"1:1 精确，无重采样":"非 1:1，画布会被缩放重采样，禁止采数")+"</div>";
+$("diag").innerHTML=dh;
+syncCfgInputs();
+var bs=$("boardBtns");bs.innerHTML="";
+Object.keys(BOARDS).forEach(function(k){
+var b=document.createElement("button");b.textContent=BOARDS[k].label;if(k===board)b.className="on";
+b.onclick=function(){board=k;applyBoard();};bs.appendChild(b);
+});
+$("posRow").className=isTrack()?"posrow row":"posrow hid row";
+$("cornerBox").className=isTrack()?"":"hid";
+$("posNow").textContent=(stIdx+1)+" / "+moves;
+$("btnPrev").disabled=stIdx<=0;$("btnNext").disabled=stIdx>=moves-1;
+$("btnShowNums").textContent="角点编号："+(showNums?"显示":"隐藏");
+$("btnShowNums").className=showNums?"on":"";
+if(isTrack()) $("cornerSum").textContent="追踪板 "+B.cols+"×"+B.rows+" = "+(B.cols*B.rows)+" 个内角点（行优先 i = 行×"+B.cols+" + 列），当前第 "+(stIdx+1)+" / "+moves+" 个位置。";
+$("note").textContent="整屏按 F 全屏。不要用相册看 PNG（会被缩放）；程序里填的「方格边长 mm」以这里的每格物理边长为准。整数设备像素绘制，无抗锯齿灰边；圆/环的声明中心 (u,v) 与栅格质心严格一致。";
+}
+function syncCfgInputs(){
+$("cPat").value=cfg.pat;$("cCols").value=cfg.cols;$("cRows").value=cfg.rows;$("cSq").value=cfg.sq;
+$("cRad").value=cfg.rad;$("cMar").value=cfg.mar;$("cFg").value=cfg.fg;$("cBg").value=cfg.bg;
+$("cAsym").checked=cfg.asym;$("cMm").value=realMmPerPx.toFixed(6);$("cSrc").value=scaleSrc;
+}
+function applyBoard(){
+var B=BOARDS[board];
+cfg.pat="checker";cfg.cols=B.cols;cfg.rows=B.rows;cfg.sq=B.sq;
+if(stIdx>moves-1) stIdx=moves-1;
+draw();sync();
+}
+function applyCfg(){
+cfg.pat=$("cPat").value;
+cfg.cols=Math.max(2,Math.min(40,Math.round(+$("cCols").value||2)));
+cfg.rows=Math.max(2,Math.min(30,Math.round(+$("cRows").value||2)));
+cfg.sq=Math.max(16,Math.min(800,Math.round(+$("cSq").value||16)));
+cfg.rad=Math.max(2,Math.min(400,Math.round(+$("cRad").value||2)));
+cfg.mar=Math.max(0,Math.min(1000,Math.round(+$("cMar").value||0)));
+cfg.fg=$("cFg").value;cfg.bg=$("cBg").value;cfg.asym=$("cAsym").checked;
+draw();sync();msg("已按整数设备像素重绘");
+}
+function setPos(k){
+var nk=Math.max(0,Math.min(moves-1,k));if(nk===stIdx)return;
+stIdx=nk;if(mode!=="measure")drawBoard();sync();
+if(mode==="pattern")$("hint").textContent="位置 "+(stIdx+1)+" / "+moves+" · ←/→ 换位置，空格下一个 · F 退出全屏 · H 隐藏提示";
+}
+function setMoves(v){
+v=Math.max(2,Math.min(11,Math.round(Number(v)||5)));
+moves=v;$("posN").value=String(v);if(stIdx>moves-1)stIdx=moves-1;
+if(mode!=="measure")drawBoard();sync();
+}
+function setMode(m){
+mode=m;$("ui").className=(m==="panel")?"":"hid";
+$("hint").className=(m==="panel"||hintHidden)?"hid":"";
+$("measure").className=(m==="measure")?"":"hid";
+$("btnMeasure").className=(m==="measure")?"on":"";
+if(m!=="panel"&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+draw();if(m==="panel")sync();
+else if(m==="pattern")$("hint").textContent=isTrack()?"位置 "+(stIdx+1)+" / "+moves+" · ←/→ 换位置，空格下一个 · F 退出全屏 · H 隐藏提示":"按 F 退出全屏 · M 尺子校验 · R 恢复名义值 · H 隐藏提示";
+}
+function enterFull(){
+var el=document.documentElement;
+if(el.requestFullscreen){var p=el.requestFullscreen();if(p&&p.catch)p.catch(function(){});}
+if(screen.orientation&&screen.orientation.lock){try{screen.orientation.lock("landscape").catch(function(){});}catch(e){}}
+}
+document.addEventListener("fullscreenchange",function(){
+if(!document.fullscreenElement&&mode!=="panel")setMode("panel");
+applyCanvasSize();refreshInfo();
+});
+window.addEventListener("resize",function(){applyCanvasSize();refreshInfo();});
+if(window.visualViewport) window.visualViewport.addEventListener("resize",function(){applyCanvasSize();refreshInfo();});
+$("btnRun").onclick=function(){enterFull();setMode("pattern");};
+$("btnMeasure").onclick=function(){setMode("measure");};
+$("btnCancel").onclick=function(){setMode("panel");};
+$("btnPrev").onclick=function(){setPos(stIdx-1);};
+$("btnNext").onclick=function(){setPos(stIdx+1);};
+$("posN").onchange=function(){setMoves(this.value);};
+$("btnShowNums").onclick=function(){showNums=!showNums;drawPreview();refreshInfo();};
+$("btnCopy").onclick=copyTable;$("btnExport").onclick=exportJson;$("btnTruth").onclick=exportTruth;
+$("cApply").onclick=applyCfg;
+$("cMm").onchange=function(){var v=+this.value;if(v>0){realMmPerPx=v;scaleSrc="external";localStorage.setItem("pad7p_mm_per_px",String(v));localStorage.setItem("pad7p_mm_src","external");sync();}};
+$("cSrc").onchange=function(){scaleSrc=this.value;localStorage.setItem("pad7p_mm_src",scaleSrc);refreshInfo();};
+$("mSpan").onchange=function(){spanPx=+this.value||1000;$("mNominal").textContent=spanPx+" 设备像素";$("mNomMm").textContent=(spanPx*NOM).toFixed(1);if(mode==="measure")drawRuler();};
+$("btnApply").onclick=function(){
+var v=parseFloat($("mInput").value);
+if(!(v>20)){alert("请输入量到的毫米数（例如 73.5）");return;}
+realMmPerPx=v/spanPx;scaleSrc="ruler";
+localStorage.setItem("pad7p_mm_per_px",String(realMmPerPx));localStorage.setItem("pad7p_mm_src","ruler");
+setMode("panel");
+};
+$("btnReset").onclick=function(){
+realMmPerPx=NOM;scaleSrc="nominal";localStorage.removeItem("pad7p_mm_per_px");localStorage.removeItem("pad7p_mm_src");sync();
+};
+document.addEventListener("keydown",function(e){
+if(e.key==="f"||e.key==="F"){if(mode==="panel"){$("btnRun").onclick();}else{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();else setMode("panel");}}
+else if(e.key==="m"||e.key==="M"){setMode(mode==="measure"?"panel":"measure");}
+else if(e.key==="r"||e.key==="R"){$("btnReset").onclick();}
+else if(e.key==="h"||e.key==="H"){hintHidden=!hintHidden;$("hint").className=(mode==="panel"||hintHidden)?"hid":"";}
+else if(isTrack()&&mode!=="measure"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();setPos(stIdx+(e.key==="ArrowRight"?1:-1));}
+else if(isTrack()&&mode==="pattern"&&(e.key===" "||e.key==="Spacebar")){e.preventDefault();setPos(stIdx+1);}
+else if(e.key==="Escape"){if(mode!=="panel"&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();setMode("panel");}
+});
+$("mNominal").textContent="1000 设备像素";
+$("mNomMm").textContent=(1000*NOM).toFixed(1);
+window.__tablet={
+snapshot:function(){
+var B=BOARDS[board],g=boardGeom(board),cs=isTrack()?cornersOf("track"):[];
+return {board:board,mode:mode,pos:stIdx+1,moves:moves,mmPerPx:realMmPerPx,squareMm:B.sq*realMmPerPx,
+cols:B.cols,rows:B.rows,count:B.cols*B.rows,geom:g,rowsShown:$("ctable").querySelectorAll("tbody tr").length,
+corners:cs.slice(0,2).concat(cs.slice(-1)),exact1to1:exact1to1(),pattern:cfg.pat,
+shown:{posRow:$("posRow").className.indexOf("hid")<0,cornerBox:$("cornerBox").className.indexOf("hid")<0}};
+},
+doc:function(){return buildDoc();},
+truth:function(){return truthDoc();},
+cfg:function(){return cfg;}
+};
+applyCanvasSize();setMode("panel");
 })();
 </script>
 </body>

@@ -57,7 +57,8 @@ window.CAPTURE_ORIGIN = 'http://' + location.hostname + ':8321';
 
 const VIEWS = {
   /* 界面上真实存在的视图（2026-12-22）：讲义 / 线代 是资料库里的两个页签，共用 v-library 这块主区；
-     其它旧视图（docs / figures / a-flow … / mine）的界面早已删除，不再留在这里，未知 hash 一律回落默认视图。 */
+     其它旧视图（docs / figures / a-flow … / mine）的界面早已删除，不再留在这里，未知 hash 一律回落默认视图。
+     第二项固定为空：顶栏只放页面标题，不再放统计字 / 副标题（2026-12-24 界面回归仍守着这条）。 */
   handout: ['资料库', ''],
   algebra: ['资料库', ''],
   lab1: ['实验一 · 角点识别', ''],

@@ -53,7 +53,8 @@
     if(!g||!g.available){card.hidden=true;if(typeof renumberSections==='function')renumberSections();return;}
     lastG=g;card.hidden=false;if(typeof renumberSections==='function')renumberSections();
     const s=g.summary||{};
-    gid('gaugeMeta').textContent=(g.label||'')+' · 内角点 '+g.cols+'×'+g.rows+'（'+g.n_corners+' 个）· 方格 '+g.square_mm+' mm';
+    gid('gaugeMeta').textContent=(g.label||'')+' · 内角点 '+g.cols+'×'+g.rows+'（'+g.n_corners+' 个）· 方格 '+g.square_mm+' mm'+(g.cam_axis?' · 千分表方向：'+g.cam_axis.label:'');
+    const hc=gid('thGaugeCam');if(hc)hc.innerHTML='相机实测：位移均值 mm<br>'+(g.cam_axis?g.cam_axis.label:'向上为正');
     gid('gaugeStats').innerHTML=
       stat('对比帧数',(s.n_compared||0)+' / '+(s.n_frames||0),'帧')+
       stat('最大 |差值|',fmtV(s.max_abs_diff_mm,4),'mm')+
@@ -64,13 +65,21 @@
       const tr=document.createElement('tr');let cls='';
       if(r.ok&&r.rel_pct!==null&&r.rel_pct!==undefined&&r.rel_pct>10)cls='bigdiff';
       const base=f=>(f||'').split('/').pop().replace(/\.png$/i,'');
-      const photo=base(r.file)+' / '+base(r.file_r);
+      const photo=r.file_r?base(r.file)+' / '+base(r.file_r):base(r.file);
       const cells=[r.no,photo,fmtV(r.dial_mm,3),r.ok?fmtV(r.dial_disp_mm,3):'—',r.ok?fmtV(r.cam_disp_up_mm,4):'—',r.ok?fmtV(r.diff_mm,4):'—',r.ok?fmtV(r.rel_pct,2):'—',r.ok?(r.pair===g.reference.pair?'参考帧':''):String(r.why||'没用上')];
       tr.innerHTML=cells.map(function(v,i){return '<td'+((i===5||i===6)&&cls?' class="'+cls+'"':'')+'>'+String(v===null||v===undefined?'—':v)+'</td>';}).join('');
       tb.appendChild(tr);
     });
     const cm=g.calib_meta||{},q=g.quality||{};
-    gid('gaugeCalib').textContent='标定：合成双目结果（左 '+(cm.left_session||'—')+' / 右 '+(cm.right_session||'—')+' / 配对 '+(cm.pair_session||'—')+'）· 重投影中位数 '+fmtV(q.rms_median_px,3)+' px';
+    let cl;
+    if(g.mode==='mono'||cm.mode==='mono'){
+      cl='标定：'+(cm.side==='R'?'右相机':'左相机')+' '+(cm.source||'—')+'（单相机）· 重投影中位数 '+fmtV(q.rms_median_px,3)+' px';
+    }else if(cm.kind==='product'){
+      cl='标定：合成双目结果（左 '+(cm.left_session||'—')+' / 右 '+(cm.right_session||'—')+' / 配对 '+(cm.pair_session||'—')+'）· 重投影中位数 '+fmtV(q.rms_median_px,3)+' px';
+    }else{
+      cl='标定：'+(cm.kind==='borrowed'?'借用 ':'')+'双目（左 '+(cm.left_session||cm.resolved_from||'—')+' / 右 '+(cm.right_session||'—')+' / 配对 '+(cm.pair_session||cm.resolved_from||'—')+'）· 重投影中位数 '+fmtV(q.rms_median_px,3)+' px';
+    }
+    gid('gaugeCalib').textContent=cl;
     drawGaugeChart(g);
   };
   window.addEventListener('resize',function(){if(typeof S!=='undefined'&&S.data&&S.data.gauge&&S.data.gauge.available)drawGaugeChart(S.data.gauge);});

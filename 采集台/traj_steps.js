@@ -1,7 +1,7 @@
 /* 轨迹页 · 逐步位移 / 角点对照 / 夹角与分段分析。依赖 traj_page.js 的全局 S / $ / esc（运行时调用）。 */
 function planInfo(){const d=S.data;return d&&d.plan&&d.plan.available?d.plan:null;}
 /* 千分表真值：每一步的理论值 = 相邻两帧表读数之差（取绝对值） */
-function gaugePlan(){const d=S.data,g=d&&d.gauge;if(!g||!g.available)return null;const by={};g.frames.forEach(f=>{by[String(f.pair)]=f;});const vals=(d.frames||[]).map(f=>{const r=by[String(f.pair)];return r&&r.dial_mm!==null&&r.dial_mm!==undefined?r.dial_mm:null;});if(!vals.length||vals.some(v=>v===null))return null;return {kind:"gauge",available:true,sequence:vals.map((_,i)=>i),positions_mm:vals};}
+function gaugePlan(){const d=S.data,g=d&&d.gauge;if(!g||!g.available)return null;const rows=g.frames||[],by={};rows.forEach(r=>{if(r.pair!==null&&r.pair!==undefined)by[String(r.pair)]=r;});const vals=(d.frames||[]).map((f,i)=>{let r=by[String(f.pair)];if(!r&&rows[i]&&(rows[i].pair===null||rows[i].pair===undefined))r=rows[i];/* 单相机没有照片对，按帧序号对 */return r&&r.dial_mm!==null&&r.dial_mm!==undefined?r.dial_mm:null;});if(!vals.length||vals.some(v=>v===null))return null;return {kind:"gauge",available:true,sequence:vals.map((_,i)=>i),positions_mm:vals};}
 function theoryPlan(){return gaugePlan()||planInfo();}
 function mean2(a){let x=0,y=0;for(const p of a){x+=p[0];y+=p[1];}return [x/a.length,y/a.length];}
 function medOf(arr){if(!arr.length)return null;const a=arr.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}

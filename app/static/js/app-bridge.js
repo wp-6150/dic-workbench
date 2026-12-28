@@ -56,17 +56,20 @@
     (mr || []).forEach(function (m) { rids[m.id] = 1; });
     if (!st || !ids[st.session]) {
       var d = { calib_session: '', session: '', in_l: '', in_r: '', bcols: 11, brows: 8, square_mm: 3, dial_kind: '0.01', dial_dir: 1, ref_pair: '', rows: [] };
-      if (cv.length) d.calib_session = cv[cv.length - 1].id;
       var s0 = sv[sv.length - 1];
-      if (s0) { d.session = s0.id; d.rows = mkRows(s0.pairs); d.ref_pair = s0.pairs[0] || ''; }
+      d.calib_session = (s0 && s0.stereo_assigned && cids[s0.stereo_assigned]) ? s0.stereo_assigned : (cv.length ? cv[cv.length - 1].id : '');
+      if (s0) { d.session = s0.id; d.rows = mkRows(s0.pairs); d.ref_pair = s0.pairs[0] || '';
+        d.in_l = lids[s0.stereo_intr_l] ? s0.stereo_intr_l : ''; d.in_r = rids[s0.stereo_intr_r] ? s0.stereo_intr_r : ''; }
       return d;
     }
     var sane = cv.filter(function (c) { return c.sane !== false; });
     if (!cids[st.calib_session] || (cids[st.calib_session] && cids[st.calib_session].sane === false)) {
-      st.calib_session = sane.length ? sane[sane.length - 1].id : (cv.length ? cv[cv.length - 1].id : '');
+      var asg = ids[st.session] && ids[st.session].stereo_assigned;
+      st.calib_session = (asg && cids[asg]) ? asg : (sane.length ? sane[sane.length - 1].id : (cv.length ? cv[cv.length - 1].id : ''));
     }
-    st.in_l = lids[st.in_l] ? st.in_l : '';
-    st.in_r = rids[st.in_r] ? st.in_r : '';
+    var cs0 = ids[st.session];
+    st.in_l = lids[st.in_l] ? st.in_l : ((cs0 && lids[cs0.stereo_intr_l]) ? cs0.stereo_intr_l : '');
+    st.in_r = rids[st.in_r] ? st.in_r : ((cs0 && rids[cs0.stereo_intr_r]) ? cs0.stereo_intr_r : '');
     st.bcols = parseInt(st.bcols, 10) || 11;
     st.brows = parseInt(st.brows, 10) || 8;
     st.square_mm = (st.square_mm === '' || st.square_mm == null || isNaN(st.square_mm)) ? 3 : Number(st.square_mm);
@@ -116,15 +119,7 @@
   function draw(box, sv, cv, ml, mr) {
     var pane = box.closest ? box.closest('.lab-pane') : null;
     if (pane) pane.style.minWidth = '0';   /* 宽表不许把网格子项撑出屏幕；表格自己在 .tbl-wrap 里横向滚 */
-    function monoOpts(list) {
-      return '<option value="">跟随标定来源</option>' + (list || []).map(function (m) {
-        return '<option value="' + A(m.id) + '">' + esc(m.id) + '（fx ' + f(m.fx, 0) + '，' + m.used + ' 张，RMS ' + f(m.rms_px, 3) + ' px）</option>';
-      }).join('');
-    }
-    var calOpts = cv.map(function (c) {
-      var tag = c.sane === false ? ' · 体检不过关：' + esc(c.issues || '内参异常') : '';
-      return '<option value="' + A(c.id) + '">' + esc(c.id) + '（基线 ' + f(c.baseline_mm, 1) + ' mm，RMS ' + f(c.rms_px, 2) + ' px' + tag + '）</option>';
-    }).join('');
+    var calOpts = window.BRIDGECAL.opts(cv);
     var sesOpts = sv.slice().sort(function (a, b) { return (a.purpose === 'bridge' ? 0 : 1) - (b.purpose === 'bridge' ? 0 : 1); }).map(function (s) {
       return '<option value="' + A(s.id) + '">' + esc(s.name_display || s.id) + '（' + s.n_pairs + ' 对' + (window.BRIDGETRUTH.findBinding(fixedBinding, s.id) ? ' · 已绑真值' : '') + '）</option>';
     }).join('');
@@ -141,23 +136,26 @@
         + '<td><input class="input" type="number" step="' + step + '" data-r="dial" style="width:104px" value="' + A(r.dial) + '"></td>'
         + '<td><input type="checkbox" data-r="use"' + (r.use ? ' checked' : '') + '></td></tr>';
     }).join('');
-    box.innerHTML = '<div class="card"><div class="card-h"><h2>挠度对比</h2><span class="spacer"></span>'
+    box.innerHTML = '<div class="card br-op"><div class="card-h"><span class="secn">1</span><h2>选会话、双目标定来源和棋盘格</h2><span class="spacer"></span>'
       + '<span class="badge muted">双目标定 · 棋盘格 → 毫米</span></div><div class="card-b">'
       + (cv.length ? '' : '<p class="tiny" style="color:#b45309">还没找到可用的双目标定结果：会话目录里要有 calib/calibration.json（左右内参 + 双目外参）。先去采集台把双目标定做完。</p>')
       + '<div class="br-form">'
-      + '<div class="br-form-grid br-form-top">'
-      + '<label class="field"><span class="tiny muted br-f-label">标定来源（做过双目标定的会话）</span><select class="input" data-b="calib">' + (calOpts || '<option value="">（没有）</option>') + '</select></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">试验会话（拍桥的那次）</span><select class="input" data-b="sess">' + sesOpts + '</select></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">左相机内参（可选：另一次单目标定的结果）</span><select class="input" data-b="inl">' + monoOpts(ml) + '</select></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">右相机内参（可选：另一次单目标定的结果）</span><select class="input" data-b="inr">' + monoOpts(mr) + '</select></label>'
+      + '<div class="br-row">'
+      + '<label class="br-f"><span>会话</span><select class="input" data-b="sess">' + sesOpts + '</select></label>'
+      + '<label class="br-f"><span>双目标定来源</span><select class="input" data-b="calib">' + (calOpts || '<option value="">（没有）</option>') + '</select></label>'
       + '</div>'
-      + '<div class="br-form-grid br-form-bot">'
-      + '<label class="field"><span class="tiny muted br-f-label">内角点列数</span><input class="input" type="number" min="2" max="40" step="1" data-b="cols" value="' + A(state.bcols) + '"></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">内角点行数</span><input class="input" type="number" min="2" max="40" step="1" data-b="rows" value="' + A(state.brows) + '"></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">每格边长 (mm)</span><input class="input" type="number" step="any" data-b="sq" value="' + A(state.square_mm) + '"></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">表型</span><select class="input" data-b="kind"><option value="0.01"' + (state.dial_kind === '0.01' ? ' selected' : '') + '>百分表 0.01 mm</option><option value="0.001"' + (state.dial_kind === '0.001' ? ' selected' : '') + '>千分表 0.001 mm</option></select></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">表的方向</span><select class="input" data-b="dir"><option value="1"' + (state.dial_dir > 0 ? ' selected' : '') + '>向下挠时读数变大</option><option value="-1"' + (state.dial_dir < 0 ? ' selected' : '') + '>向下挠时读数变小</option></select></label>'
-      + '<label class="field"><span class="tiny muted br-f-label">0 点（空载）是哪一级</span><select class="input" data-b="ref">' + refOpts + '</select></label>'
+      + '<div class="hint br-calib-info" data-b="calibInfo"></div>'
+      + '<div class="br-row">'
+      + '<label class="br-f"><span>左相机内参</span><select class="input" data-b="inl">' + window.BRIDGECAL.monoOpts(ml) + '</select></label>'
+      + '<label class="br-f"><span>右相机内参</span><select class="input" data-b="inr">' + window.BRIDGECAL.monoOpts(mr) + '</select></label>'
+      + '</div>'
+      + '<div class="br-row">'
+      + '<label class="br-f"><span>内角点列</span><input class="input" type="number" min="2" max="40" step="1" data-b="cols" value="' + A(state.bcols) + '"></label>'
+      + '<label class="br-f"><span>内角点行</span><input class="input" type="number" min="2" max="40" step="1" data-b="rows" value="' + A(state.brows) + '"></label>'
+      + '<label class="br-f"><span>方格边长 mm</span><input class="input" type="number" step="any" data-b="sq" value="' + A(state.square_mm) + '"></label>'
+      + '<label class="br-f"><span>表型</span><select class="input" data-b="kind"><option value="0.01"' + (state.dial_kind === '0.01' ? ' selected' : '') + '>百分表 0.01 mm</option><option value="0.001"' + (state.dial_kind === '0.001' ? ' selected' : '') + '>千分表 0.001 mm</option></select></label>'
+      + '<label class="br-f"><span>表的方向</span><select class="input" data-b="dir"><option value="1"' + (state.dial_dir > 0 ? ' selected' : '') + '>向下挠时读数变大</option><option value="-1"' + (state.dial_dir < 0 ? ' selected' : '') + '>向下挠时读数变小</option></select></label>'
+      + '<label class="br-f"><span>0 点（空载）</span><select class="input" data-b="ref">' + refOpts + '</select></label>'
       + '</div></div>'
       + '<div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>级</th><th>照片</th><th>阶段</th><th class="num">荷载（可空）</th><th class="num">表读数 (mm)</th><th>用</th></tr></thead>'
       + '<tbody data-b="tbody">' + rowsHtml + '</tbody></table></div>'
@@ -178,12 +176,23 @@
     q('[data-b="inr"]').value = state.in_r;
     q('[data-b="ref"]').value = state.ref_pair;
     lastResult = null;
-    q('[data-b="calib"]').addEventListener('change', function () { state.calib_session = this.value; saveState(); });
-    q('[data-b="inl"]').addEventListener('change', function () { state.in_l = this.value; saveState(); });
-    q('[data-b="inr"]').addEventListener('change', function () { state.in_r = this.value; saveState(); });
+    function calibInfo() {
+      var c = cv.filter(function (x) { return x.id === state.calib_session; })[0];
+      var el = q('[data-b="calibInfo"]');
+      if (el) el.textContent = window.BRIDGECAL.info(c, q('[data-b="inl"]').value, q('[data-b="inr"]').value);
+    }
+    calibInfo();
+    q('[data-b="calib"]').addEventListener('change', function () { state.calib_session = this.value; calibInfo(); saveState(); });
+    q('[data-b="inl"]').addEventListener('change', function () { state.in_l = this.value; calibInfo(); saveState(); });
+    q('[data-b="inr"]').addEventListener('change', function () { state.in_r = this.value; calibInfo(); saveState(); });
     q('[data-b="sess"]').addEventListener('change', function () {
       state.session = this.value;
       var s = sv.filter(function (x) { return x.id === state.session; })[0];
+      if (s && s.stereo_assigned && cv.some(function (c) { return c.id === s.stereo_assigned; })) state.calib_session = s.stereo_assigned;
+      if (s) {
+        state.in_l = (s.stereo_intr_l && ml.some(function (m) { return m.id === s.stereo_intr_l; })) ? s.stereo_intr_l : '';
+        state.in_r = (s.stereo_intr_r && mr.some(function (m) { return m.id === s.stereo_intr_r; })) ? s.stereo_intr_r : '';
+      }
       state.rows = mkRows(s ? s.pairs : []);
       state.ref_pair = s && s.pairs[0] ? s.pairs[0] : '';
       truthNote = '';
@@ -228,7 +237,7 @@
         getBinding: function () { return fixedBinding; }, setBinding: function (b) { fixedBinding = b; }, setNote: function (t) { truthNote = t; },
         draw: function () { draw(box, sv, cv, ml, mr); } });
     });
-    /* 这个会话上次算过、表单也没改 → 直接把结果铺出来（不用再点一次「计算对比」） */
+    /* 上次算过且表单没改：直接铺出上次结果 */
     restoreLast(box);
   }
 

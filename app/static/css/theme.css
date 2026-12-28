@@ -99,7 +99,7 @@ code, pre, .mono, .num { font-family: var(--ff-mono); font-variant-numeric: tabu
   padding: var(--sp-2);
   border-radius: var(--r-2);
   color: var(--ink-2); font-size: var(--fs-13);
-  cursor: pointer; user-select: none;
+  cursor: pointer; user-select: none; text-decoration: none;
   border-left: var(--bw-2) solid transparent;
   transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
 }

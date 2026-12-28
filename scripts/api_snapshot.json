@@ -1,5 +1,5 @@
 {
- "route_count": 50,
+ "route_count": 51,
  "routes": {
   "/api/algebra": [
    200,
@@ -157,7 +157,12 @@
       "cols": "number",
       "created_at": "string",
       "id": "string",
+      "intrinsics_l": "string",
+      "intrinsics_r": "string",
       "issues": "string",
+      "kind": "string",
+      "name": "string",
+      "pairs_from": "string",
       "rms_px": "number",
       "rows": "number",
       "sane": "bool",
@@ -195,7 +200,10 @@
        "string"
       ],
       "purpose": "string",
-      "purpose_label": "string"
+      "purpose_label": "string",
+      "stereo_assigned": "string",
+      "stereo_intr_l": "string",
+      "stereo_intr_r": "string"
      }
     ]
    }

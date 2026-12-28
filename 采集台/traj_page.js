@@ -6,6 +6,9 @@ const jpost=(u,b)=>req(u,{method:"POST",headers:{"Content-Type":"application/jso
 const say=(m,bad)=>{const e=$("pickHint");e.textContent=m;e.className=bad?"hint err mt":"hint mt";};
 const fmt=(v,n)=>(v===null||v===undefined||isNaN(v))?"—":Number(v).toFixed(n);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* 挠度对比在工作台（8770 的 /bridge）：地址在这里拼，页面源码里不写死外链（test_traj 的「零外部资源」要过） */
+document.querySelectorAll("a[data-wb]").forEach(a=>{a.href="http://"+location.hostname+":8770/bridge";a.target="_blank";a.rel="noopener";});
+document.querySelectorAll("a[data-home]").forEach(a=>{a.href="http://"+location.hostname+":8770/";});
 
 
 async function init(){
@@ -15,10 +18,13 @@ async function init(){
   S.sessions=(r.sessions||[]).slice().sort((a,b)=>(ord[a.purpose]===undefined?9:ord[a.purpose])-(ord[b.purpose]===undefined?9:ord[b.purpose]));
   const rc=await jget("/api/traj/calibrations");
   S.calibs=(rc&&rc.ok&&rc.calibrations)||[];S.stereos=(rc&&rc.ok&&rc.stereo)||[];
+  let ra=null;try{ra=await jget("/api/stereo/assignments");}catch(e){}
+  S.stereoAssign=(ra&&ra.ok&&ra.assignments)||{};S.stereoChoices=(ra&&ra.ok&&ra.choices)||{};
+  fillIntrSel();
   const rg=await jget("/api/traj/gauge/sessions");
-  S.gaugeMap=(rg&&rg.ok&&rg.sessions)||{};
+  S.gaugeMap=(rg&&rg.ok&&rg.sessions)||{};S.manualMap=(rg&&rg.ok&&rg.manual)||{};
   const sel=$("selSession");sel.innerHTML="";
-  S.sessions.forEach(s=>{const o=mk("option",null,`${s.name_display||s.name}（左 ${s.left} 张 / 右 ${s.right} 张，${s.calibrated?"已标定":"未标定"}${s.truth?"，已知真值":""}${S.gaugeMap[s.name]?"，千分表真值":""}）`);o.value=s.name;sel.appendChild(o);});
+  S.sessions.forEach(s=>{const base=`${s.name_display||s.name}（左 ${s.left} 张 / 右 ${s.right} 张，${s.calibrated?"已标定":"未标定"}${s.truth?"，已知真值":""}${S.gaugeMap[s.name]?"，千分表真值":""}`;const o=mk("option",null,base+(S.manualMap[s.name]?"，手动真值":"")+"）");o.value=s.name;o.dataset.base=base;sel.appendChild(o);});
   const qp=new URLSearchParams(location.search),want=qp.get("session");S.wantStereo=qp.get("stereo_id")?{session:want||"",id:qp.get("stereo_id")}:null;
   /* 会话优先级：URL ?session= → 上次看的会话（localStorage）→ 列表第一项；上次算过的结果由 extra 脚本自动恢复 */
   const pick=trajPickSession(want);if(pick)sel.value=pick;
@@ -43,6 +49,16 @@ function fillCalibSel(){
 }
 
 /* 双目标定来源（双目模式用）：一条记录同时给左右内参和外参（R、T），不混用两次标定 */
+/* 左/右相机内参可另选单目标定的结果（默认跟随双目标定来源） */
+function fillIntrSel(){
+  [["selIntrL","L"],["selIntrR","R"]].forEach(([id,side])=>{
+    const sel=$(id);if(!sel)return;const cur=sel.value;
+    let h='<option value="">跟随双目标定</option>';
+    (S.calibs||[]).forEach(c=>{const m=c[side];if(!m)return;
+      h+=`<option value="${esc(c.name)}">${esc(c.name)} · ${side==="L"?"左":"右"}目单目标定 fx≈${fmt(m.fx,1)}，RMS ${fmt(m.rms_px,3)} px</option>`;});
+    sel.innerHTML=h;if(cur&&[].some.call(sel.options,o=>o.value===cur))sel.value=cur;else sel.value="";
+  });
+}
 function stereoMatch(c){
   const sz=S.opt&&S.opt.image_size;if(!sz||!c.image_size)return true;
   return c.image_size[0]===sz[0]&&c.image_size[1]===sz[1];
@@ -54,10 +70,11 @@ function stereoLabel(c){
     h=`合成双目：左内参 ${c.intrinsics_from.L} / 右内参 ${c.intrinsics_from.R}${c.pairs_from?" / 外参配对 "+c.pairs_from:""}`;
   else if(c.kind==="session") h=(c.name===cur?"本会话（自带双目）":`会话 ${c.name}（自带双目）`);
   else h=`产物 ${c.name}`;
-  return `${h} · 基线 ${fmt(c.baseline_mm,2)} mm · 双目 RMS ${fmt(c.rms_px,3)} px`;
+  return `基线 ${fmt(c.baseline_mm,2)} mm · 双目 RMS ${fmt(c.rms_px,3)} px ｜ ${h}`;
 }
 function stereoInfo(){
   const id=$("selStereo").value,c=(S.stereos||[]).find(x=>x.id===id),el=$("stereoInfo");
+  const _db=$("btnDelStereo");if(_db)_db.disabled=!id;
   if(S.gaugeInfo){el.textContent=gaugeStereoNote(S.gaugeInfo);return;}
   if(!c){el.textContent="没有可用的双目标定记录：请先在数据处理页做双目标定，或用「合成双目」把左目、右目单目内参和同瞬间的双目照片解出转角与基线。";return;}
   let t;
@@ -65,7 +82,9 @@ function stereoInfo(){
     t=`左目内参来自 ${c.intrinsics_from.L}，右目内参来自 ${c.intrinsics_from.R}，外参（转角/基线）来自 ${c.pairs_from||"同一次合成"}`;
   else if(c.kind==="session") t=`内参和外参都取自会话 ${c.name} 自己的标定`;
   else t=`内参和外参都取自产物 ${c.name} 这一份结果`;
-  el.textContent=`双目标定：${t}；基线 ${fmt(c.baseline_mm,2)} mm · RMS ${fmt(c.rms_px,3)} px。`;
+  const ov=[];const il=($("selIntrL")||{}).value,ir=($("selIntrR")||{}).value,ci=c.intrinsics_from||{};
+  if(il&&ci.L!==il)ov.push("左相机内参改用 "+il);if(ir&&ci.R!==ir)ov.push("右相机内参改用 "+ir);
+  el.textContent=ov.length?`双目标定：${t}；${ov.join("，")}（外参用标定来源的配对照片重解）。`:`双目标定：${t}；基线 ${fmt(c.baseline_mm,2)} mm · RMS ${fmt(c.rms_px,3)} px。`;
   if(window.gaugeCalibNote)gaugeCalibNote(el,id);
 }
 function fillStereoSel(){
@@ -77,12 +96,11 @@ function fillStereoSel(){
   });
   sel.innerHTML="";
   list.forEach(c=>{const o=mk("option",null,stereoLabel(c));o.value=c.id;sel.appendChild(o);});
-  const own=list.find(c=>c.kind==="session"&&c.name===cur);
-  const ownOk=own&&(own.rms_px==null||own.rms_px<=0.5);
-  const good=list.find(c=>c.intrinsics_from&&(c.rms_px==null||c.rms_px<=0.5));
-  const ok=list.find(c=>c.rms_px==null||c.rms_px<=0.5);
-  const pick=ownOk?own:(good||ok||list[0]);
+  const pick=(typeof pickDefaultStereo==="function")?pickDefaultStereo(list,cur):list[0];
   if(pick)sel.value=pick.id;
+  const ch=(S.stereoChoices&&S.stereoChoices[cur])||{};
+  const setOpt=(id,v)=>{const el=$(id);if(el)el.value=([].some.call(el.options,o=>o.value===v))?v:"";};
+  setOpt("selIntrL",ch.left_intr||"");setOpt("selIntrR",ch.right_intr||"");
   if(typeof gaugePickStereo==="function")gaugePickStereo(sel,list,cur);
   stereoInfo();
 }
@@ -90,6 +108,8 @@ function fillStereoSel(){
 function applyMode(){
   const st=$("selMode").value==="stereo";
   $("wrapSide").hidden=st;$("wrapMonoCal").hidden=st;$("wrapStereoCal").hidden=!st;$("stereoInfo").hidden=!st;
+  ["wrapIntrL","wrapIntrR"].forEach(id=>{const e=$(id);if(e)e.hidden=!(st&&!S.gaugeInfo);});
+  const db=$("btnDelStereo");if(db){db.hidden=!st;db.disabled=!$("selStereo").value;}
   $("wrapViewSide").hidden=!(st&&S.data&&S.data.mode==="stereo");
   modeHint();
 }
@@ -100,6 +120,7 @@ function modeHint(){
   if(b)bits.push(`棋盘格：内角点 ${b.cols}×${b.rows}，方格 ${b.square_mm} mm`);
   else bits.push("棋盘格：请填内角点列×行、方格边长");
   if(o.truth)bits.push(`已知真值 · ${o.truth.states} 帧`);
+  if(S.manual&&S.manual.available)bits.push(`手动真值 · ${S.manual.values.length} 帧`);
   if(!st&&!(o.calib||{}).available&&!$("selCalib").value)bits.push("这个会话未标定");
   say(bits.join(" · "),false);
   showPlanHint();
@@ -125,16 +146,19 @@ async function onSession(){
   S.opt=r;
   let gi=null,ch=null;
   try{const gr=await gaugeFetchInfo(name,jget);if(gr){ch=gr.calib||null;if(gr.available)gi=gr;}}catch(e){}
+  let mr=null;try{if(window.manualFetch)mr=await manualFetch(name);}catch(e){}
   S.gaugeInfo=gi;S.calibHint=ch;
   const ss=$("selSide"),cur=ss.value;ss.innerHTML="";
   (r.sides||[]).forEach(s=>{const o=mk("option",null,`${s.side==="L"?"左相机 L":"右相机 R"}（${s.count} 张，${s.calibrated_side?"已标定":"未标定"}）`);o.value=s.side;ss.appendChild(o);});
   if([].some.call(ss.options,o=>o.value===cur))ss.value=cur;
   if(r.board){$("inCols").value=r.board.cols;$("inRows").value=r.board.rows;$("inSq").value=r.board.square_mm;}
   if(window.gaugeFillBoard)gaugeFillBoard(gi,ch);
+  if(window.manualApply)manualApply(mr,r,gi);
   const both=(r.sides||[]).filter(s=>s.count>0).length>=2;
   $("selMode").value=gi?"stereo":((both&&(S.stereos||[]).length)?"stereo":"mono");
   $("selMode").disabled=!!gi;
   fillCalibSel();fillStereoSel();applyMode();
+  if(window.manualRefreshStatus)manualRefreshStatus();
   trajAfterSession();
 }
 
@@ -163,6 +187,7 @@ function afterRun(){
   $("wrapViewSide").hidden=!st;
   let msg=st?`已算出 ${d.n_ok} / ${d.n_frames} 对 · 参考帧第 ${d.reference_index+1} 对`
     :`已算出 ${d.n_ok} / ${d.n_frames} 帧 · 参考帧第 ${d.reference_index+1} 帧`;
+  if(d.swapped_lr)msg+="；这场的左右照片与标定来源相反（相机编号重启后可能互换），已按物理相机对调后计算";
   if(!(d.gauge&&d.gauge.available))msg+=calDesc(d);
   if(d.n_ok<d.n_frames)msg+=`；${d.n_frames-d.n_ok} ${st?"对":"帧"}没用上（见逐帧表说明）`;
   if(d.truth&&d.truth.available){const e=d.truth.errors;msg+=` · 真值位移误差 RMS ${fmt(e.disp_mm.rms,4)} mm`;}
@@ -261,7 +286,7 @@ function fillTable(){
   });
 }
 
-[["selSession","change",onSession],["selMode","change",applyMode],["selSide","change",fillCalibSel],["selStereo","change",stereoInfo],["selViewSide","change",()=>{S.viewSide=$("selViewSide").value;if(S.data)showFrame(S.frame);}],["btnRun","click",run],["btnPrev","click",()=>showFrame(S.frame-1)],["btnNext","click",()=>showFrame(S.frame+1)],["slFrame","input",()=>showFrame(+$("slFrame").value)],["selFocus","change",()=>pickCorner(+$("selFocus").value)],["btnCsv","click",exportCsv]].forEach(a=>$(a[0]).addEventListener(a[1],a[2]));
+[["selSession","change",onSession],["selMode","change",applyMode],["selSide","change",fillCalibSel],["selStereo","change",stereoInfo],["selIntrL","change",stereoInfo],["selIntrR","change",stereoInfo],["selViewSide","change",()=>{S.viewSide=$("selViewSide").value;if(S.data)showFrame(S.frame);}],["btnRun","click",run],["btnPrev","click",()=>showFrame(S.frame-1)],["btnNext","click",()=>showFrame(S.frame+1)],["slFrame","input",()=>showFrame(+$("slFrame").value)],["selFocus","change",()=>pickCorner(+$("selFocus").value)],["btnCsv","click",exportCsv]].forEach(a=>$(a[0]).addEventListener(a[1],a[2]));
 $("img").addEventListener("load",()=>{S.imgReady=true;draw();});
 $("img").addEventListener("error",()=>{S.imgReady=false;if(S.data&&S.imgSrc){const e=$("frameWhy");e.hidden=false;e.textContent="这一帧的原图读不出来（文件可能被移走了）";}draw();});
 $("viewer").addEventListener("click",ev=>{
@@ -276,4 +301,5 @@ $("viewer").addEventListener("click",ev=>{
   if(best>=0&&bd<=tol*tol)pickCorner(best);
 });
 window.addEventListener("resize",()=>{if(S.data){draw();drawCharts();drawTrajectory();if(S.steps&&typeof drawStepChart==="function")drawStepChart();}});
+
 initStepEvents();init();

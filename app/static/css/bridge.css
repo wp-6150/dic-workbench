@@ -4,29 +4,30 @@
    只作用于 .br-*（以及 #bridge-lb 灯箱），不改工作台其它页面。
    ========================================================================== */
 
-/* ---- 挠度对比表单：上面两行两列等宽，下面六项等宽；标签定高、控件定高，横竖都对齐 ---- */
-.br-form { display: flex; flex-direction: column; gap: var(--sp-3); }
-.br-form-grid { display: grid; gap: var(--sp-3) var(--sp-4); align-items: end; }
-.br-form-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.br-form-bot { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.br-form .field { min-width: 0; gap: var(--gap-inline); }
-.br-form .br-f-label {
-  display: block; height: 20px; line-height: 20px;
-  font-size: var(--fs-11); font-weight: var(--fw-normal); color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+/* ---- 挠度对比操作区：与采集台轨迹追踪页同一套（标签在左、紧凑一行、控件 30px 高） ---- */
+.br-form { display: flex; flex-direction: column; gap: var(--sp-2); }
+.br-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.br-form .br-f { display: flex; align-items: center; gap: var(--sp-1); margin: 0; white-space: nowrap; min-width: 0; flex: 0 0 auto; }
+.br-form .br-f > span { font-size: var(--fs-11); color: var(--muted); flex: 0 0 auto; }
 .br-form .input {
-  width: 100%; height: var(--h-input); padding: 0 var(--sp-3);
+  width: auto; height: var(--h-btn-sm); padding: 0 var(--sp-2);
   border-radius: var(--r-2); background: var(--paper); border: 1px solid var(--line-strong);
-  font-size: var(--fs-13); color: var(--ink);
+  font-size: var(--fs-12); color: var(--ink);
 }
-.br-form select.input { padding-right: var(--sp-2); text-overflow: ellipsis; }
-.br-form .input:focus { border-color: var(--accent); }
-@media (max-width: 1180px) {
-  .br-form-bot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.br-form select.input { max-width: 560px; text-overflow: ellipsis; }
+.br-form input[type="number"].input { width: 76px; }
+.br-form .input:focus { border-color: var(--accent); box-shadow: 0 0 0 var(--bw-3) var(--accent-soft); }
+.br-calib-info { margin: 0; font-size: var(--fs-11); line-height: 1.5; color: var(--muted); }
+/* 操作卡：卡片头、控件、表格密度与采集台轨迹追踪页一致 */
+.br-op > .card-h { gap: var(--sp-2); padding: 7px 12px; border-radius: var(--r-3) var(--r-3) 0 0; background: var(--panel-2); }
+.br-op > .card-h .secn { flex: 0 0 auto; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: var(--panel-3); color: var(--muted); font-size: 11px; font-weight: 700; }
+.br-op > .card-h h2 { font-size: var(--fs-11); font-weight: 650; color: var(--ink-2); letter-spacing: .01em; }
+.br-op > .card-b { padding: 10px 12px; }
+.br-op .tbl { font-size: var(--fs-11); }
+.br-op .tbl th, .br-op .tbl td { padding: 4px 8px; vertical-align: middle; }
+.br-op .btn { height: var(--h-btn-sm); padding: 0 12px; font-size: var(--fs-12); font-weight: 600; }
 @media (max-width: 700px) {
-  .br-form-top, .br-form-bot { grid-template-columns: 1fr; }
+  .br-form select.input { max-width: 100%; }
 }
 
 .br-result {

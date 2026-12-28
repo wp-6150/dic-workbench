@@ -65,9 +65,9 @@ def test_binding():
           sess.get("20261224T172349_R0L2", {}).get("column") == "G"
           and sess.get("20261224T172349_R0L2", {}).get("values", [None])[0] == -2.026)
     rec = b.get("calib_recipe") or {}
-    check("标定来源配方绑定：左 20261216Tzuo / 右 20261216Tyou / 配对 20261224T171026_R0L2",
+    check("标定来源配方绑定：左 20261216Tzuo / 右 20261216Tyou / 配对 20261224T1710shuang",
           rec.get("left_session") == "20261216Tzuo" and rec.get("right_session") == "20261216Tyou"
-          and rec.get("pair_session") == "20261224T171026_R0L2", rec)
+          and rec.get("pair_session") == "20261224T1710shuang", rec)
     cal = b.get("calib") or {}
     check("绑定到最新合成双目结果（产物/双目-*）",
           bool(cal.get("product")) and str(cal.get("product")).startswith("双目-")
@@ -76,7 +76,7 @@ def test_binding():
     check("6 个拍摄会话 + 配对照片会话都绑定同一组标定来源",
           all(isinstance(cb.get(s), dict) and cb[s].get("left_session") == "20261216Tzuo"
               and cb[s].get("right_session") == "20261216Tyou"
-              and cb[s].get("pair_session") == "20261224T171026_R0L2" for s in list(sess) + ["20261224T171026_R0L2"]),
+              and cb[s].get("pair_session") == "20261224T1710shuang" for s in list(sess) + ["20261224T1710shuang"]),
           sorted(cb))
 
 
@@ -129,14 +129,14 @@ def test_api():
     check("GET info：172558 绑定到 H 列 5*5 5mm", j.get("available") is True
           and j.get("binding", {}).get("column") == "H" and j.get("binding", {}).get("square_mm") == 5.0,
           j.get("binding", {}).get("note"))
-    r = c.get("/api/traj/gauge?session=20261224T171026_R0L2")
+    r = c.get("/api/traj/gauge?session=20261224T1710shuang")
     j = r.get_json() or {}
     check("GET info：未绑定千分表的会话 available=false", j.get("available") is False)
-    check("配对照片会话 171026 也带出绑定的合成双目结果",
+    check("配对照片会话 1710shuang 也带出绑定的合成双目结果",
           (j.get("calib") or {}).get("available") is True
           and (j.get("calib") or {}).get("recipe", {}).get("left_session") == "20261216Tzuo",
           (j.get("calib") or {}).get("product"))
-    r = c.get("/api/traj/gauge/calib?session=20261224T171026_R0L2")
+    r = c.get("/api/traj/gauge/calib?session=20261224T1710shuang")
     j = r.get_json() or {}
     check("GET /api/traj/gauge/calib 返回 左/右/配对 与产品 id",
           j.get("available") is True and j.get("recipe", {}).get("right_session") == "20261216Tyou"
@@ -159,10 +159,10 @@ def test_real():
         check("%s 真实对照 9/9 帧三角化成功" % sid, res["n_ok"] == 9 and s["n_ok"] == 9, res["n_ok"])
         check("%s 重投影中位数 ≤ 质量闸（max(1.2, 4×双目RMS)）" % sid,
               q["rms_median_px"] <= q.get("limit_px", 1.2), (q["rms_median_px"], q.get("limit_px")))
-        check("%s 使用绑定的合成双目结果（左 20261216Tzuo / 右 20261216Tyou / 配对 171026）" % sid,
+        check("%s 使用绑定的合成双目结果（左 20261216Tzuo / 右 20261216Tyou / 配对 1710shuang）" % sid,
               m["kind"] == "product" and str(m.get("resolved_from") or "").startswith("双目-")
               and m.get("left_session") == "20261216Tzuo" and m.get("right_session") == "20261216Tyou"
-              and m.get("pair_session") == "20261224T171026_R0L2",
+              and m.get("pair_session") == "20261224T1710shuang",
               (m["kind"], m.get("resolved_from")))
         if e["cols"] == 4:
             check("%s 5mm 靶：最大|差值| < 0.07 mm，平均相对误差 < 2%%" % sid,

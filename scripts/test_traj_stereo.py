@@ -185,6 +185,27 @@ def main() -> int:
             blocked = "对不上" in str(e) or "全部" in str(e)
         check("s6 外参错（T=0）时左右角点对不上，全部帧被拒并报中文原因", blocked)
 
+        # 两台同型号相机重启后编号互换 → raw/left 与 raw/right 的照片与标定相反：要自动按物理相机对调
+        d_sw, _t_sw, _c_sw, _cr = make_stereo_session(tmp, name="synth_swapped", n_frames=5)
+        for i in range(1, 6):
+            pl, pr = d_sw / "raw" / "left" / ("P%04d_L.png" % i), d_sw / "raw" / "right" / ("P%04d_R.png" % i)
+            bl, br = pl.read_bytes(), pr.read_bytes()
+            pl.write_bytes(br); pr.write_bytes(bl)
+        r_sw = traj_stereo.run_stereo_tracking(d_sw, cols, rows, SYN_SQ_MM)
+        same = all(np.allclose(a["center_disp_mm"], b["center_disp_mm"], atol=2e-3)
+                   for a, b in zip(res["frames"], r_sw["frames"]))
+        check("s6b 左右照片与标定相反时自动对调：5/5 对成功、swapped_lr=true、位移与正常场一致",
+              r_sw.get("swapped_lr") is True and r_sw["n_ok"] == 5
+              and max(f["reproj_rms_px"] for f in r_sw["frames"]) <= 0.5 and same
+              and r_sw["frames"][0]["file"].startswith("raw/right/"),
+              (r_sw.get("swapped_lr"), r_sw["n_ok"], max(f["reproj_rms_px"] for f in r_sw["frames"]), same))
+        cli = traj_core._cli()
+        g0 = cli.imread_gray(str(d / "raw" / "left" / "P0001_L.png"))
+        a0 = cli.detect_corners(g0, (cols, rows), "auto")[0]
+        b0 = traj_core.detect_corners_rescue(g0, (cols, rows))[0]
+        check("s6c 能直接认出时，带 CLAHE 兜底的检出与标定同一套结果一致（不改变原有帧）",
+              a0 is not None and b0 is not None and np.allclose(np.asarray(a0), np.asarray(b0)))
+
         # ---------- 接口 ----------
         from flask import Flask
         import process_api as pa

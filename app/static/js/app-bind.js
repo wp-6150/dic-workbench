@@ -2,7 +2,10 @@
 
 /* ============================================================ 事件 */
 function bind() {
-  $$('.nav-i').forEach(el => el.onclick = () => { location.hash = '#' + el.dataset.v; });
+  /* 带 data-v 的是工作台内部视图；带 data-ext 的是采集台里的独立页面（数据处理 / 轨迹追踪），
+     点一下先确保采集台在跑，再打开那一页；纯链接（挠度对比 -> /bridge）交给浏览器自己跳。 */
+  $$('.nav-i[data-v]').forEach(el => el.onclick = () => { location.hash = '#' + el.dataset.v; });
+  $$('.nav-i[data-ext]').forEach(el => el.onclick = () => { if (window.openCapturePage) window.openCapturePage(el.dataset.ext); });
 
   _el('#theme-btn').onclick = () => {
     const cur = document.documentElement.getAttribute('data-theme');

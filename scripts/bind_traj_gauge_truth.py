@@ -5,7 +5,7 @@
   第 1~3 列 → 12*9 3mm 标定板（内角点 11×8=88 个，方格 3 mm）
   第 4~6 列 → 5*5 5mm 标定靶（内角点 4×4=16 个，方格 5 mm）
 同时把这 6 个拍摄会话的双目标定来源也绑定进来：左目内参 20261216Tzuo、右目内参 20261216Tyou、
-配对照片 20261224T171026_R0L2，以及用这三者合成的最新双目结果（产物/双目-*）。
+配对照片 20261224T1710shuang，以及用这三者合成的最新双目结果（产物/双目-*）。
 写到 data/traj_gauge_binding.json。表头重复/写错时，按“时间顺序 + 照片对数”认到还没绑定的下一次会话，
 并在 corrections 里记一笔（本表最后一列表头写成了 172349，实际是 172558）。
 
@@ -33,7 +33,7 @@ DEFAULT_XLSX = Path(r"C:\Users\admin\Desktop\千分表测量数据_2026.12.24.xl
 DEFAULT_OUT = ROOT / "data" / "traj_gauge_binding.json"
 DEFAULT_LEFT = "20261216Tzuo"
 DEFAULT_RIGHT = "20261216Tyou"
-DEFAULT_PAIR = "20261224T171026_R0L2"
+DEFAULT_PAIR = "20261224T1710shuang"
 RUNS = ROOT / "数据" / "runs"
 PRODUCTS = ROOT / "产物"
 GROUPS = [

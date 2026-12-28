@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from rt_paths import DATA_RUNS, CALIB_DIR, PRODUCTS  # noqa: E402  （打包后指向 exe 旁边，不指向临时目录）
 import session_purpose as _purpose  # noqa: E402  会话用途（标定/轨迹追踪/挠度测定）标注的唯一出处
+import stereo_assign                # noqa: E402  四个双目会话按时间分配 / 拍照时选的内外参来源
 
 # 数据目录：与采集页启动日志里打印的那个一致
 DATA_ROOT = DATA_RUNS.resolve()
@@ -268,6 +269,7 @@ def _session_card(d: Path) -> dict:
     if sj.get("board"):                          # 拍照页手填的那组最权威（标定就是照它算的）
         card["board"] = sj["board"]
         card["board_source"] = "session.json"
+    card.update(stereo_assign.session_card(d.name))   # 分配到的双目会话 / 内外参来源（拍照时选的优先）
     card["entries"] = _entries_of(card["grade"])  # 档位定下来之后才谈得上挡不挡入口
     card["gate"] = _gate_of(card["grade"])        # 挡归挡，页面确认一次仍然能放行
     return card
@@ -1307,11 +1309,13 @@ def api_stereo_from_mono():
     # 每个候选都真解一次，取 RMS 最小的那份。RMS 小 = "两侧同一瞬间拍的"这个前提站得住；
     # 配错的（照片不是同一次快门）会解出几十上百像素的 RMS，那时候宁可换候选或报错，也不给假基线。
     # D42：两侧角点一律从配对会话现场重检 —— 只借内参，不借角点。
+    from side_map import swapped_for_calib
     best, notes2 = None, []
     for d in cands:
         det = {}
+        sw = swapped_for_calib(d, mL.get("camera_index"))
         for side in ("L", "R"):
-            folder = _raw_dir(d, side)
+            folder = _raw_dir(d, ("R" if sw else "L") if side == "L" else ("L" if sw else "R"))
             # 先探 3 张：这一侧基本检不出角点就先跳过，别为它白等一分钟（结果进缓存，后面还会复用）
             probe, _, _ = _detect_on(folder, pattern, 3)
             if len(probe) < 2:
@@ -1343,7 +1347,7 @@ def api_stereo_from_mono():
         T = np.asarray(T).reshape(3)
         R = np.asarray(R)
         rms = float(s_rms)
-        cand = {"d": d, "keys": keys, "det": det, "R": R, "T": T, "rms": rms,
+        cand = {"d": d, "keys": keys, "det": det, "R": R, "T": T, "rms": rms, "sw": sw,
                 "baseline": float(np.linalg.norm(T)),
                 "per_pair": _pair_errors(keys, objs, imgL, imgR, KL, DL, KR, DR, R, T),
                 "note": "%s：左右两侧均现场重检角点，配对 %d 对，双目 RMS %.3f px"
@@ -1359,7 +1363,7 @@ def api_stereo_from_mono():
                                              "角点已现场重检、只借内参；仍超阈值查配对同时性/板子相机是否动过/"
                                              "内参画幅镜头是否一致。\n%s"
                                              % (best["rms"], MAX_STEREO_RMS, "\n".join(notes2 + notes))})
-    chosen, keys, det = best["d"], best["keys"], best["det"]
+    chosen, keys, det, sw = best["d"], best["keys"], best["det"], best["sw"]
     R, T, s_rms = best["R"], best["T"], best["rms"]
     baseline, per_pair, probe_note = best["baseline"], best["per_pair"], best["note"]
 
@@ -1393,7 +1397,8 @@ def api_stereo_from_mono():
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source": {
             "session": str(chosen), "left_session": dL.name, "right_session": dR.name,
-            "left_dir": str(_raw_dir(chosen, "L") or ""), "right_dir": str(_raw_dir(chosen, "R") or ""),
+            "left_dir": str(_raw_dir(chosen, "R" if sw else "L") or ""), "right_dir": str(_raw_dir(chosen, "L" if sw else "R") or ""),
+            "swapped_lr": bool(sw),
             "excluded": [], "pairing": "按 pair_key 配对（左右角点均在 %s 现场重检；只借两次单目内参）" % chosen.name,
             "side_mode": "stereo",
             "camera_index": {"L": mL.get("camera_index"), "R": mR.get("camera_index")},
@@ -1419,7 +1424,7 @@ def api_stereo_from_mono():
         "frames": frames,
         "quality": {"side_mode": "stereo", "used_frames": len(frames), "used_pairs": len(keys),
                     "intrinsics_from": {"L": dL.name, "R": dR.name}, "pairs_from": chosen.name,
-                    "corners_from": chosen.name, "corners_reused": False},
+                    "corners_from": chosen.name, "corners_reused": False, "swapped_lr": bool(sw)},
     }
     out = OUT_BASE / ("双目-%s-%s-%s" % (dL.name, dR.name, datetime.now().strftime("%Y%m%d-%H%M%S")))
     out.mkdir(parents=True, exist_ok=True)

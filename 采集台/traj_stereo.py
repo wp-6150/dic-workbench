@@ -80,7 +80,7 @@ def order_right_by_stereo(raw_r, l_ordered, cols, rows, geo):
     return best
 
 
-def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=None, progress=None):
+def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=None, progress=None, over=None):
     """双目棋盘格角点轨迹追踪（左右同时拍的一对对照片 → 相机系三维轨迹，单位 mm）。
 
     返回 {ok, mode:"stereo", session, side:"both", cols, rows, square_mm, n_corners, n_frames, n_ok,
@@ -95,6 +95,15 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
     d = tc.resolve_session(session)
     cols, rows, square_mm = tc.norm_board_args(cols, rows, square_mm, max_frames)
     cal = tc.load_calib(d) if calib is None else calib
+    if isinstance(over, dict):
+        li = str(over.get("mono_left_session") or "").strip()
+        ri = str(over.get("mono_right_session") or "").strip()
+        if li or ri:
+            import traj_calib
+            cal2, _ovnote = traj_calib.overlay_intrinsics_for_run(d.name, cal, li, ri, cols, rows, square_mm)
+            if isinstance(cal, dict) and isinstance(cal2.get("quality"), dict):
+                cal["quality"] = dict(cal2["quality"])
+            cal = cal2
     geo = stereo_from_calib(cal)
     csz = cal.get("image_size") if isinstance(cal, dict) else None
     if isinstance(csz, (list, tuple)) and len(csz) == 2:
@@ -125,6 +134,18 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
     frames, poses = [], []
     prev_corners = prev2_corners = None
     prev_index = -99
+    swapped = None          # None = 还没判；False = 左照左/右照右；True = 照片与标定相反，已按物理相机对调
+
+    def _probe(raw_a, raw_b, shape):
+        """按「左图 = raw_a、右图 = raw_b」试一对，返回 (重投影 RMS, 左目定序角点, best) 或 None。"""
+        o, _j, _f = tc.order_corners(raw_a, cols, rows, None, None, False, tc.max_jump_px(shape))
+        if o is None:
+            return None
+        b = order_right_by_stereo(raw_b, o.astype(np.float64), cols, rows, geo)
+        if b is None:
+            return None
+        return (float(b["rms"]), o, b)
+
     for idx, (key, lp, rp) in enumerate(pairs):
         lpath, rpath = Path(lp), Path(rp)
         item = {"index": idx, "pair": key,
@@ -144,13 +165,30 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
             if cw and ch and ((cw, ch) != (gl.shape[1], gl.shape[0]) or (cw, ch) != (gr.shape[1], gr.shape[0])):
                 raise ValueError("标定结果的分辨率 %d×%d 与照片 %d×%d / %d×%d 不一致：请选同一台相机、同一分辨率下标定的结果"
                                  % (cw, ch, gl.shape[1], gl.shape[0], gr.shape[1], gr.shape[0]))
-            raw_l, meth_l = cli.detect_corners(gl, (cols, rows), "auto")
-            raw_r, meth_r = cli.detect_corners(gr, (cols, rows), "auto")
+            raw_l, meth_l = tc.detect_corners_rescue(gl, (cols, rows))
+            raw_r, meth_r = tc.detect_corners_rescue(gr, (cols, rows))
             if raw_l is None or len(raw_l) != n:
                 item["why"] = tc.detect_why(cols, rows, "左图")
             elif raw_r is None or len(raw_r) != n:
                 item["why"] = tc.detect_why(cols, rows, "右图")
             else:
+                # 两台同型号相机重启后编号可能互换 → raw/left 里装的可能是标定里的「右相机」。
+                # 第一对同时试「直连」和「对调」：直连能过质量闸就按直连，过不了而对调能过就整场对调。
+                if swapped is None:
+                    p1 = _probe(raw_l, raw_r, gl.shape)
+                    p2 = _probe(raw_r, raw_l, gl.shape)
+                    if p1 is not None and p1[0] <= thr:
+                        swapped = False
+                    elif p2 is not None and p2[0] <= thr:
+                        swapped = True
+                    elif p1 is not None or p2 is not None:
+                        swapped = False
+                if swapped:
+                    gl, gr = gr, gl
+                    raw_l, raw_r = raw_r, raw_l
+                    meth_l, meth_r = meth_r, meth_l
+                    lpath, rpath = rpath, lpath
+                    item["file"], item["file_r"] = item["file_r"], item["file"]
                 max_jump = tc.max_jump_px(gl.shape)
                 dev_l, outs_l, _ = cli.corner_geometry_check(raw_l, cols, rows)
                 dev_r, outs_r, _ = cli.corner_geometry_check(raw_r, cols, rows)
@@ -221,6 +259,7 @@ def run_stereo_tracking(session, cols, rows, square_mm, calib=None, max_frames=N
         "reference_index": ref["frame"]["index"],
         "reference_file": ref["frame"]["file"],
         "reference_file_r": ref["frame"]["file_r"],
+        "swapped_lr": bool(swapped),
         "calib": {
             "mode": "stereo",
             "L": {"fx": geo["L"]["fx"], "fy": geo["L"]["fy"], "cx": geo["L"]["cx"], "cy": geo["L"]["cy"],

@@ -24,6 +24,11 @@ def page_index():
     return _page("index.html")
 
 
+def page_bridge():
+    """挠度对比独立页（实验五的工具本体，不用进工作台实验页里找）。"""
+    return _page("bridge.html")
+
+
 def favicon():
     p = os.path.join(STATIC, "favicon.ico")
     if os.path.exists(p):
@@ -44,5 +49,6 @@ async def _404(request: Request, exc):
 def register(app) -> None:
     """把本模块的接口挂到 app 上 —— server.py 里只调用一次。"""
     app.get("/")(page_index)
+    app.get("/bridge")(page_bridge)
     app.get("/favicon.ico")(favicon)
     app.exception_handler(404)(_404)

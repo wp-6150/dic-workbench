@@ -38,7 +38,9 @@ def session_stamp(d: Path) -> str:
         sj = (d / "session.json").stat()
         raw = d / "raw"
         n = sum(1 for p in raw.rglob("*") if p.is_file()) if raw.is_dir() else 0
-        return "%d:%d:%d" % (int(sj.st_mtime), sj.st_size, n)
+        cp = d / "calib" / "calibration.json"
+        cs = cp.stat() if cp.is_file() else None
+        return "%d:%d:%d:%d:%d" % (int(sj.st_mtime), sj.st_size, n, int(cs.st_mtime) if cs else 0, cs.st_size if cs else 0)
     except Exception:
         return ""
 

@@ -164,38 +164,9 @@ def _stamp(name):
 
 
 def _known_boards(root, calib):
-    """runs 目录里所有 calibration.json 的 board 规格（去重），外加标定自己带的 board。"""
-    import json
-    specs = []
-    seen = set()
-
-    def add(c, r, q):
-        try:
-            c, r, q = int(c), int(r), float(q)
-        except (TypeError, ValueError):
-            return
-        if c < 3 or r < 3 or q <= 0:
-            return
-        key = (c, r, round(q, 4))
-        if key not in seen:
-            seen.add(key)
-            specs.append(key)
-
-    add((calib.get('board') or {}).get('cols'), (calib.get('board') or {}).get('rows'), (calib.get('board') or {}).get('square_mm'))
-    try:
-        files = sorted(Path(root).glob('*/calib/calibration.json'))
-    except Exception:
-        files = []
-    for p in files:
-        try:
-            j = json.loads(p.read_text(encoding='utf-8'))
-            b = j.get('board') or {}
-            add(b.get('cols'), b.get('rows'), b.get('square_mm'))
-        except Exception:
-            continue
-    # 物理尺寸大的板排前面（条件好、解出的外参可信）
-    specs.sort(key=lambda s: -((s[0] - 1) * s[2]))
-    return specs
+    """runs 目录里所有能读到的棋盘格规格（去重）。实现放在 bridge_boards.py（本文件有 20 KB 闸）。"""
+    from bridge_boards import known_boards
+    return known_boards(root, calib)
 
 
 def _quick_better(a, b, b0):

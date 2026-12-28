@@ -313,7 +313,7 @@ def api_run():
         try:
             cal, meta = _resolve_stereo_calib(body.get("stereo_id"), d)
             res = traj_stereo.run_stereo_tracking(d, body.get("cols"), body.get("rows"), body.get("square_mm"),
-                                                  calib=cal, max_frames=body.get("max_frames"))
+                                                  calib=cal, max_frames=body.get("max_frames"), over=body)
         except ValueError as e:
             return _err(str(e))
         except Exception as e:

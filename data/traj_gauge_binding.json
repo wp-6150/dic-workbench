@@ -2,96 +2,96 @@
  "schema": "dic-traj-gauge-truth/1",
  "ok": true,
  "source": "千分表测量数据_2026.12.24.xlsx",
- "generated_at": "2026-12-24 22:36:24",
+ "generated_at": "2026-12-27 16:12:38",
  "calib_session": "20261216Tzuo",
  "calib_recipe": {
   "left_session": "20261216Tzuo",
   "right_session": "20261216Tyou",
-  "pair_session": "20261224T171026_R0L2"
+  "pair_session": "20261224T1710shuang"
  },
  "calib": {
   "left_session": "20261216Tzuo",
   "right_session": "20261216Tyou",
-  "pair_session": "20261224T171026_R0L2",
-  "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-  "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+  "pair_session": "20261224T1710shuang",
+  "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+  "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
   "baseline_mm": 170.47014635114996,
   "rms_px": 1.2958434455546806,
-  "created_at": "2026-12-24 22:31:21"
+  "created_at": "2026-12-27 16:12:17"
  },
  "calib_bindings": {
   "20261224T171456_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
   "20261224T171651_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
   "20261224T171917_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
   "20261224T172152_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
   "20261224T172349_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
   "20261224T172558_R0L2": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   },
-  "20261224T171026_R0L2": {
+  "20261224T1710shuang": {
    "left_session": "20261216Tzuo",
    "right_session": "20261216Tyou",
-   "pair_session": "20261224T171026_R0L2",
-   "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+   "pair_session": "20261224T1710shuang",
+   "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+   "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
    "baseline_mm": 170.47014635114996,
    "rms_px": 1.2958434455546806,
-   "created_at": "2026-12-24 22:31:21"
+   "created_at": "2026-12-27 16:12:17"
   }
  },
- "note": "轨迹追踪 · 千分表真值（与实验五挠度对比、平板追踪 truth.json 分开）：Excel 每一列读数按行序钉到该会话现存照片对的先后顺序；照片编号跳号不影响。标定来源绑定：左目内参 20261216Tzuo / 右目内参 20261216Tyou / 配对照片 20261224T171026_R0L2。",
+ "note": "轨迹追踪 · 千分表真值（与实验五挠度对比、平板追踪 truth.json 分开）：Excel 每一列读数按行序钉到该会话现存照片对的先后顺序；照片编号跳号不影响。标定来源绑定：左目内参 20261216Tzuo / 右目内参 20261216Tyou / 配对照片 20261224T1710shuang。",
  "groups": [
   {
    "key": "board_12x9_3mm",
@@ -214,12 +214,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   },
   "20261224T171651_R0L2": {
@@ -319,12 +319,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   },
   "20261224T171917_R0L2": {
@@ -424,12 +424,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   },
   "20261224T172152_R0L2": {
@@ -529,12 +529,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   },
   "20261224T172349_R0L2": {
@@ -634,12 +634,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   },
   "20261224T172558_R0L2": {
@@ -739,12 +739,12 @@
    "calib": {
     "left_session": "20261216Tzuo",
     "right_session": "20261216Tyou",
-    "pair_session": "20261224T171026_R0L2",
-    "product": "双目-20261216Tzuo-20261216Tyou-20261224-223121",
-    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261224-223121",
+    "pair_session": "20261224T1710shuang",
+    "product": "双目-20261216Tzuo-20261216Tyou-20261227-161217",
+    "product_id": "product:双目-20261216Tzuo-20261216Tyou-20261227-161217",
     "baseline_mm": 170.47014635114996,
     "rms_px": 1.2958434455546806,
-    "created_at": "2026-12-24 22:31:21"
+    "created_at": "2026-12-27 16:12:17"
    }
   }
  },

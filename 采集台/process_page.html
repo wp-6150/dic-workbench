@@ -14,7 +14,9 @@
   <button id="btnImport" title="展开/收起：把任意一个照片文件夹当成一台相机来标定">导入文件夹</button>
   <span class="tag" id="engine" title="标定用的是启动本程序的 Python，不另起进程">引擎</span>
   <span class="sp"></span>
-  <a class="link" href="/">← 回到拍照页</a>
+  <a class="link" href="/">拍照</a>
+  <a class="link" href="/trajectory">轨迹追踪</a>
+  <a class="link" href="http://127.0.0.1:8770/bridge" target="_blank" rel="noopener">挠度对比 ↗</a>
 </header>
 
 <!-- ① 核心算法流水线：五步算法节点（编号 1–5 固定连续），每步写清输入什么、输出什么，当前那一步高亮 -->
@@ -387,6 +389,8 @@ function renderStage(){
                     + (state.mode === 'merged' ? ' · 合成双目（借内参求外参）' : '');
   else phase = '第 ' + cur + ' / 5 步 · ' + NAMES[cur - 1];
   $('stPhase').textContent = phase;
+  const bp = state.mode === 'session' && !state.busy && !state.failNote ? sessBorrowPhase(state.cur) : '';
+  if(bp) $('stPhase').textContent = bp;
 
   /* ① 选会话：会话名 / 张数 / 棋盘格 */
   const q = (cal && cal.quality) || {};
@@ -483,8 +487,10 @@ function applyLayout(){
   $('midCard').hidden = !live;
   $('rightCol').hidden = !live;
   $('progCard').hidden = !state.prog;
-  $('btnRun').disabled = (st === 'idle') || !!state.busy;
-  $('btnRun').title = st === 'idle' ? '先选一个会话' : '';
+  const brw = state.mode === 'session' && state.cur && !state.cur.calibrated && state.cur.stereo_assigned;
+  $('btnRun').disabled = (st === 'idle') || !!state.busy || !!brw;
+  $('btnRun').textContent = brw ? '用分配到的双目标定（不在这里标定）' : '会话内直接标定';
+  $('btnRun').title = brw ? '需要改标定请去对应的双目会话' : (st === 'idle' ? '先选一个会话' : '');
   /* 大图与右栏刚从 display:none 里出来时画布宽度是 0，得重画一次 */
   if(live && lastStage !== 'live'){
     renderCharts();
@@ -713,7 +719,7 @@ async function loadSessions(){
   state.sessions = d.sessions || [];
   const opt = function(s){
     return '<option value="' + esc(s.name) + '">' + esc(s.name_display || s.name) + '　(' + s.left + '/' + s.right
-         + (s.calibrated ? ' · 已标定' : '') + ')</option>';
+         + (s.calibrated ? ' · 已标定' : (s.stereo_assigned ? ' · 用 ' + esc(s.stereo_assigned) : '')) + ')</option>';
   };
   $('sess').innerHTML = state.sessions.length
     ? '<option value="">（先选一个会话）</option>' + state.sessions.map(opt).join('')
@@ -744,9 +750,8 @@ function renderHome(){
   list.innerHTML = ss.length ? ss.map(function(s){
     const on = cur && cur.name === s.name;
     const isCal = !s.purpose || s.purpose === 'calib' || s.purpose === 'other';
-    const tag = isCal
-      ? (s.calibrated ? '<span class="st ok">已标定</span>' : '<span class="st no">未标定</span>')
-      : '<span class="st">' + esc(s.purpose_label || '') + '</span>';
+    const tag = isCal ? sessCalRowTag(s)
+      : '<span class="st">' + esc(s.purpose_label || '') + '</span>' + (s.stereo_assigned && !s.calibrated ? ' ' + sessCalRowTag(s) : '');
     return '<button type="button" class="hm-row' + (on ? ' on' : '') + '" data-open="' + esc(s.name) + '" title="打开会话 ' + esc(s.name) + '">'
       + '<span class="nm">' + esc(s.name_display || s.name) + '</span>'
       + '<span class="ct">' + (s.left || 0) + '/' + (s.right || 0) + '</span>'
@@ -758,9 +763,15 @@ function renderHome(){
     nc.hidden = !cur;
     if(cur){
       const b = boardNow();
-      $('nextText').innerHTML = '当前会话 <b class="mono">' + esc(cur.name) + '</b> · 左 ' + (cur.left || 0) + ' 张 / 右 ' + (cur.right || 0) + ' 张 · 未标定'
-        + (b ? ' · 棋盘格 ' + b.cols + '×' + b.rows + ' @ ' + b.square_mm + ' mm'
-             : ' · <span style="color:var(--warn)">还没填棋盘格参数，先在左边「标定参数」里填</span>');
+      const borrow = cur && !cur.calibrated && cur.stereo_assigned;
+      $('nextText').innerHTML = '当前会话 <b class="mono">' + esc(cur.name) + '</b> · 左 ' + (cur.left || 0) + ' 张 / 右 ' + (cur.right || 0) + ' 张 · '
+        + (cur.calibrated ? '已标定' : (cur.stereo_assigned ? '用 ' + esc(cur.stereo_assigned) + ' 的内外参' : '未标定'))
+        + (borrow ? '' : (b ? ' · 棋盘格 ' + b.cols + '×' + b.rows + ' @ ' + b.square_mm + ' mm'
+             : ' · <span style="color:var(--warn)">还没填棋盘格参数，先在左边「标定参数」里填</span>'));
+      $('nextRun').hidden = !!borrow;
+      const nh = nc.querySelector('.hint');
+      if(nh) nh.textContent = borrow ? '这个会话用分配到的双目会话的内外参，不需要在这里再标定；要算轨迹或挠度请点顶部「轨迹追踪」或「挠度对比」。'
+        : '点一下依次跑「角点检测 → 单目标定 → 双目标定 → 结果落盘」；跑完自动显示结果并记住这个会话，下次打开直接回到上次的结果。';
     }
   }
 }
@@ -778,6 +789,7 @@ function onSess(){
   const s = state.sessions.find(function(x){ return x.name === $('sess').value; });
   state.cur = s || null;
   rememberSession(s ? s.name : '');      /* 记住这次打开的会话，下次进来自动回到这里 */
+  fillMergeSelects();
   $('img').style.display = 'none'; $('cv').width = 0; $('cv').height = 0;
   $('frameInfo').textContent = '左边选一张照片';
   renderFrames(); renderStats(null); renderCharts(); renderHigh();
@@ -787,7 +799,7 @@ function onSess(){
     syncBoardPanel(); renderHome(); renderStage(); return;
   }
   $('sessInfo').innerHTML = gradeTag(s) + '左 ' + s.left + ' 张 / 右 ' + s.right + ' 张　'
-    + (s.calibrated ? '<span class="tag ok">已标定</span> ' + esc(s.mode || '') : '<span class="tag">未标定</span>')
+    + (s.calibrated ? '<span class="tag ok">已标定</span> ' + esc(s.mode || '') : sessCalTag(s) + sessCalLine(s))
     + (s.shot_mode && s.shot_mode !== 'both'
         ? '　<span class="tag">拍照模式 ' + esc(s.shot_mode === 'L' ? '只拍左' : '只拍右') + '</span>' : '');
   /* 会话没记过板子参数就别拿页面硬编码的 11/8/6 顶上：留空，让人自己填 */
@@ -916,14 +928,17 @@ function renderStats(cal){
   h += '</tbody></table>';
   $('stats').innerHTML = h;
   const q = cal.quality || {};
-  const src = state.mode === 'merged'
+  /* 合成双目记为会话标定后，刷新重看时 mode 已是 session：按结果里的来源说明仍认出它是合成双目 */
+  const synth = state.mode === 'merged'
+    || String((cal.source && cal.source.pairing) || '').indexOf('只借两次单目内参') >= 0;
+  const src = synth
     ? '内参 L ' + ((q.intrinsics_from || {}).L || '—') + ' / R ' + ((q.intrinsics_from || {}).R || '—')
       + ' ｜ 配对与角点 ' + (q.pairs_from || '—')
     : state.mode === 'import' ? '导入目录 ' + (state.importDir || '—')
     : '本会话 ' + (state.cur ? state.cur.name : '—');
   $('srcBar').textContent = src;
   $('srcBar').title = state.resultPath || '';
-  $('statsFrom').textContent = state.mode === 'merged' ? '合成双目'
+  $('statsFrom').textContent = synth ? '合成双目'
     : state.mode === 'import' ? '导入单目' : '会话内直接标定';
 }
 

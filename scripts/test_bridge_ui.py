@@ -173,13 +173,11 @@ def main():
                 const opts=el=>el?[...el.options].map(o=>o.value):[];
                 const R=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,r:r.right,b:r.bottom}};
                 const form=box.querySelector('.br-form');
-                const ctr=form?[...form.querySelectorAll('.input')]:[], labs=form?[...form.querySelectorAll('.br-f-label')]:[];
-                const ftop=ctr.slice(0,4), fbot=ctr.slice(4);
-                const formInfo=form?{heights:[...new Set(ctr.map(x=>Math.round(x.getBoundingClientRect().height)))],
-                  labelH:[...new Set(labs.map(x=>Math.round(x.getBoundingClientRect().height)))],
-                  top:ftop.map(R),bot:fbot.map(R),docW:document.documentElement.scrollWidth,winW:innerWidth}:null;
+                const ctr=form?[...form.querySelectorAll('.input')]:[], frows=form?[...form.querySelectorAll('.br-row')]:[];
+                const formInfo=form?{n:ctr.length,heights:[...new Set(ctr.map(x=>Math.round(x.getBoundingClientRect().height)))],
+                  rows:frows.map(r=>[...r.querySelectorAll('.input')].map(R)),docW:document.documentElement.scrollWidth,winW:innerWidth}:null;
                 return JSON.stringify({sess:opts(q('[data-b=\"sess\"]')), calib:opts(q('[data-b=\"calib\"]')),
-                  inl:opts(q('[data-b=\"inl\"]')), inr:opts(q('[data-b=\"inr\"]')),
+                  inl:opts(q('[data-b=\"inl\"]')), inr:opts(q('[data-b=\"inr\"]')), calibInfo:(q('[data-b=\"calibInfo\"]')||{}).textContent||'',
                   rows:box.querySelectorAll('tbody[data-b=\"tbody\"] tr').length,
                   cols:q('[data-b=\"cols\"]')&&q('[data-b=\"cols\"]').value,
                   sq:q('[data-b=\"sq\"]')&&q('[data-b=\"sq\"]').value,
@@ -200,7 +198,7 @@ def main():
                 const dials=""" + json.dumps(dials) + """; const CID=""" + json.dumps(CID) + """;
                 const box=document.getElementById('bridge-box-lab5'); const q=s=>box.querySelector(s);
                 const setVal=(el,v,evn)=>{el.value=v;el.dispatchEvent(new Event(evn||'input',{bubbles:true}));};
-                setVal(q('[data-b=\"inl\"]'),CID,'change'); setVal(q('[data-b=\"inr\"]'),CID,'change');
+
                 const trs=[...box.querySelectorAll('tbody[data-b=\"tbody\"] tr')];
                 trs.forEach((tr,i)=>{ if(i>0) setVal(tr.querySelector('[data-r=\"load\"]'), String(5*Math.min(i,5))); });
                 await w(150); q('[data-b=\"run\"]').click();
@@ -307,28 +305,22 @@ def main():
               and init.get("head") == "实验五 挠度对比" and init.get("tabs") == ["方案", "工具", "数据", "结论"]
               and init.get("wraps") == 5, str(init)[:220])
         tl = json.loads(ev(res, "tools") or "{}")
-        c.add("工具页出现挠度对比面板：会话/标定/左右内参都能选，逐级表 9 行",
+        c.add("工具页出现挠度对比面板：会话、双目标定来源、左/右相机内参（可另选，默认跟随）都在，逐级表 9 行",
               SID in (tl.get("sess") or []) and CID in (tl.get("calib") or []) and tl.get("rows") == 9
               and tl.get("sq") == "3" and tl.get("ref") == "P0001"
               and (tl.get("inl") or [None])[0] == "" and CID in (tl.get("inl") or [])
-              and CID in (tl.get("inr") or []), str(tl)[:300])
+              and (tl.get("inr") or [None])[0] == "" and CID in (tl.get("inr") or [])
+              and ("双目标定：内参和外参都取自会话 %s 自己的标定" % CID) in (tl.get("calibInfo") or ""), str(tl)[:300])
         fm = tl.get("form") or {}
-        ft, fb = fm.get("top") or [], fm.get("bot") or []
+        frows = fm.get("rows") or []
         def near(a, b): return abs(a - b) <= 0.6
-        fconds = [len(ft) == 4, len(fb) == 6, fm.get("heights") == [36], fm.get("labelH") == [20]]
-        if len(ft) == 4 and len(fb) == 6:
-            fconds += [max(x["w"] for x in ft) - min(x["w"] for x in ft) <= 0.6,
-                       max(x["w"] for x in fb) - min(x["w"] for x in fb) <= 0.6,
-                       near(ft[0]["x"], ft[2]["x"]), near(ft[1]["x"], ft[3]["x"]),
-                       near(ft[0]["r"], ft[2]["r"]), near(ft[1]["r"], ft[3]["r"]),
-                       near(fb[0]["x"], ft[0]["x"]), near(fb[-1]["r"], ft[1]["r"]), near(fb[3]["x"], ft[1]["x"]),
-                       len(set(round(x["y"]) for x in fb)) == 1]
-        c.add("表单横竖对齐：上两行两列等宽、下六项等宽同排、控件同高 36、标签同高 20，左右边线与中线对齐",
+        fconds = [fm.get("n") == 10, fm.get("heights") == [30], [len(r) for r in frows] == [2, 2, 6],
+                  fm.get("docW", 0) <= fm.get("winW", 0) + 1]
+        if [len(r) for r in frows] == [2, 2, 6]:
+            fconds += [all(near(x["y"], frows[i][0]["y"]) for x in frows[i]) for i in range(3)]
+        c.add("操作区与轨迹追踪页同款：三行内联标签、控件同高 30，第一行 会话+双目标定来源、第二行 左右内参、第三行六项规格，不撑出屏幕",
               all(fconds),
-              "heights=%s labels=%s top=%s bot=%s ybot=%s" % (fm.get("heights"), fm.get("labelH"),
-                                                       [(round(x["x"], 1), round(x["w"], 1), round(x["r"], 1)) for x in ft],
-                                                       [(round(x["x"], 1), round(x["w"], 1), round(x["r"], 1)) for x in fb],
-                                                       [round(x["y"], 2) for x in fb]))
+              "heights=%s rows=%s docW=%s winW=%s" % (fm.get("heights"), [[round(x["x"], 1), round(x["w"], 1), round(x["y"], 1)] for r in frows for x in r], fm.get("docW"), fm.get("winW")))
         c.add("固定配对自动填表：页面一打开就按 data/bridge_truth_binding.json 把 9 级读数、阶段、标靶规格填好（不用先点导入）",
               [float(x) for x in (tl.get("dials") or [])] == dials and tl.get("phases") == ["load"] * 6 + ["unload"] * 3
               and tl.get("cols") == "7" and tl.get("brows") == "5" and tl.get("sq") == "3"
@@ -362,7 +354,7 @@ def main():
             dt = (rr.get("detail") or "") + (rr.get("detail2") or "")
             c.add("插值明细里有待求点 x（≈13.1）、LOESS 挠度值、所用点编号与权重",
                   "13.1" in dt and "LOESS" in dt and ("P" in dt) and (" " in dt), dt[:160])
-            c.add("选了左右内参来源后，结果里注明内参来源", ("内参：" in (rr.get("sum") or "")) and CID in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
+            c.add("没另选左右内参时按整份双目标定计算（不附内参覆盖说明）", "内参：" not in (rr.get("sum") or ""), (rr.get("sum") or "")[-80:])
 
         vw = rr.get("viewer") or {}
         c.add("结果按四块编号小节排列：1 标注图 / 2 逐级对照 / 3 测头中线·LOESS 插值 / 4 曲线",

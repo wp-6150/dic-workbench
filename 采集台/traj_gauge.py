@@ -2,7 +2,7 @@
 """轨迹追踪 · 千分表真值对照（与实验五挠度对比、平板追踪 truth.json 分开）。
 
 真值来自 data/traj_gauge_binding.json（scripts/bind_traj_gauge_truth.py 生成），
-标定来源也绑在同一份文件里：左目内参 20261216Tzuo / 右目内参 20261216Tyou / 配对照片 20261224T171026_R0L2，
+标定来源也绑在同一份文件里：左目内参 20261216Tzuo / 右目内参 20261216Tyou / 配对照片 20261224T1710shuang，
 以及由这三者合成的最新双目结果（产物/双目-*）。
 
 相机系沿用 traj_stereo（X 右、Y 下、Z 朝景物，mm）：每帧每个内角点的位移 = 本帧坐标 − 参考帧坐标；
@@ -224,22 +224,32 @@ def resolve_tracking(session_dir, entry, binding):
 def compare_gauge(res, entry, binding):
     """把逐帧三维坐标按绑定对到千分表读数，取全部内角点位移均值与真值比较。"""
     frames = res.get("frames") or []
-    by_pair = {str(f.get("pair")): f for f in frames}
+    by_pair = {str(f.get("pair")): f for f in frames if f.get("pair") is not None}
+    by_index = {int(f.get("index")): f for f in frames if f.get("index") is not None}
     bindings = [b for b in (entry.get("bindings") or []) if isinstance(b, dict)]
     if not bindings:
-        raise ValueError("这个会话的千分表绑定里没有帧")
+        raise ValueError("这个会话的真值绑定里没有帧")
+    def _find(b):
+        """优先按照片对（pair）找；单相机没有 pair，就按帧序号 index 找（手动真值用）。"""
+        p = b.get("pair")
+        if p is not None and str(p) in by_pair:
+            return by_pair[str(p)]
+        if b.get("index") is not None:
+            return by_index.get(int(b["index"]))
+        return None
     ref_i = int(res.get("reference_index") or 0)
-    ref_pair = str(frames[ref_i].get("pair")) if 0 <= ref_i < len(frames) else None
-    ref_b = next((b for b in bindings if str(b.get("pair")) == ref_pair), None) or bindings[0]
-    ref_f = by_pair.get(str(ref_b.get("pair")))
+    ref_f = frames[ref_i] if 0 <= ref_i < len(frames) else None
+    ref_b = next((b for b in bindings if ref_f is not None and _find(b) is ref_f), None) or bindings[0]
+    ref_f = _find(ref_b)
     if not ref_f or not ref_f.get("ok"):
-        raise ValueError("参考帧 %s 没有三角化成功，算不出相对位移" % ref_b.get("pair"))
+        raise ValueError("参考帧 %s 没有三角化成功，算不出相对位移"
+                         % (ref_b.get("pair") if ref_b.get("pair") is not None else ref_b.get("no")))
     X0 = np.asarray(ref_f.get("coords_mm"), dtype=float)
     dial_ref = float(ref_b["dial"])
     n_expected = int(res.get("n_corners") or X0.shape[0])
     rows_out = []
     for b in bindings:
-        pair = str(b.get("pair"))
+        pair = str(b.get("pair")) if b.get("pair") is not None else None
         row = {"no": b.get("no"), "pair": pair, "file": b.get("file"), "file_r": b.get("file_r"),
                "dial_mm": float(b["dial"]) if b.get("dial") is not None else None,
                "ok": False, "why": "", "n_corners": n_expected,
@@ -247,9 +257,9 @@ def compare_gauge(res, entry, binding):
                "mean_dy_mm": None, "mean_dz_mm": None, "mean_norm_mm": None,
                "corner_spread_mm": None, "diff_mm": None, "rel_pct": None,
                "reproj_rms_px": None}
-        f = by_pair.get(pair)
+        f = _find(b)
         if not f:
-            row["why"] = "这次会话里找不到这一对照片"
+            row["why"] = "这次会话里找不到这一帧照片"
             rows_out.append(row); continue
         if not f.get("ok"):
             row["why"] = str(f.get("why") or "角点没检出或三角化失败")
@@ -279,7 +289,12 @@ def compare_gauge(res, entry, binding):
                     "reproj_rms_px": f.get("reproj_rms_px")})
         rows_out.append(row)
     ok_rows = [r for r in rows_out if r.get("ok")]
-    cmp_rows = [r for r in ok_rows if r["pair"] != str(ref_b.get("pair"))]
+    ref_pair = str(ref_b.get("pair")) if ref_b.get("pair") is not None else None
+    def _is_ref(r):
+        if ref_b.get("no") is not None and r.get("no") is not None:
+            return r.get("no") == ref_b.get("no")
+        return r.get("pair") is not None and r.get("pair") == ref_pair
+    cmp_rows = [r for r in ok_rows if not _is_ref(r)]
     diffs = [float(r["diff_mm"]) for r in cmp_rows]
     rels = [float(r["rel_pct"]) for r in cmp_rows if r.get("rel_pct") is not None]
     spreads = [float(r["corner_spread_mm"]) for r in ok_rows if r.get("corner_spread_mm") is not None]
@@ -302,13 +317,15 @@ def compare_gauge(res, entry, binding):
     if entry.get("note"):
         notes.append(str(entry["note"]))
     if binding.get("source"):
-        notes.append("真值来源：%s（%s 列），与平板追踪的 truth.json 真值分开。" % (binding.get("source"), entry.get("column")))
+        col = entry.get("column")
+        notes.append("真值来源：%s%s，与平板追踪的 truth.json 真值分开。"
+                     % (binding.get("source"), ("（%s 列）" % col) if col else ""))
     return {"available": True, "truth_kind": "gauge", "source": binding.get("source") or "",
             "label": entry.get("label"), "cols": int(entry["cols"]), "rows": int(entry["rows"]),
             "square_mm": float(entry["square_mm"]), "squares": entry.get("squares"),
             "n_corners": n_expected, "column": entry.get("column"),
             "excel_header": entry.get("excel_header"), "calib_session": binding.get("calib_session"),
-            "reference": {"pair": str(ref_b.get("pair")), "dial_mm": dial_ref},
+            "reference": {"pair": ref_pair, "dial_mm": dial_ref},
             "frames": rows_out, "summary": summary, "notes": notes}
 
 

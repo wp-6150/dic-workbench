@@ -2,7 +2,7 @@
 """轨迹追踪 · 标定来源绑定（左目内参 / 右目内参 / 配对照片 → 合成双目结果）。
 
 绑定关系存在 data/traj_gauge_binding.json 的 calib_recipe / calib_bindings 里：
-  · 六个千分表拍摄会话 + 配对照片会话 20261224T171026_R0L2 都指向同一份来源；
+  · 六个千分表拍摄会话 + 配对照片会话 20261224T1710shuang 都指向同一份来源；
   · 产物/双目-* 里找「左目内参=left、右目内参=right、外参配对照片=pair」的最新一份；
   · 若用户重新合成双目，这里会自动用更新的结果，无需改代码。
 
@@ -188,8 +188,12 @@ def solve_extrinsic_from_session(session_id, base, cols, rows, square_mm):
     KL, DL, KR, DR = geo["KL"], geo["DL"], geo["KR"], geo["DR"]
     cli = tc._cli()
     d = session_dir(session_id)
-    pairs, _mode = cli.build_pairs(cli.list_images(str(d / "raw" / "left")),
-                                   cli.list_images(str(d / "raw" / "right")), [])
+    from side_map import swapped_for_calib
+    ldir, rdir = d / "raw" / "left", d / "raw" / "right"
+    if swapped_for_calib(d, ((base.get("mono") or {}).get("L") or {}).get("camera_index")):
+        ldir, rdir = rdir, ldir
+    pairs, _mode = cli.build_pairs(cli.list_images(str(ldir)),
+                                   cli.list_images(str(rdir)), [])
     if not pairs:
         raise ValueError("这次会话没有能配对的左右照片")
     obj = cli.board_object_points(int(cols), int(rows), float(square_mm)).astype(np.float32)
@@ -199,8 +203,8 @@ def solve_extrinsic_from_session(session_id, base, cols, rows, square_mm):
         gl, gr = cli.imread_gray(str(lp)), cli.imread_gray(str(rp))
         if gl is None or gr is None:
             continue
-        rl, _ml = cli.detect_corners(gl, (cols, rows), "auto")
-        rr, _mr = cli.detect_corners(gr, (cols, rows), "auto")
+        rl, _ml = tc.detect_corners_rescue(gl, (cols, rows))
+        rr, _mr = tc.detect_corners_rescue(gr, (cols, rows))
         if rl is None or rr is None or len(rl) != cols * rows or len(rr) != cols * rows:
             continue
         cand_l = _reorder4(rl, cols, rows)
@@ -233,3 +237,68 @@ def solve_extrinsic_from_session(session_id, base, cols, rows, square_mm):
     if not (np.isfinite(rms) and np.all(np.isfinite(R)) and np.all(np.isfinite(T))):
         raise ValueError("重解外参没得到有限的结果")
     return {"ok": True, "R": R, "T": T, "rms": rms, "n": n}
+
+
+def _same_mono(a, b):
+    try:
+        for k in ("fx", "fy", "cx", "cy"):
+            if abs(float(a.get(k) or 0) - float(b.get(k) or 0)) > 1e-9:
+                return False
+        da = a.get("dist") if a.get("dist") is not None else a.get("D")
+        db = b.get("dist") if b.get("dist") is not None else b.get("D")
+        da = [float(x) for x in (da or [])]
+        db = [float(x) for x in (db or [])]
+        return len(da) == len(db) and all(abs(x - y) <= 1e-9 for x, y in zip(da, db))
+    except (TypeError, ValueError):
+        return False
+
+
+def overlay_intrinsics_for_run(session_id, calib, left_session, right_session, cols, rows, square_mm):
+    """轨迹追踪用：按页面选的左/右相机内参（另一次单目标定的结果）替换标定来源自带的内参。
+    选的和标定自带的一样（例如都选 Tzuo / Tyou）→ 一个字节都不改，外参沿用标定来源自己的。
+    真的换了内参 → 用标定来源自己的配对照片和棋盘格重解外参（固定新内参），不拿小靶追踪照片去解基线。"""
+    out = copy.deepcopy(calib)
+    q = out.get("quality") if isinstance(out.get("quality"), dict) else {}
+    intr = dict(q.get("intrinsics_from") or {}) if isinstance(q.get("intrinsics_from"), dict) else {}
+    size0 = tuple(out.get("image_size") or ())
+    notes = []
+    for side, sid, what, nm in (("L", left_session, "左相机内参", "左相机"), ("R", right_session, "右相机内参", "右相机")):
+        sid = str(sid or "").strip()
+        if not sid:
+            continue
+        j = tc.load_calib(session_dir(sid))
+        m = (j.get("mono") or {}).get(side)
+        if not isinstance(m, dict) or m.get("fx") is None:
+            raise ValueError("%s来源（%s）里没有%s的单目标定结果" % (what, sid, nm))
+        sz = tuple(j.get("image_size") or ())
+        if size0 and sz and size0 != sz:
+            raise ValueError("%s来源（%s）的画幅 %d×%d 和双目标定来源的 %d×%d 不一致"
+                             % (what, sid, sz[0], sz[1], size0[0], size0[1]))
+        old = (out.get("mono") or {}).get(side) or {}
+        if _same_mono(old, m):
+            continue
+        out.setdefault("mono", {})[side] = m
+        intr[side] = sid
+        notes.append("%s %s" % (what, sid))
+    if not notes:
+        return out, ""
+    if intr.get("L") and intr.get("R"):
+        out.setdefault("quality", {})["intrinsics_from"] = intr
+    src = out.get("source") if isinstance(out.get("source"), dict) else {}
+    pair = str(q.get("pairs_from") or Path(str(src.get("session") or "")).name or "").strip()
+    bd = out.get("board") if isinstance(out.get("board"), dict) else {}
+    bcols, brows, bsq = bd.get("cols") or cols, bd.get("rows") or rows, bd.get("square_mm") or square_mm
+    solve_sid = pair or session_id
+    try:
+        sol = solve_extrinsic_from_session(solve_sid, out, bcols, brows, bsq)
+    except ValueError:
+        if solve_sid == session_id:
+            raise
+        sol = solve_extrinsic_from_session(session_id, out, cols, rows, square_mm)
+        solve_sid = session_id
+    out = with_stereo(out, sol["R"], sol["T"], sol["rms"])
+    qq = out.setdefault("quality", {})
+    qq["pairs_from"] = solve_sid
+    if intr.get("L") and intr.get("R"):
+        qq["intrinsics_from"] = intr
+    return out, "；".join(notes)

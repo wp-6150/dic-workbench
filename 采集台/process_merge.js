@@ -1,5 +1,31 @@
 /* 数据处理页 · 左右分别标过 → 合成双目（流程页拆出：单文件 20 KB 上限）。函数在页面脚本之前加载，运行时才取值。 */
 'use strict';
+/* ---------------- 会话用哪套内外参（分配到的双目会话 / 拍照时选的） ---------------- */
+function calShortName(n){ return String(n||'').replace(/^20\d{6}T/,'') || String(n||''); }
+function sessCalTag(s){
+  if(s.calibrated) return '<span class="tag ok">已标定</span> ' + esc(s.mode || '');
+  if(s.stereo_assigned) return '<span class="tag ok">用 ' + esc(calShortName(s.stereo_assigned)) + ' 的标定</span>';
+  return '<span class="tag">未标定</span>';
+}
+function sessCalLine(s){
+  if(s.calibrated || !s.stereo_assigned) return '';
+  const info = s.stereo_source_info || {};
+  return '　内参 左 ' + esc(s.effective_intr_l || '—') + ' / 右 ' + esc(s.effective_intr_r || '—')
+    + '；外参来自 ' + esc(s.stereo_assigned)
+    + (typeof info.baseline_mm === 'number' ? '（基线 ' + Number(info.baseline_mm).toFixed(2) + ' mm、转角 ' + Number(info.rel_rotation_deg || 0).toFixed(2) + '°）' : '');
+}
+function sessCalRowTag(s){
+  if(s.calibrated) return '<span class="st ok">已标定</span>';
+  if(s.stereo_assigned) return '<span class="st ok" title="内外参用 ' + esc(s.stereo_assigned) + '">用 ' + esc(calShortName(s.stereo_assigned)) + '</span>';
+  return '<span class="st no">未标定</span>';
+}
+function sessBorrowPhase(s){
+  if(!s || s.calibrated || !s.stereo_assigned) return '';
+  const info = s.stereo_source_info || {};
+  return '这个会话不在这里单独标定：用 ' + s.stereo_assigned + ' 的内外参'
+    + (typeof info.baseline_mm === 'number' ? '（基线 ' + Number(info.baseline_mm).toFixed(2) + ' mm、转角 ' + Number(info.rel_rotation_deg || 0).toFixed(2) + '°）' : '');
+}
+
 /* ---------------- 左右分别标过 → 合成双目 ---------------- */
 function fillMergeSelects(){
   const ss = state.sessions || [];
@@ -11,18 +37,25 @@ function fillMergeSelects(){
   $('mgRight').innerHTML = rights.map(opt).join('') || '<option value="">（没有标过右目的会话）</option>';
   $('mgPair').innerHTML = pairs.map(opt).join('') || '<option value="">（没有两侧照片都齐的会话）</option>';
   if(rights.length && pairs.some(function(s){ return s.name === rights[0].name; })) $('mgPair').value = rights[0].name;
+  const curS = ss.filter(function(s){ return s.name === ($('sess') && $('sess').value); })[0] || state.cur;
+  if(curS && (curS.left || 0) > 0 && (curS.right || 0) > 0 && pairs.some(function(s){ return s.name === curS.name; })) $('mgPair').value = curS.name;
+  const ch = (curS && curS.calib_choice) || {};
+  const setv = function(id, v){ const e = $(id); if(v && e && Array.prototype.some.call(e.options, function(o){ return o.value === v; })) e.value = v; };
+  setv('mgLeft', ch.left_intr || '20261216Tzuo'); setv('mgRight', ch.right_intr || '20261216Tyou');
   syncMergeBinding();
 }
 
-/* 选了配对照片会话 → 按绑定自动带出左目/右目内参来源（20261216Tzuo / 20261216Tyou） */
+/* 选了配对照片会话 → 左目/右目内参来源：优先这个会话拍照时选的，没有就固定 Tzuo/Tyou；绑定会话再按绑定配方兜底 */
 async function syncMergeBinding(){
   const pair = $('mgPair').value; if(!pair) return;
+  const sp = (state.sessions || []).filter(function(s){ return s.name === pair; })[0] || {};
+  const ch = sp.calib_choice || {};
+  const set = function(id, v){ const e = $(id); if(v && e && Array.prototype.some.call(e.options, function(o){ return o.value === v; })) e.value = v; };
+  set('mgLeft', ch.left_intr || '20261216Tzuo'); set('mgRight', ch.right_intr || '20261216Tyou');
+  if(ch.left_intr || ch.right_intr) return;
   try{
     const d = await api('/api/traj/gauge/calib?session=' + encodeURIComponent(pair));
-    if(d && d.available && d.recipe){
-      const set = function(id, v){ const e = $(id); if(v && Array.prototype.some.call(e.options, function(o){ return o.value === v; })) e.value = v; };
-      set('mgLeft', d.recipe.left_session); set('mgRight', d.recipe.right_session);
-    }
+    if(d && d.available && d.recipe){ set('mgLeft', d.recipe.left_session); set('mgRight', d.recipe.right_session); }
   }catch(e){}
 }
 
@@ -66,8 +99,19 @@ async function runMerge(){
     fillBoard(d.result.board);
     state.boardOpen = false;
     renderStats(d.result); renderFrames(); renderCharts(); syncBoardPanel(); renderStage();
+    /* 合成双目 = 这次配对会话的双目标定完成：把结果记成会话自己的标定（会话还没标定时），
+       处理页的「已标定」、刷新后重看、轨迹按钮和轨迹页才认它。失败了不影响这次合成结果本身。 */
+    let prom = null;
+    try{
+      prom = await api('/api/process/promote-synth', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({session: d.pair_session || body.pair_session, out: d.out || ''})});
+    }catch(e){ prom = {ok: false, error: String(e.message || e)}; }
+    const pnote = (prom && prom.ok)
+      ? (prom.wrote ? '；已记为这个会话自己的标定（会话列表显示已标定，可直接点「轨迹」）'
+                    : '；' + (prom.reason || '会话已有自己的标定，没有覆盖'))
+      : '；但没记成会话标定：' + esc((prom && prom.error) || '原因不明');
     $('mgMsg').innerHTML = '<span style="color:var(--ok)">完成：基线 ' + d.baseline_mm.toFixed(2)
-      + ' mm，双目 RMS ' + d.rms_px.toFixed(3) + ' px，配对 ' + d.pairs + ' 对；结果存到 ' + esc(d.out) + '</span>';
+      + ' mm，双目 RMS ' + d.rms_px.toFixed(3) + ' px，配对 ' + d.pairs + ' 对；结果存到 ' + esc(d.out) + esc(pnote) + '</span>';
     loadDiagnostics();
   }catch(e){
     state.busy = '';

@@ -22,6 +22,7 @@ import bridge_core  # noqa: E402
 import bridge_export  # noqa: E402
 import bridge_interp  # noqa: E402
 import bridge_probe  # noqa: E402
+import bridge_boards  # noqa: E402
 
 W, H = 1280, 960
 FX, FY, CX, CY = 2500.0, 2500.0, 640.0, 480.0
@@ -347,6 +348,10 @@ def main():
             chk("没算过就导出会被挡住", False)
         except ValueError as e:
             chk("没算过就导出会被挡住", "计算对比" in str(e), str(e))
+        tr=os.path.join(base,"数据","runs"); os.makedirs(os.path.join(tr,"s1"),exist_ok=True); os.makedirs(os.path.join(base,"data"),exist_ok=True)
+        open(os.path.join(base,"data","bridge_truth_binding.json"),"w",encoding="utf8").write('{"blocks":[{"cols":11,"rows":8,"square_mm":3}]}')
+        sp=bridge_boards.known_boards(tr,{"board":{"cols":11,"rows":8,"square_mm":10}})
+        chk("含3mm板",(11,8,3.0) in sp and (11,8,10.0) in sp,str(sp))
     finally:
         shutil.rmtree(base, ignore_errors=True)
     print("")

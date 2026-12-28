@@ -295,12 +295,16 @@ def test_g():
     css = traj_api.PAGE_CSS.read_text(encoding="utf-8")
     js = traj_api.PAGE_JS.read_text(encoding="utf-8")
     plot = traj_api.PAGE_PLOT.read_text(encoding="utf-8")
-    full = html + "\n" + js + "\n" + plot + "\n" + css
+    others = {nm: (ROOT / "采集台" / nm).read_text(encoding="utf-8")
+              for nm in ("traj_steps.js", "traj_gauge.js", "traj_manual.js", "traj_extra.js")}
+    alljs = js + "\n" + "\n".join(others.values())
+    full = html + "\n" + alljs + "\n" + plot + "\n" + css
     sizes = {"html": traj_api.PAGE.stat().st_size, "css": traj_api.PAGE_CSS.stat().st_size,
              "js": traj_api.PAGE_JS.stat().st_size, "plot": traj_api.PAGE_PLOT.stat().st_size}
-    check("g1 页面四件套各自 < 20 KB（提交闸门）", all(v < 20 * 1024 for v in sizes.values()), sizes)
+    sizes.update({nm: (ROOT / "采集台" / nm).stat().st_size for nm in others})
+    check("g1 页面脚本各自 < 20 KB（提交闸门）", all(v < 20 * 1024 for v in sizes.values()), sizes)
     ids = set(re.findall(r'id="([\w-]+)"', html))
-    used = set(re.findall(r'\$\("([\w-]+)"\)', js + plot)) | set(re.findall(r"\$\('([\w-]+)'\)", js + plot))
+    used = set(re.findall(r'\$\("([\w-]+)"\)', alljs + plot)) | set(re.findall(r"\$\('([\w-]+)'\)", alljs + plot))
     missing = sorted(used - ids)
     check("g2 页面 JS 里所有 $() 取的 id 都有对应元素", not missing and len(used) > 15, "用了 %d 个 id，缺 %s" % (len(used), missing))
     ext = re.findall(r'(?:src|href)\s*=\s*"(?:https?:)?//[^"]+"|@import|url\(\s*["\']?https?:', full)

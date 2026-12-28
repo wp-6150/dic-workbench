@@ -127,7 +127,29 @@ def resolve_session_dir(name):
     return d
 
 
-from bridge_sessions import list_sessions
+from bridge_sessions import list_sessions, products_root
+
+
+def load_calib_source(sid):
+    """标定来源：会话名，或 product:<产物目录名>（产物/双目-*/calibration.json）。"""
+    s = str(sid or "").strip()
+    tc, _ts = _modules()
+    if not s.startswith("product:"):
+        return tc.load_calib(resolve_session_dir(s))
+    nm = s[len("product:"):].strip()
+    if not nm or nm != Path(nm).name or ".." in nm or "/" in nm or "\\" in nm:
+        raise ValueError("双目标定来源不合法：%s" % s)
+    root = products_root().resolve()
+    cp = (root / nm / "calibration.json").resolve()
+    if cp.parent.parent != root or not cp.is_file():
+        raise ValueError("找不到这份合成双目结果：%s（产物目录里没有它的 calibration.json）" % nm)
+    try:
+        j = json.loads(cp.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise ValueError("合成双目结果读不出来（%s）：%s" % (nm, exc))
+    if not isinstance(j, dict):
+        raise ValueError("合成双目结果格式不对：%s" % nm)
+    return j
 
 
 def _track_ok(res, cols, rows, square_mm):
@@ -369,8 +391,7 @@ def analyze_request(payload):
         raise ValueError("先选标定来源（做过双目标定的那次会话）")
     board = p.get("board") if isinstance(p.get("board"), dict) else {}
     d = resolve_session_dir(session)
-    cd = resolve_session_dir(calib_session)
-    calib = tc.load_calib(cd)
+    calib = load_calib_source(calib_session)
     l_src = str(p.get("mono_left_session") or "").strip()
     r_src = str(p.get("mono_right_session") or "").strip()
     try:

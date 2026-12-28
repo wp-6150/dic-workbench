@@ -50,6 +50,7 @@ from rt_paths import DATA_RUNS as _DATA_RUNS, profile_json as _profile_json  # n
 import cv2  # noqa: E402
 import pair_capture_v8 as core  # noqa: E402
 from flask import Flask, Response, jsonify, request  # noqa: E402
+import session_purpose as _purpose  # noqa: E402  会话用途选项与校验（唯一出处）
 
 PROFILE = core.PROFILE
 SIDES_DEFAULT = list(PROFILE.sides)
@@ -167,6 +168,8 @@ class Hub:
         self.shot_mode = "both"
         # 拍照页手填的棋盘格参数：None = 没填全，session.json 里就写 null，不许瞎猜
         self.board: Optional[dict] = None
+        # 这组照片用于什么实验：拍照页选完才开拍，{key,label,note}；没有就是 None
+        self.purpose: Optional[dict] = None
 
     # -------------------------------------------------- 线程
     def start(self) -> None:
@@ -283,7 +286,13 @@ class Hub:
         return out
 
     # -------------------------------------------------- 会话
-    def start_session(self) -> dict:
+    def start_session(self, purpose=None, calib=None) -> dict:
+        pur = _purpose.normalize(purpose)
+        ch = None
+        if isinstance(calib, dict):
+            ch = {"left_intr": str(calib.get("left_intr") or "").strip(),
+                  "right_intr": str(calib.get("right_intr") or "").strip(),
+                  "extr_from": str(calib.get("extr_from") or "").strip()}
         with self._lock:
             if self.session_dir is not None:
                 return {"ok": False, "error": "已有进行中的会话：%s" % self.sid}
@@ -326,6 +335,8 @@ class Hub:
             "probe_override": dict(self.override),
             "board": _board_copy(self.board),
             "failed_triggers": 0,
+            "purpose": pur,
+            "calib_choice": ch,
             "note": self.note,
         }
         core.write_session(d, payload)
@@ -337,8 +348,9 @@ class Hub:
             self.fails = 0
             self.writer = writer
             self.session_payload = payload
+            self.purpose = pur
             self.recent = []
-        return {"ok": True, "session_id": d.name, "dir": str(d)}
+        return {"ok": True, "session_id": d.name, "dir": str(d), "purpose": pur, "calib": ch}
 
     def capture(self, timeout: float = 3.0) -> dict:
         if self.session_dir is None:
@@ -450,6 +462,7 @@ class Hub:
         with self._lock:
             d, sid, writer, payload = self.session_dir, self.sid, self.writer, self.session_payload
             self.session_dir, self.sid, self.writer, self.session_payload = None, None, None, None
+            self.purpose = None
         if writer is None or d is None:
             return {"ok": False, "error": "没有进行中的会话"} if not silent else {"ok": True}
         writer.close()
@@ -550,8 +563,8 @@ class Hub:
                 "problems": list(self.problems),
                 "override": dict(self.override),
                 "degraded": bool(self.problems),
-                "session": ({"id": self.sid, "seq": self.seq, "dir": str(self.session_dir)}
-                            if self.sid else None),
+                "session": ({"id": self.sid, "seq": self.seq, "dir": str(self.session_dir),
+                             "purpose": self.purpose} if self.sid else None),
                 "recent": list(self.recent),
                 "sync_budget_ms": PROFILE.sync_budget_ms,
                 "probe": self.infos,
@@ -631,6 +644,23 @@ button.mode.on:hover{background:#3f6300;border-color:#3f6300}
 .warnbox ul{margin:0;padding-left:18px;font-size:13px;flex:1 1 100%;line-height:1.6}
 .sparkwrap{margin-top:12px;padding:10px 14px 6px}
 .sparkwrap .k{font-size:12px;color:var(--dim);margin-bottom:4px}
+.pmask{position:fixed;inset:0;background:rgba(15,20,16,.42);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.pmask[hidden]{display:none}
+.pdialog{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);max-width:520px;width:100%;padding:18px 20px}
+.pdialog h3{margin:0 0 6px;font-size:16px}
+.pdialog p{margin:0 0 10px;line-height:1.6}
+.pfld{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin:0 0 10px}
+.pfld input{flex:1;height:36px;border:1px solid #cfd5cd;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;color:var(--ink)}
+.pcal{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.pcal label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.pcal select{flex:1;height:32px;border:1px solid #cfd5cd;border-radius:8px;padding:0 8px;font:inherit;font-size:13px;color:var(--ink)}
+.picks{display:flex;flex-direction:column;gap:8px}
+.pick{display:flex;flex-direction:column;align-items:flex-start;height:auto;padding:9px 12px;text-align:left;white-space:normal;line-height:1.4}
+.pick b{font-size:13px}
+.pick span{font-size:12px;color:var(--dim);font-weight:400;margin-top:2px}
+.pick:hover{border-color:var(--accent);background:#f2f7e9}
+.pick.on{border-color:var(--accent);background:#f2f7e9;box-shadow:0 0 0 2px rgba(120,170,40,.18)}
+.pfoot{display:flex;align-items:center;gap:10px;margin-top:12px}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -642,6 +672,8 @@ button.mode.on:hover{background:#3f6300;border-color:#3f6300}
   <span class="tag" id="map"></span>
   <span class="hspace"></span>
   <a class="hlink" href="/process">数据处理 →</a>
+  <a class="hlink" href="/trajectory">轨迹追踪 →</a>
+  <a class="hlink" href="http://127.0.0.1:8770/bridge" target="_blank" rel="noopener">挠度对比 ↗</a>
 </header>
 <main>
   <div class="grid">
@@ -722,6 +754,22 @@ button.mode.on:hover{background:#3f6300;border-color:#3f6300}
     </table>
   </div>
 </main>
+
+<div class="pmask" id="purposeMask" hidden>
+  <div class="pdialog" role="dialog" aria-modal="true" aria-labelledby="purposeTitle">
+    <h3 id="purposeTitle">这组照片用于什么实验？</h3>
+    <p class="swap">选好后，这组照片在数据处理、轨迹追踪、挠度对比的会话列表里都会带上这个标签，方便以后找。</p>
+    <label class="pfld">备注（可空）<input id="purposeNote" maxlength="60" placeholder="例如：3 mm 靶子 / 4×4 5 mm"></label>
+    <div class="picks" id="purposePicks"></div>
+    <div class="pcal" id="purposeCalWrap" hidden>
+      <label id="purposeInLRow">左相机内参 <select id="purposeInL"></select></label>
+      <label id="purposeInRRow">右相机内参 <select id="purposeInR"></select></label>
+      <label id="purposeExtrRow">外参（基线与转角） <select id="purposeExtr"></select></label>
+    </div>
+    <p class="swap" id="purposeCalHint" hidden></p>
+    <div class="pfoot"><span class="swap" id="purposeHint">先选一个用途</span><span class="hspace"></span><button id="purposeCancel">取消</button><button class="primary" id="purposeGo" disabled>开始拍摄</button></div>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 let busy = false;
@@ -772,7 +820,7 @@ function render(s){
   const needRisk = !!s.degraded && !(s.override && s.override.accepted);
   $('dot').className = 'dot ' + (s.session ? 'rec' : (live ? 'live' : ''));
   $('stat').textContent = s.session ? '采集中' : (live ? '预览中' : '无画面');
-  $('sid').textContent = s.session ? s.session.id : '无会话';
+  $('sid').textContent = s.session ? (s.session.id + (s.session.purpose ? ' · ' + s.session.purpose.label : '')) : '无会话';
   $('map').textContent = s.sides.map((x,i)=> x + '=编号' + s.index_map[x]).join('  ');
   $('kSeq').textContent = s.session ? s.session.seq : 0;
   $('kFps').innerHTML = (s.fps===null?'–':s.fps) + '<small>fps</small>';
@@ -867,7 +915,7 @@ async function act(path, body){
     const r = await api(path, {method:'POST', headers:{'Content-Type':'application/json'},
                                body: JSON.stringify(body||{})});
     if(!r.ok){ msg(r.error || '操作失败', 'err'); }
-    else if(r.session_id){ msg('已开始：' + r.session_id, 'ok'); }
+    else if(r.session_id){ msg('已开始：' + r.session_id + (r.purpose ? '　用途：' + r.purpose.label : '') + (r.calib ? '　内参：' + (r.calib.left_intr || '跟随') + ' / ' + (r.calib.right_intr || '跟随') + '　外参：' + (r.calib.extr_from || '按时间自动') : ''), 'ok'); }
     else if(r.seq){ msg(`第 ${r.seq} 对已保存，同步差 ${r.sync_delta_ms.toFixed(2)} ms`
                         + (r.warn && r.warn.length ? '｜' + r.warn.join('；') : ''), 'ok'); }
     else if(r.pairs !== undefined){ msg(`会话结束，共 ${r.pairs} 对`, 'ok'); }
@@ -887,7 +935,75 @@ async function act(path, body){
   }
 }
 
-$('btnStart').onclick = () => act('/api/session/start');
+let chooses = [];
+async function loadChoices(){
+  try{ const d = await api('/api/purpose_choices'); chooses = (d && d.choices) || []; }catch(e){ chooses = []; }
+}
+let calChoices = null;
+async function loadCalChoices(){
+  try{
+    const a = await api('/api/traj/calibrations');
+    const b = await api('/api/stereo/assignments');
+    calChoices = {cal: (a && a.calibrations) || [], src: (b && b.sources) || []};
+  }catch(e){ calChoices = {cal: [], src: []}; }
+  const all = calChoices.cal || [];
+  const ls = all.filter(c => c.L), rs = all.filter(c => c.R);
+  $('purposeInL').innerHTML = ls.map(c => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join('');
+  $('purposeInR').innerHTML = rs.map(c => '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>').join('');
+  if(ls.some(c => c.name === '20261216Tzuo')) $('purposeInL').value = '20261216Tzuo';
+  if(rs.some(c => c.name === '20261216Tyou')) $('purposeInR').value = '20261216Tyou';
+  const src = calChoices.src || [];
+  $('purposeExtr').innerHTML = '<option value="">自动：按时间分配（到下一个双目会话为止）</option>' + src.map(s => '<option value="' + esc(s.session) + '">' + esc(s.session) + '（基线 ' + Number(s.baseline_mm).toFixed(2) + ' mm，转角 ' + Number(s.rel_rotation_deg).toFixed(2) + '°）</option>').join('');
+}
+let pickedChoice = null;
+function applyChoiceCalib(c){
+  const isMono = c.label === '单目标定', isStereo = c.label === '双目标定';
+  $('purposeCalWrap').hidden = isMono;
+  $('purposeInLRow').hidden = false; $('purposeInRRow').hidden = false;
+  $('purposeExtrRow').hidden = isStereo;
+  const hint = $('purposeCalHint'); hint.hidden = false;
+  if(isMono) hint.textContent = '单目标定：这次拍照会用照片直接解出这台相机的内参，不需要再选内参，也不涉及基线与转角。';
+  else if(isStereo) hint.textContent = '双目标定：这次拍照会解出两台相机的基线与转角（外参）；这里只选左右相机的内参来源（默认 20261216Tzuo / 20261216Tyou）。';
+  else hint.textContent = '用已有的内外参来算：内参默认 左 20261216Tzuo / 右 20261216Tyou；外参默认按时间分配（用到下一个双目会话为止），也可以直接指定用哪个双目会话的基线与转角。';
+}
+async function openPurpose(){
+  await loadCalChoices();
+  pickedChoice = null;
+  const box = $('purposePicks');
+  box.innerHTML = chooses.map((c, i) => '<button type="button" class="pick" data-i="' + i + '"><b>' + esc(c.label) + '</b><span>' + esc(c.desc) + '</span></button>').join('')
+    || '<span class="swap">读取用途选项失败，请刷新页面重试</span>';
+  $('purposeNote').value = '';
+  $('purposeCalWrap').hidden = true; $('purposeCalHint').hidden = true;
+  $('purposeGo').disabled = true; $('purposeHint').textContent = '先选一个用途';
+  $('purposeMask').hidden = false;
+  const first = box.querySelector('.pick'); if(first) first.focus();
+}
+function closePurpose(){ $('purposeMask').hidden = true; }
+$('btnStart').onclick = () => { if(!busy) openPurpose(); };
+$('purposeCancel').onclick = closePurpose;
+$('purposeMask').onclick = e => { if(e.target === $('purposeMask')) closePurpose(); };
+$('purposePicks').onclick = e => {
+  const b = e.target.closest ? e.target.closest('.pick') : null;
+  if(!b) return;
+  const c = chooses[Number(b.dataset.i)]; if(!c) return;
+  pickedChoice = c;
+  [...$('purposePicks').querySelectorAll('.pick')].forEach(x => x.classList.toggle('on', x === b));
+  applyChoiceCalib(c);
+  $('purposeGo').disabled = false;
+  $('purposeHint').textContent = '点「开始拍摄」开始';
+};
+$('purposeGo').onclick = () => {
+  const c = pickedChoice; if(!c) return;
+  let calib = null;
+  if(c.label !== '单目标定'){
+    calib = {left_intr: $('purposeInL').value || '', right_intr: $('purposeInR').value || '',
+             extr_from: c.label === '双目标定' ? '' : ($('purposeExtr').value || '')};
+  }
+  closePurpose();
+  act('/api/session/start', {purpose: {key: c.key, label: c.label, note: ($('purposeNote').value || '').trim()}, calib: calib});
+};
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('purposeMask').hidden) closePurpose(); });
+loadChoices();
 $('btnShot').onclick  = () => act('/api/capture');
 $('btnEnd').onclick   = () => act('/api/session/end');
 $('btnSwap').onclick  = () => act('/api/swap');
@@ -999,6 +1115,13 @@ def create_app(hub: Optional[Hub], probe_note: str = "", out_root=None) -> Flask
     except Exception as _e:
         print("[警告] 轨迹上次结果接口没挂上：%s" % _e)
 
+    # 轨迹追踪页的「删除这份双目标定」（独立蓝图：删会话标定 / 删产物里的合成双目结果）。
+    try:
+        from traj_calib_del import bp as _cdel_bp
+        app.register_blueprint(_cdel_bp)
+    except Exception as _e:
+        print("[警告] 删除标定接口没挂上：%s" % _e)
+
     # ---- 相机"重新识别"（2026-12-01）------------------------------------------
     # 这个程序只在**启动那一刻**扫一次相机。相机插晚了、或者被 QQ/相机应用占用过之后才恢复，
     # 页面就永远停在"无画面"，只能关掉重开 —— 用户已经踩过两次。这里给个按钮直接重扫。
@@ -1082,7 +1205,13 @@ def create_app(hub: Optional[Hub], probe_note: str = "", out_root=None) -> Flask
     def s_start():
         if hub is None:
             return jsonify({"ok": False, "error": probe_note})
-        return jsonify(hub.start_session())
+        body = request.get_json(silent=True) or {}
+        return jsonify(hub.start_session(body.get("purpose"), body.get("calib")))
+
+    @app.get("/api/purpose_choices")
+    def purpose_choices():
+        return jsonify({"ok": True, "choices": [
+            {"key": k, "label": lab, "desc": desc} for k, lab, desc in _purpose.CHOICES]})
 
     @app.post("/api/capture")
     def s_capture():

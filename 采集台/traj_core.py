@@ -51,6 +51,22 @@ def _cli():
     return _CLI
 
 
+def detect_corners_rescue(gray, pattern):
+    """轨迹追踪用的角点检出：先走标定同一套 detect_corners；认不出再用 CLAHE 提对比后重试一次。
+    只救原本判失败的帧（较暗/斜的小标靶），能直接认出时结果与标定页完全一致。"""
+    cli = _cli()
+    c, m = cli.detect_corners(gray, pattern, "auto")
+    if c is not None:
+        return c, m
+    try:
+        import cv2
+        g2 = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
+    except Exception:
+        return None, None
+    c, m = cli.detect_corners(g2, pattern, "auto")
+    return (c, m + "+CLAHE") if c is not None else (None, None)
+
+
 def _norm_side(side):
     s = str(side or "").strip()
     if s in ("L", "l", "left", "左"):
@@ -321,7 +337,7 @@ def run_tracking(session, side, cols, rows, square_mm, calib=None, max_frames=No
                 if cw and ch and (cw, ch) != (gray.shape[1], gray.shape[0]):
                     raise ValueError("标定结果的分辨率 %d×%d 与照片 %d×%d 不一致：请选同一台相机、同一分辨率下标定的会话"
                                      % (cw, ch, gray.shape[1], gray.shape[0]))
-            raw, method = cli.detect_corners(gray, (cols, rows), "auto")
+            raw, method = detect_corners_rescue(gray, (cols, rows))
             if raw is None or len(raw) != n:
                 item["why"] = detect_why(cols, rows)
             else:
